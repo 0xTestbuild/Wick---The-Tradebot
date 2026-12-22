@@ -118,6 +118,7 @@ def test_streaming_hides_money_and_locks(bench):
 def test_order_states_and_stale_look_different(bench):
     b = bench()
     b.desk.broker.fault = "partial"
+    b.desk.broker.fill_after_s = 2.5                       # each state stays long enough for a slow computer to see it
     b.plug()
     buy_acme(b)
     b.see("PENDING")
