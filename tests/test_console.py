@@ -325,3 +325,19 @@ def test_the_console_continues_the_same_paper_run_as_the_paper_command(monkeypat
     assert cli.main(["--home", str(tmp_path), "console", "oanda", "--paper"]) == 2
     assert cli.main(["--home", str(tmp_path), "console", "oanda", "--paper", "--budget", "10"]) == 2
     assert [(m["run_id"], m["budget_usd"]) for m in made] == [("paper-oanda-100", 100), ("paper-oanda", 10)]
+
+
+def test_the_console_gives_each_coin_a_thousand_simulated_dollars(monkeypatch, tmp_path):
+    from horizonlab import cli
+    from horizonlab.adapters import paper, shadow
+    made = []
+
+    class Fake:
+        def __init__(self, venue, home, **kw):
+            made.append((kw["run_id"], kw["budget_usd"]))
+            raise paper.MissingCredentials("stop here")
+    monkeypatch.setattr(shadow, "ShadowRunner", Fake)
+    monkeypatch.setattr(shadow, "connect_shadow", lambda *a: None)
+    assert cli.main(["--home", str(tmp_path), "console", "binance"]) == 2
+    assert cli.main(["--home", str(tmp_path), "console", "binance", "--budget", "10"]) == 2
+    assert made == [("shadow-binance-1000", 1000), ("shadow-binance", 10)]

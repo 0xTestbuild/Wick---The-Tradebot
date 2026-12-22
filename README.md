@@ -240,7 +240,7 @@ See the bot live in the browser and steer it. It prints a link that holds a pass
 .venv/bin/python -m horizonlab console
 ```
 
-Live crypto prices with simulated money, no key needed:
+Live crypto prices with simulated money, $1,000 for each coin, no key needed. `--budget` sets another amount and starts a run of its own:
 
 ```bash
 .venv/bin/python -m horizonlab console binance

@@ -94,6 +94,7 @@ class ShadowVenue(Venue):
         super().__init__("shadow", source.redact)
         self._source, self.now, self.name, self.account = source, now, source.name, f"shadow-{source.name}"
         self.endpoint, self.feed = f"{source.endpoint} (read only)", getattr(source, "feed", "public" if source.name == "binance" else "api")
+        self.budget = D(10)                                                # simulated dollars for each instrument the venue offers
         self.orders: dict[str, _Held] = {}
         self.moves: list[tuple[datetime, str, Decimal]] = []               # every change of a position, oldest first
         self._actions: dict[str, list[dict[str, str]]] = {}
@@ -124,7 +125,7 @@ class ShadowVenue(Venue):
 
     # --- simulated account ---
     def account_info(self) -> AccountInfo:
-        money = D(10) * len(VENUE_SYMBOLS[self.name])
+        money = self.budget * len(VENUE_SYMBOLS[self.name])
         return AccountInfo(self.account, "USDT" if self.name == "binance" else "USD", money, money, True, {"account": "simulated in this process"})
 
     def _match(self, cid: str, o: _Held, q: Quote) -> None:
@@ -225,6 +226,7 @@ class ShadowRunner(PaperRunner):
     def __post_init__(self) -> None:
         if not isinstance(self.venue, ShadowVenue):
             raise TypeError("shadow mode runs only on a simulated account")
+        self.venue.budget = self.budget_usd or self.venue.budget
 
     def _label(self, budget: Decimal) -> str:
         return f"Shadow: live {self.venue.name} prices, ${ds(budget)} per instrument"
