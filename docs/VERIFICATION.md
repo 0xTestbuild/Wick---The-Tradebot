@@ -64,7 +64,31 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 | Fill price and fee against a hand calculation; no fill beyond the limit, after the window, at a stale price or in a closed market | PASSED | `test_shadow_runner.py` | 15:59 |
 | Own database and keys, never the paper or live keys | PASSED | `test_shadow_runner.py` | 15:59 |
 | Dashboard and daily report with shadow records | PASSED | all seven views opened without an error in Streamlit's test tool, not looked at in a browser | 15:59 |
-| Shadow mode on real prices of any venue | UNVERIFIED | built and tested offline on purpose; `shadow binance --check` needs no key | |
+| Shadow mode on real Binance prices, simulated account | connection PASSED, trades UNVERIFIED | run through the control page: prices kept changing, records matched twice, no trade because no decision time fell in that period | 19:54 |
+| Shadow mode on real OANDA or Alpaca prices | UNVERIFIED | no key here | |
+
+**Added at 19:32: the `webdata` command.** It writes one run as JSON for a private web page. All 315 tests passed. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds. The page itself is not in this repository. It was opened in Chromium with the demo records, in light and dark mode and at phone width. With OANDA paper records it is UNVERIFIED.
+
+**Added at 20:05: the control page, command `console`.** All 324 tests passed, 9 of them new. The trading engine and the study code are unchanged (same fingerprint).
+
+| Part | Status | Detail |
+| --- | --- | --- |
+| Pause, resume, stop, wrong password refused, on live Binance prices with simulated money | PASSED, 19:54 | no trade came up in that run |
+| Approve, decline, repeated press, close | PASSED on invented prices | 50 previews answered in the practice market, no order sent twice, audit without contradictions |
+| The same over a simulated OANDA practice server | PASSED | simulated, so it proves nothing about OANDA |
+| Page in Chromium, dark, desktop and phone width | PASSED | practice market only |
+| Control page on the real OANDA practice account | UNVERIFIED | no key here |
+
+**Added at 20:50: side sections, trading styles and the real market on the control page.** All 328 tests passed, 4 of them new. Same fingerprint.
+
+| Part | Status | Detail |
+| --- | --- | --- |
+| Trading styles | PASSED on invented prices | smaller size and loss stop checked against the bot's full size, audit without contradictions |
+| Real market prices from Binance and the European Central Bank | PASSED, 20:38 and 20:42 | both answered, shown with source and time. Not used by the bot |
+| Stock prices | UNVERIFIED | no key here |
+| Live account tab | switched off | holds no button and no field |
+
+**Added at 22:20: the bot's bottom line on the control page.** All 329 tests passed, 1 of them new. Same fingerprint. The words BUY NOW, HOLD, SELL, WAIT and PAUSE were each seen in the practice market with invented prices. On live prices UNVERIFIED, because no decision time fell in a run of the control page yet.
 
 **Added at 19:30: $100 for each currency pair on OANDA Practice.** The full run of 325 tests at 19:29 had 9 failures in `test_shadow_runner.py`, caused by a missing import. After the fix that file passed; the other tests had passed and were not repeated. New tests cover a position above $10 and within $100, its exit, the separate ledger, a refused change of amount and an account that is too small. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds.
 

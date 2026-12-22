@@ -186,6 +186,14 @@ def cmd_export(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_webdata(a: argparse.Namespace) -> int:
+    from .reporting.webdata import write_webdata
+    db, run = pick(a)
+    d = write_webdata(db, run, a.out)
+    print(f"written: {a.out}, {d['label']} as of {d['at_text']}")
+    return 0
+
+
 def run_audit(db: Path, quiet: bool = False) -> int:
     from .audit import audit_all
     from .db import open_readonly
@@ -376,6 +384,41 @@ def cmd_shadow(a: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_console(a: argparse.Namespace) -> int:
+    """The control page of a running bot. Practice needs nothing, binance needs no key, --paper needs the practice account's key."""
+    from .console import open_console, run_bot, run_practice
+    if a.market == "practice":
+        from .simulator import Simulator
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            sim = Simulator(Path(tmp) / "practice.sqlite")
+            try:
+                open_console(lambda desk: run_practice(desk, sim), a.port, a.lan)
+            except KeyboardInterrupt:
+                print("stopped")
+        return 0
+    from .adapters.lease import LeaseHeld
+    from .adapters.paper import VENUE_SYMBOLS, MissingCredentials, NotReady, PaperRunner, connect
+    from .adapters.shadow import ShadowRunner, connect_shadow
+    from .clock import SystemClock
+    syms = tuple(a.symbols or VENUE_SYMBOLS[a.market])
+    if wrong := [s for s in syms if s not in VENUE_SYMBOLS[a.market]]:
+        raise SystemExit(f"{a.market} does not offer {', '.join(wrong)} here. Available: {', '.join(VENUE_SYMBOLS[a.market])}")
+    try:
+        r = PaperRunner(connect(a.market, Settings()), home(a), symbols=syms, run_id=a.run_id or "") if a.paper else ShadowRunner(connect_shadow(a.market, SystemClock().now), home(a), symbols=syms, run_id=a.run_id or "")
+    except MissingCredentials as e:
+        print(f"UNVERIFIED: {e}")
+        return 2
+    try:
+        print("Starting. Loading the price history takes a few minutes the first time.", flush=True)
+        doc = open_console(lambda desk: run_bot(desk, r, a.hours), a.port, a.lan)
+        print(json.dumps(json.loads(dumps(doc)), indent=1))
+        return 0
+    except (NotReady, LeaseHeld, OSError) as e:
+        print(f"NOT STARTED: {r.venue.redact(e)}")
+        return 2
+
+
 def cmd_admin(a: argparse.Namespace) -> int:
     """Audited manual actions on a paper or shadow run. The runner must be stopped; the account is read first so equity is current."""
     from .adapters.paper import PAPER_BUDGET, MissingCredentials, NotReady, PaperRunner, connect, paper_run_id
@@ -478,6 +521,9 @@ def parser() -> argparse.ArgumentParser:
     q.add_argument("--period", choices=["today", "mtd", "ytd", "all"], default="all")
     q.add_argument("--category", action="append", choices=["SHORT", "MID", "LONG"])
     q.add_argument("--symbol", action="append", choices=list(INSTRUMENTS))
+    q = add("webdata", cmd_webdata, "write one run as a JSON file for the private web page")
+    source(q)
+    q.add_argument("--out", required=True)
     q = add("audit", cmd_audit, "recalculate ledgers and rules of every stored run and list contradictions")
     q.add_argument("--db")
     q = add("backup", cmd_backup, "copy one database safely while it is in use")
@@ -510,6 +556,14 @@ def parser() -> argparse.ArgumentParser:
     q.add_argument("--symbols", nargs="+", choices=list(INSTRUMENTS))
     q.add_argument("--run-id")
     q.add_argument("--check", action="store_true", help="only read instrument rules, quotes and bars")
+    q = add("console", cmd_console, "control page: see a bot live and pause it, approve or decline its trades, close positions. Never live money")
+    q.add_argument("market", nargs="?", default="practice", choices=["practice", "alpaca", "binance", "oanda"], help="practice: invented prices, fast time (default)")
+    q.add_argument("--paper", action="store_true", help="trade on the broker's practice account instead of a simulated one")
+    q.add_argument("--hours", type=float, default=24)
+    q.add_argument("--symbols", nargs="+", choices=list(INSTRUMENTS))
+    q.add_argument("--run-id")
+    q.add_argument("--port", type=int, default=8601)
+    q.add_argument("--lan", action="store_true", help="also reachable from other devices in your network, for example a phone")
     for name, text, tgt in (("reset-drawdown", "audited manual reset of a drawdown halt on a paper or shadow run", "allocation, for example SPY or PORTFOLIO"),
                             ("clear-review", "audited release of a reconciliation review on a paper or shadow run", "kind, for example RECONCILIATION_MISMATCH")):
         q = add(name, cmd_admin, text)

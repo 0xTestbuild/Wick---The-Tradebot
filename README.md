@@ -112,6 +112,12 @@ Write a report or the CSV tables:
 .venv/bin/python -m horizonlab export --out exports
 ```
 
+Write one run as a JSON file for a private web page. It refuses a file that seems to hold an account number or a token. For OANDA records keep the file and the page private, because its prices may not be passed on:
+
+```bash
+.venv/bin/python -m horizonlab webdata --db var/paper.sqlite --out var/run.json
+```
+
 Recalculate every stored ledger and list contradictions:
 
 ```bash
@@ -223,6 +229,46 @@ The same bot on live prices, with an account that exists only in this program. N
 `shadow oanda` and `shadow alpaca` read prices with their own entries in `.env` (`OANDA_SHADOW_...`, `ALPACA_SHADOW_...`). They never use the paper keys on their own. The connection refuses every request that is not a read.
 
 A later start continues the same run. As in paper trading, the process must run at the daily review time, and stops are watched only while it runs. Results appear in the dashboard as **Shadow run**. For `reset-drawdown` and `clear-review` on a shadow run, add `--shadow`. Fill rules: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
+
+### Control page
+
+See the bot live in the browser and steer it. It prints a link that holds a password, opens only on this computer (`--lan` adds the devices in your network) and stops with the bot. Try it on invented prices first:
+
+```bash
+.venv/bin/python -m horizonlab console
+```
+
+Live crypto prices with simulated money, no key needed:
+
+```bash
+.venv/bin/python -m horizonlab console binance
+```
+
+Your OANDA practice account, with its entries in `.env`. Run only one bot on an account at a time:
+
+```bash
+.venv/bin/python -m horizonlab console oanda --paper
+```
+
+- **Ask me first** is the default: a new trade waits as a preview with quantity, price limit, costs, planned exit and stop. Hold the button to approve exactly that preview within 60 seconds. If the price or the size moved too far, nothing is sent. **Bot decides** must be switched on separately.
+- The page has two tabs. **Practice** holds everything below. **Live account** is switched off and says what is missing. Under Practice, a side menu leads to Overview, Market, Trades, Risk, Settings, Connections and Help.
+- **The bot's bottom line** stands first on Overview, one word for each market with the reason: BUY NOW (every check passed and a card waits for you), HOLD (the position is open and no exit rule applies), SELL (the position is being closed), WAIT (no trade passed the last daily check) or PAUSE (you paused, a loss stop is active or the price is too old). It repeats what the rules decided and promises no gain. "How sure" counts the bot's own closed trades in this run and never says more than Medium.
+- **Market** shows genuine prices with their source: crypto live from Binance's public data, currencies as the daily reference rates of the European Central Bank. They are for looking only, are not stored and need no key. The bot's own prices stand below them.
+- **Trading style** can only tighten the bot's fixed limits. Balanced is the default.
+
+| Style | Size of a new trade | No new trades after a daily loss of | or a fall from the peak of |
+| --- | --- | --- | --- |
+| Safe | 25% of the bot's size | 2% | 6% |
+| Balanced | 50% | 3% | 10% |
+| Aggressive | 100% | 5% | 15% |
+
+  If a smaller size would be below the smallest order the market takes, that smallest order is used. With $10 for each instrument this is common for crypto.
+- **Pause new entries** also cancels waiting entries. Stops and planned exits keep working. The pause survives a restart.
+- **Close** and **Close all positions** sell through the bot's normal exit. **Stop the bot** ends the program, and then nobody watches the stops kept in this program.
+- **Hide amounts** is for streaming and also locks approvals.
+- The buttons cannot raise a limit, and live money is refused. Each press is recorded in the ledger and counts once.
+
+The Streamlit dashboard stays read only and cannot send anything.
 
 ### Optional wording by a language model
 
