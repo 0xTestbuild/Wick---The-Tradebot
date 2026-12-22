@@ -8,6 +8,7 @@ from __future__ import annotations
 import secrets
 import time
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
 from . import wick_proto as proto
@@ -315,7 +316,14 @@ class Bridge:
             rows = [f"Brightness {self.level}", f"Quiet lights {'on' if self.quiet else 'off'}", "Streaming mode off"]
             mark = [("> " if i == self.editing else "  ") + r for i, r in enumerate(rows)]
             return {"title": "SETTINGS", "lines": mark, "foot": "Press to choose" if self.editing is None else "Turn to change"}
-        return {"kind": "idle", "foot": "Hold Pause to resume" if self.paused else "Turn for your plans"}
+        return self.home()
+
+    def home(self) -> dict:
+        """The result of everything that is open, after all fees, if it were sold now. Grey while the price or the records are in doubt."""
+        held = self.desk.holdings()
+        x = sum((h.estimate for h in held), Decimal(0)).quantize(CENT)
+        tone = "dim" if self.checking or not self.desk.fresh() else "good" if x > 0 else "bad" if x < 0 else ""
+        return {"kind": "idle", "label": "OPEN P&L USD", "amount": usd(x, True), "tone": tone, "foot": "Hold Pause to resume" if self.paused else "" if held else "No open trade"}
 
     def show(self, force: bool = False) -> None:
         if not self.linked or (self.offer and not force):

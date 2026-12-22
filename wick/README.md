@@ -78,4 +78,4 @@ The software is open source under [GPL-3.0](../LICENSE). The robot shells in [ha
 
 ## Credits
 
-Tux was drawn by Larry Ewing with The GIMP. The virtual robot uses the Terminus font under the SIL Open Font License 1.1 ([text](emulator/fonts/OFL.txt)). The robot uses CircuitPython and Adafruit's libraries (MIT).
+Tux was drawn by Larry Ewing with The GIMP. The robot's screen uses letters of the Inter font by The Inter Project Authors, under the SIL Open Font License 1.1 ([text](firmware/fonts/OFL.txt)). The robot uses CircuitPython and Adafruit's libraries (MIT).
