@@ -180,7 +180,7 @@ def rule(name: str, b: Candles) -> tuple[np.ndarray, np.ndarray]:
 
         def beyond(n: np.ndarray, x: np.ndarray) -> np.ndarray:
             """Did bar 8 or a later one go beyond bar 6 or 7 of the count?"""
-            six, seven = x[np.maximum(i - n + 6, 0)], x[np.maximum(i - n + 7, 0)]
+            six, seven = (x[np.clip(i - n + k, 0, i)] for k in (6, 7))
             now = (n >= 8) & ((x < six) | (x < seven))
             return now | ((n == 9) & np.r_[False, now[:-1]])
         return beyond(dn, b.l) & (dn > 8), beyond(up, -b.h) | (up > 8)
