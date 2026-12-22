@@ -7,13 +7,15 @@ State on 2026-12-22. The software was built in a separate Claude session and mov
 - The application, its tests, the offline demo and the dashboard. What was checked and how: [VERIFICATION.md](VERIFICATION.md).
 - Two studies on genuine prices from 2023 to 2025: [BTC/USDT](HISTORICAL_RESULTS.md) and [EUR_USD](HISTORICAL_RESULTS_EURUSD.md).
 - Shadow mode: live prices, simulated account, no order can be sent. Tested offline only.
-- OANDA Practice: connection, one cancelled order, one purchase and its sale, and a 90 second run of the bot.
+- OANDA Practice: connection, one cancelled order, one purchase and its sale, and two runs of the bot. The second covered the decision time of 2026-12-22: three reviews, no trade, $30.00 still in cash.
+- OANDA Practice runs use $100 for each currency pair by default, in a ledger of their own (`paper-oanda-100`). Tested against simulated servers only.
 
 ## Open
 
 | Point | What is needed |
 | --- | --- |
-| A trade the bot decides on itself, on a broker's demo account | A run that covers 16:30 New York. One was planned from the earlier session for 2026-12-22. Do not run a second bot on the same account at the same time |
+| An order the bot sends itself, on a broker's demo account | More runs that cover 16:30 New York, on days when a signal passes the rules. The settings are not loosened to force one. Never run two bots on the same account at the same time |
+| The first $100 run on OANDA Practice | The practice token and account number in the environment that runs it, and no open position or order left from another run |
 | SPY history and study, Alpaca orders | An Alpaca paper key |
 | Binance testnet orders | A testnet key and a location that Binance allows. The cloud session was refused with HTTP 451 |
 | Shadow mode on real prices | The runner exists and was tested only against simulated servers. First step: `shadow binance --check`, which needs no key |

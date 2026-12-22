@@ -134,3 +134,27 @@ def test_review_and_drawdown_are_released_only_by_an_audited_action(tmp_path):
     ev = [json.loads(x[0]) for x in c.execute("SELECT payload FROM journal WHERE event_type='REVIEW_CLEARED'")]
     assert ev and ev[0]["operator"] == "owner"
     assert NotReady
+
+
+@pytest.mark.parametrize("venue,args,run_id,budget", [
+    ("oanda", (), "paper-oanda-100", 100), ("oanda", ("--budget", "10"), "paper-oanda", 10), ("alpaca", (), "paper-alpaca", 10), ("binance", (), "paper-binance", 10)])
+def test_amount_per_instrument_of_a_paper_run(tmp_path, monkeypatch, venue, args, run_id, budget):
+    from horizonlab.adapters import paper
+    seen = {}
+
+    class Runner:
+        def __init__(self, v, home, **kw):
+            seen.update(kw)
+
+        def run(self, minutes):
+            return {}
+    monkeypatch.setattr(paper, "connect", lambda *a, **k: None)
+    monkeypatch.setattr(paper, "PaperRunner", Runner)
+    assert run(tmp_path, "paper", venue, *args) == 0
+    assert (seen["run_id"], seen["budget_usd"]) == (run_id, budget)
+
+
+@pytest.mark.parametrize("amount", ["0", "-5", "NaN", "Infinity", "ten"])
+def test_amount_must_be_positive(tmp_path, amount):
+    with pytest.raises(SystemExit):
+        run(tmp_path, "paper", "oanda", "--budget", amount)

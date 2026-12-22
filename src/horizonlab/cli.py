@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from datetime import date, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -307,7 +308,7 @@ def _record(a: argparse.Namespace, name: str, doc: dict[str, Any]) -> None:
 
 
 def cmd_paper(a: argparse.Namespace) -> int:
-    from .adapters.paper import VENUE_SYMBOLS, MissingCredentials, NotReady, PaperRunner, check_connection, connect, order_check
+    from .adapters.paper import PAPER_BUDGET, VENUE_SYMBOLS, MissingCredentials, NotReady, PaperRunner, check_connection, connect, order_check, paper_run_id
     from .adapters.lease import LeaseStore
     from .clock import SystemClock
     import time
@@ -336,7 +337,8 @@ def cmd_paper(a: argparse.Namespace) -> int:
             print(json.dumps(json.loads(dumps(doc)), indent=1))
             _record(a, f"{a.venue}-orders", doc)
             return 0 if doc["ok"] else 2
-        doc = PaperRunner(v, home(a), symbols=syms, run_id=a.run_id or "", max_orders=a.max_orders).run(a.minutes)
+        budget = a.budget or PAPER_BUDGET[a.venue]
+        doc = PaperRunner(v, home(a), symbols=syms, run_id=a.run_id or paper_run_id(a.venue, budget), max_orders=a.max_orders, budget_usd=budget).run(a.minutes)
         print(json.dumps(json.loads(dumps(doc)), indent=1))
         _record(a, f"{a.venue}-run", doc)
         return 0
@@ -376,7 +378,7 @@ def cmd_shadow(a: argparse.Namespace) -> int:
 
 def cmd_admin(a: argparse.Namespace) -> int:
     """Audited manual actions on a paper or shadow run. The runner must be stopped; the account is read first so equity is current."""
-    from .adapters.paper import MissingCredentials, NotReady, PaperRunner, connect
+    from .adapters.paper import PAPER_BUDGET, MissingCredentials, NotReady, PaperRunner, connect, paper_run_id
     from .adapters.lease import LeaseHeld
     try:
         if a.shadow:
@@ -384,7 +386,7 @@ def cmd_admin(a: argparse.Namespace) -> int:
             from .clock import SystemClock
             r: PaperRunner = ShadowRunner(connect_shadow(a.venue, SystemClock().now), home(a), run_id=a.run_id or f"shadow-{a.venue}")
         else:
-            r = PaperRunner(connect(a.venue, Settings()), home(a), run_id=a.run_id or f"paper-{a.venue}")
+            r = PaperRunner(connect(a.venue, Settings()), home(a), run_id=a.run_id or paper_run_id(a.venue, PAPER_BUDGET[a.venue]))
         print(admin(r, a.cmd, a.target, a.operator, a.why))
     except (MissingCredentials, NotReady, LeaseHeld, ValueError, KeyError) as e:
         print(f"NOT DONE: {e}")
@@ -415,6 +417,16 @@ def cmd_live(a: argparse.Namespace) -> int:
         print(f"  - {f}")
     print("Nothing was sent. This release has no enabled live venue.")
     return 3
+
+
+def _dollars(text: str) -> Decimal:
+    try:
+        v = Decimal(text)
+    except InvalidOperation:
+        v = Decimal(0)
+    if not v.is_finite() or v <= 0:
+        raise argparse.ArgumentTypeError(f"{text} is not a positive amount")
+    return v
 
 
 # --- parser --------------------------------------------------------------------------------------------------------------------------
@@ -486,6 +498,7 @@ def parser() -> argparse.ArgumentParser:
     q.add_argument("venue", choices=["alpaca", "binance", "oanda"])
     q.add_argument("--minutes", type=float, default=60)
     q.add_argument("--max-orders", type=int, default=10, help="most entry orders this run may send; exits are never limited")
+    q.add_argument("--budget", type=_dollars, help="sandbox dollars each instrument may use (default: 100 on oanda, 10 elsewhere)")
     q.add_argument("--symbols", nargs="+", choices=list(INSTRUMENTS))
     q.add_argument("--run-id")
     g = q.add_mutually_exclusive_group()

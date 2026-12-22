@@ -46,6 +46,7 @@ At $10 the venue minimum matters: a BTC or SOL sale below 5 USDT is impossible, 
 - Crypto uses USDT. The conversion from USD is recorded as its own movement at 1.00 with no cost by default (`usd_usdt_rate`, `usd_usdt_cost`). USDT can trade away from one dollar.
 - The $10 limit applies when a position is opened, including open orders and fee reserves. A position that grows past $10 stays, further buying is blocked and an alert says so.
 - Nothing is borrowed for spot trades. A currency position uses margin accounting, but its full dollar size must fit the $10.
+- Paper runs on OANDA Practice use $100 for each currency pair since 2026-12-22. The owner asked for $100; reading it as per pair and not as a total is an assumption. That is the $10 profile multiplied by ten, for the money and the limit alike. The studies, the demo, shadow mode and the other sandboxes keep their amounts.
 - The two $10 profiles and the scaled runs are separate experiments with separate ledgers. They are never added together.
 
 ## Genuine data
