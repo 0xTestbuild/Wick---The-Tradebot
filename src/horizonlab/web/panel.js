@@ -97,7 +97,7 @@ window.WickPanel = (root, link, opts = {}) => {
   const TONE = {'BUY NOW': 'buy', 'SELL SHORT': 'buy', SELL: 'sell', 'BUY BACK': 'sell', HOLD: 'keep', WAIT: 'keep', PAUSE: 'halt'};
   const makeBottom = () => { const e = $('div', {class: 'wp-bottom'}); e.a = $('b'); e.w = $('strong'); e.y = $('span'); e.r = $('span', {class: 'wp-small'}); e.append(e.a, e.w, $('div', {}, e.y, e.r)); return e; };
   const fillBottom = (e, b) => { set(e.a, b.symbol); set(e.w, b.word, TONE[b.word] || 'keep'); set(e.y, b.why); const r = b.record;
-    set(e.r, [r && `How sure: ${r.sure}. ${r.n ? `${r.n} closed trade${r.n > 1 ? 's' : ''} here, ${r.won} gained, ${hide ? 'average hidden' : usd(r.mean, 1) + ' on average after costs'}.` : 'No closed trade here yet.'}`, b.price && `Price ${b.price}.`, b.at && `Decided ${when(b.at)}.`, b.source].filter(Boolean).join(' ')); };
+    set(e.r, [r && `${b.word === 'WAIT' || b.word === 'PAUSE' ? 'How sure when it says buy' : 'How sure'}: ${r.sure}. ${r.n ? `${r.n} closed trade${r.n > 1 ? 's' : ''} here, ${r.won} gained, ${hide ? 'average hidden' : usd(r.mean, 1) + ' on average after costs'}.` : 'No closed trade here yet.'}`, b.price && `Price ${b.price}.`, b.at && `Decided ${when(b.at)}.`, b.source].filter(Boolean).join(' ')); };
   const makeLine = () => { const e = $('div', {class: 'wp-line'}); e.a = $('span'); e.b = $('span'); e.append(e.a, e.b); return e; };
   function lock() {
     const dead = off || !s;
