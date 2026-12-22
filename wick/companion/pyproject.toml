@@ -9,6 +9,9 @@ description = "Connects a Wick desk robot to a trading program over USB. Simulat
 requires-python = ">=3.12"
 dependencies = ["pyserial==3.5"]
 
+[project.optional-dependencies]
+virtual = ["pillow>=11"]
+
 [project.scripts]
 wick = "wick_companion.__main__:main"
 

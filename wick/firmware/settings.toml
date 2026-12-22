@@ -1,5 +1,5 @@
 # Which shell the electronics sit in: shiftforge, nightveil, tux, raster, keycap, drake.
-# The companion can override it: python -m wick_companion model raster
+# The companion can override it: python -m wick_companion run --model raster
 WICK_MODEL = "shiftforge"
 
 # 270 or 90. Change it when the picture is upside down in your shell.

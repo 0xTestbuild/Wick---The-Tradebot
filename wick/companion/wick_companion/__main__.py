@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--port", help="serial port. Normally found by itself")
     r.add_argument("--model", choices=MODELS, help="which shell the electronics sit in. Remembered")
     r.add_argument("--auto", action="store_true", help="offer automatic entries. Needs a typed phrase at every start")
-    r.add_argument("--speed", type=float, default=40, help="Horizon Lab replay: half hour steps per second")
+    r.add_argument("--speed", type=float, default=8, help="Horizon Lab replay: half hour steps per second")
     r.add_argument("--db", type=Path, help="Horizon Lab replay: database file")
     r.add_argument("--data", type=Path, help="folder for the simulator's records")
     d = sub.add_parser("doctor", help="check cable, permission and robot program")

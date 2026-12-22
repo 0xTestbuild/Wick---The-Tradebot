@@ -19,6 +19,10 @@ The first start downloads the pinned packages into `.venv` (needs internet) and 
 
 On Windows, create a virtual environment, run `pip install --require-hashes -r requirements.txt`, set `PYTHONPATH=src`, then run `python -m horizonlab demo`. This path has not been tested.
 
+## Wick, the desk robot
+
+[wick/](wick/README.md) holds the robot program, the companion for the computer, a virtual robot to try in the browser, and the wiring and parts list. It uses simulated funds only.
+
 ## What was found
 
 **On genuine BTC/USDT prices from 2023 to 2025, buying once and holding did better than the bot, and extensions made no difference.**
