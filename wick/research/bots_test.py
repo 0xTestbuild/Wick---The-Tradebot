@@ -17,8 +17,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "companion"))
-from wick_companion import forecast, rules  # noqa: E402
-from wick_companion.bots import BOTS  # noqa: E402
+import daily_rules as rules  # noqa: E402
+from daily_rules import BOTS  # noqa: E402
+from wick_companion import forecast  # noqa: E402
 from wick_companion.risk import LEVELS  # noqa: E402
 
 # The bots as they were when PLAN.md was written. Tux had an AI rule then, which only this file still knows.

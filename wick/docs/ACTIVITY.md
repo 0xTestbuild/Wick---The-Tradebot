@@ -51,6 +51,16 @@ Tested but not used: strategies of [freqtrade](https://github.com/freqtrade/freq
 
 Size, stop and loss limits are Wick's own and the originals' timed profit targets are left out. So a bad result here says nothing about the original project, and none of these projects has checked or endorsed Wick.
 
+## In the app and on the robot
+
+The app follows the same rules as the practice run, with these differences:
+
+- It buys and sells only while it runs, and only after your approval unless you switch automatic trading on.
+- Nightveil watches the four pairs that are quoted in dollars. The European Central Bank gives one price a day without high and low, so the stop uses twice the average move from close to close.
+- Raster and Tux use the index funds SPY, QQQ, DIA and IWM instead of the indices. Prices of funds and shares come from the IEX exchange and need the owner's free Alpaca key.
+- After a sale, the same market is bought again only after a new bar.
+- One trade gets at most 12.5, 25 or 50% of the account at Safe, Balanced and Aggressive. The test used 25%.
+
 ## What to keep in mind
 
 - **Three rules differ from the first test's own pick.** That pick was four hour bars for Raster, currencies in Keycap Cat's list and currencies in Tux's. The app gets no four hour prices of indices and no highs and lows of currencies, so Raster uses daily bars and the other two trade no currencies. This was decided after the results were seen, which makes those three results weaker evidence.

@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .active import Candles, atr, ema, rsi2
-from .record import extreme, mean
+from .active import Candles, atr, ema, extreme, mean, rsi2
 
 FT, VN, QT, GK, JS = ("freqtrade-strategies (GPL-3.0)", "vnpy_ctastrategy (MIT, Copyright (c) 2015-present, Xiaoyou Chen)", "quant-trading by je-suis-tm (Apache-2.0)",
                       "gekko (MIT, Copyright (c) 2014-2017 Mike van Rossum)", "jesse example-strategies (MIT, Copyright (c) 2020 jesse-ai)")

@@ -17,11 +17,11 @@ It opens a window in your browser that only this computer can reach. The robot i
 - **Practice** tab: a pretend account for each of the six bots, on real market prices. You approve each purchase by holding a button or the robot's dial. If the bot has no idea, you can buy your own pick under the same limits.
 - **Live account** tab: switched off. It shows the safeguards and offers a rehearsal on a simulated broker. See [docs/LIVE_USE.md](docs/LIVE_USE.md).
 - **Bottom line** for each market: BUY NOW, HOLD, SELL, WAIT or PAUSE, with the reason, the costs and how sure the bot is. "How sure" counts what the same rule did on that market before: low or medium, never high.
-- **Prices**, named beside each price: the European Central Bank's daily reference rates for currencies, Alpaca's crypto data without an account, and Alpaca's IEX data for stocks with your own free paper key. Nightveil, Tux Terminal, Keycap Cat and Vault Drake show real prices at once. Shiftforge and Raster need the key.
-- **Risk**: Safe, Balanced or Aggressive. They set the loss at a stop (0.5, 1 or 2% of the account), the largest position (25, 50 or 100%), and when new trades stop (2, 3 or 5% lost in a day, or 6, 10 or 15% below the peak). A price can jump over a stop, so a loss can be larger.
-- **AI check**: a small regression model learns from daily prices on your computer. It can stop a bot's purchase, but never start or enlarge one or touch a sale. Its test score over the last 250 days is always shown, also when it is no better than assuming no change. There is no language model.
+- **Prices**, named beside each price: the European Central Bank's daily reference rates for currencies, Alpaca's crypto data without an account, and Alpaca's IEX data for stocks with your own free paper key. Nightveil, Keycap Cat and Vault Drake show real prices at once, and Tux Terminal does for its coins. Shiftforge, Raster and Tux's index funds need the key.
+- **Risk**: Safe, Balanced or Aggressive. They set the loss at a stop (0.5, 1 or 2% of the account), the largest position (12.5, 25 or 50%, because each bot watches several markets), and when new trades stop (2, 3 or 5% lost in a day, or 6, 10 or 15% below the peak). A price can jump over a stop, so a loss can be larger.
+- **AI check**: a small regression model learns from daily prices on your computer. It gives a second opinion. If you switch it on, it can stop a bot's purchase, but it can never start or enlarge one or touch a sale. It is off at first, because it made results slightly worse in the test. Its test score over the last 250 days is always shown, also when it is no better than assuming no change. There is no language model.
 
-Stops and planned exits work only while the app runs. The rules act on completed days, so weeks without a trade are normal. No rule here has been shown to make money. [docs/RESULTS.md](docs/RESULTS.md) has the tests, also the ones that failed.
+Stops and planned exits work only while the app runs. The rules act on completed bars of a day or four hours. In the 2026 test the bots made about 1 to 8 trades a week, and some weeks have none. No rule here is certain to make money, and some lost it: [docs/ACTIVITY.md](docs/ACTIVITY.md) has the tests, also the ones that failed.
 
 To build an app without Python: `.venv/bin/pip install pyinstaller==6.22.3`, then `.venv/bin/python wick/tools/package_app.py`. The result in `wick/dist/app` fits the system it was built on and is not signed. `wick/tools/try_app.py` opens it and checks the prices.
 
@@ -68,7 +68,7 @@ This replays Horizon Lab's seeded, invented market with $10 for each of three as
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | the USB messages |
 | [docs/LIVE_USE.md](docs/LIVE_USE.md) | the safeguards for live use. Switched off |
 | [docs/ACTIVITY.md](docs/ACTIVITY.md) | the active rules and the ones from popular open source bots: how often they trade, what they earned and cost |
-| [docs/RESULTS.md](docs/RESULTS.md) | the older daily rules on past prices |
+| [docs/RESULTS.md](docs/RESULTS.md) | the older daily rules, used until 2026-12-22, on past prices |
 | [docs/CHECKS.md](docs/CHECKS.md) | checks that were run, and bench tests still needed |
 
 Tests: `.venv/bin/pip install pytest`, then `bash wick/run_tests.sh`.
