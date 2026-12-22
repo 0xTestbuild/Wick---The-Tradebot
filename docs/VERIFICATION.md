@@ -11,8 +11,8 @@ Checked on 2026-12-22. Times are UTC.
 
 | Area | Result in one line |
 | --- | --- |
-| Software | PASSED: 298 of 298 tests at 14:57, in a clean copy unpacked from the package, without network. With shadow mode added: 314 of 314 at 15:59, in the repository folder. With $100 for each currency pair: 325 tests at 19:30, see below |
-| Shadow mode | Runner PASSED against simulated servers only. On real prices UNVERIFIED |
+| Software | PASSED: 298 of 298 tests at 14:57, in a clean copy unpacked from the package, without network. With shadow mode added: 314 of 314 at 15:59, in the repository folder. With $100 for each currency pair: 325 tests at 19:30, see below. With $1,000 for each coin on the control page: 343 tests at 23:50 |
+| Shadow mode | Runner PASSED against simulated servers. On live Binance prices the connection and a daily decision PASSED, a trade is UNVERIFIED. OANDA and Alpaca prices UNVERIFIED |
 | Historical performance | BTC/USDT and EUR_USD checked, SPY UNVERIFIED. BTC/USDT: buy and hold did better than the bot. EUR_USD: no approach clearly beat cash |
 | External connectivity | Public data and OANDA Practice PASSED. Alpaca answers but needs a key. The Binance testnet refuses this location |
 | Authenticated paper orders | OANDA Practice PASSED for the order check and for the bot's daily decision, which was not to trade. No order sent by the bot itself has been seen there yet. Alpaca and Binance UNVERIFIED |
@@ -65,6 +65,8 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 | Own database and keys, never the paper or live keys | PASSED | `test_shadow_runner.py` | 15:59 |
 | Dashboard and daily report with shadow records | PASSED | all seven views opened without an error in Streamlit's test tool, not looked at in a browser | 15:59 |
 | Shadow mode on real Binance prices, simulated account | connection PASSED, trades UNVERIFIED | run through the control page: prices kept changing, records matched twice, no trade because no decision time fell in that period | 19:54 |
+| Daily decision on live Binance prices, simulated account, $10 per coin | PASSED, no trade | control page across 23:30: BTC, ETH and SOL reviewed, each had a signal and was refused as BELOW_VENUE_MINIMUM. Records matched, no order sent | 23:30 |
+| Same with $1,000 per coin, now the default of the control page | start PASSED, decision and trade UNVERIFIED | the run started on live prices, records matched. The next decision is 2026-12-23 23:30 | 23:45 |
 | Shadow mode on real OANDA or Alpaca prices | UNVERIFIED | no key here | |
 
 **Added at 19:32: the `webdata` command.** It writes one run as JSON for a private web page. All 315 tests passed. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds. The page itself is not in this repository. It was opened in Chromium with the demo records, in light and dark mode and at phone width. With OANDA paper records it is UNVERIFIED.
@@ -92,7 +94,7 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 
 **Added at 22:45: everything merged.** The $100 default, the control page, the Wick app and robot program, and the robot shells in one tree: all 340 tests passed, same fingerprint, so section 2 still holds. The tests in `wick/` passed on the same tree. One gap was found and closed at 22:50: `console oanda --paper` used $10 for each pair. It now continues the same $100 run as `paper oanda`. After that change all 341 tests passed.
 
-**Added at 23:26: the hourly bot for OANDA Practice.** All 349 tests passed, 8 of them new, same fingerprint. Against a simulated OANDA its 150 hourly starts bought and sold in the same hours as the tested rule.
+**Added at 23:26: the hourly bot for OANDA Practice.** All 349 tests passed, 8 of them new, same fingerprint. Against a simulated OANDA its 150 hourly starts bought and sold in the same hours as the tested rule. Together with the $1,000 of the simulated control page, merged at 23:55, all 351 tests passed.
 
 **Added at 23:01: $1,000 for each currency pair on OANDA Practice**, instead of $100. All 341 tests passed, same fingerprint, so section 2 still holds. The larger amount has not been used on the real practice account yet.
 
