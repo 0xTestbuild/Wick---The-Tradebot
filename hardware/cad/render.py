@@ -134,12 +134,12 @@ def put(o, m, off=(0, 0, 0)):
 
 # lit parts: glow colour, strength, reach in mm, even share; which LEDs feed them
 LIT = dict(
-    tux_ice_floe=("#22ffae", 0.5, 16, 0.10, (2, 3)),
+    tux_ice_floe=("#22ffae", 0.42, 14, 0.05, (2, 3)),
     nightveil_eyes=("#a050ff", 2.6, 9, 0.5, (0, 1)), nightveil_scarf_light=("#d050ff", 2.4, 16, 0.5, (2, 3)),
     shiftforge_eye_bar=("#1fe0f0", 1.6, 9, 0.6, (0, 1)), shiftforge_lamp_left=("#1fe0f0", 1.6, 9, 0.5, (2,)), shiftforge_lamp_right=("#1fe0f0", 1.6, 9, 0.5, (3,)),
     drake_eye_left=("#ff9d08", 0.45, 9, 0.2, (0,)), drake_eye_right=("#ff9d08", 0.45, 9, 0.2, (1,)), drake_crystal=("#ff9c00", 2.9, 9.0, 0.006, (2, 3)),
     cat_tail=("#a45cff", 0.6, 16, 0.1, (2, 3)), cat_face_light=("#2dff86", 1.1, 14, 0.6, (0, 1)),
-    raster_slot_diffuser=("#ffa600", 1.3, 30, 0.1, (0, 1)), tux_eye_left=("#fff6e6", 0.35, 14, 0.4, (0,)), tux_eye_right=("#fff6e6", 0.35, 14, 0.4, (1,)),
+    raster_slot_diffuser=("#ffb000", 0.8, 30, 0.1, (0, 1)), tux_eye_left=("#fff6e6", 0.35, 14, 0.4, (0,)), tux_eye_right=("#fff6e6", 0.35, 14, 0.4, (1,)),
 )
 
 
@@ -148,9 +148,11 @@ def finish(name, color, matname):
     if "silk" in matname:
         return dict(rough=0.36, metal=0.75, grain=0.03)
     if "gloss" in matname:
-        return dict(rough=0.12, coat=0.6)
+        return dict(rough=0.3 if ("frame" in name or name == "raster_glass") else 0.12, coat=0.4)
     if "stone" in matname:
         return dict(rough=0.78, grain=0.22)
+    if name in ("tux_body", "tux_belly", "tux_belly_low", "tux_belly_side_left", "tux_belly_side_right", "tux_foot_left", "tux_foot_right"):
+        return dict(rough=0.6, grain=0.16)          # fuzzy skin
     if "dial_knob" in name:
         return dict(rough=0.34, metal=0.55, grain=0.02)
     if "dial" in name or "key" in name or "cap" in name:
@@ -222,7 +224,7 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
 
 BACK = "#cfc6c2"
 # hero cameras: the angles of DJ's reference pictures (yaw, height)
-HERO = dict(shiftforge=(-22, 5), nightveil=(-8, 5), tux_terminal=(-3, 4), raster=(-24, 7), keycap_cat=(-9, 9), vault_drake=(4, 8))
+HERO = dict(shiftforge=(-22, 5), nightveil=(-8, 5), tux_terminal=(-3, 4), raster=(-25, 6), keycap_cat=(-9, 9), vault_drake=(4, 8))
 VIEWS = dict( front=(0, 4), side=(90, 4), rear=(180, 8), quarter=(35, 15), back=(150, 22), top=(-15, 50))
 
 
@@ -270,7 +272,7 @@ def studio(key, out, view, path, res=1200, samples=64, lit=True):
     lo, hi = bounds(key, out)
     c = (lo + hi) / 2
     R = np.linalg.norm(hi - lo) / 2
-    dist = 520
+    dist = dict(raster=330, keycap_cat=420).get(key, 520)
     p = c + dist * np.array((math.sin(yaw) * math.cos(el), -math.cos(yaw) * math.cos(el), math.sin(el)))
     camera(tuple(p), tuple(c), 36 * dist / (2 * R * 0.77))
     shoot(path, res, res)

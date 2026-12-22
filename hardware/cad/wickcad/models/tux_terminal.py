@@ -9,7 +9,7 @@ from ..common import CARRIER_SCREWS, FIT, M3_CLR, M3_HEAD, M3_TAP, MX_WELL, Robo
 from ..geo import V, cq, math, np, tilt_loc, wpt, wpts
 from ..sculpt import exact
 
-BLACK, WHITE, GOLD, YELLOW, MOUTH, ICE, GREY = "#26262a", "#efece6", "#d9a544", "#f2a21c", "#cf4f1c", "#c4ede0", "#3d3e46"
+BLACK, WHITE, GOLD, YELLOW, MOUTH, ICE, GREY = "#2c2b2e", "#efece6", "#dda63f", "#ee981a", "#c4501a", "#d4ece4", "#4b484d"
 Z0 = 11.0           # top of the ice floe
 TOP = 144
 K = 1.09
@@ -43,7 +43,7 @@ def build():
     term = S.add(term, exact(C.lcd_ribs(lcd)) ^ inside, exact(C.dial_ribs(dial)) ^ inside, exact(C.pause_add(pause)) ^ inside)
     foot_blk = [S.boxm(x - 5.0, x + 5.0, y - 6.0, y + 5.2, zs, zs + 11) for x, y in ts]
     term = S.add(term, *[b ^ term_o(0.0) for b in foot_blk])
-    term = S.sub(term, exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, y, zs - 6), (0, 0, 1), M3_TAP / 2, 15.5) for x, y in ts])
+    term = S.sub(term, C.clamp_room(lcd), S.place(L, S.boxm(-27.8, 23.8, -13.85, 13.85, -12, -C.PANEL - .05)) - exact(C.lcd_ribs(lcd)), exact(C.dial_room(dial, (0, -1))) ^ term_o(-.6), exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, y, zs - 6), (0, 0, 1), M3_TAP / 2, 15.5) for x, y in ts])
     r.add("tux_terminal_box", S.keep(term), GREY, down=n, explode=(0, -44, 0), support="tree", note="Print face down.")
 
     # ---- body with flippers, one soft shape (sculpted in its own scale K)
@@ -85,25 +85,25 @@ def build():
         c = np.array((s * 9.3, -22.6, 116.5))
         d = np.array((-s * 0.34, 0.93, 0.10)); d /= np.linalg.norm(d)
         yaw = math.degrees(math.atan2(-d[0], d[1]))
-        e = lambda g=0.0, c=c, yaw=yaw: S.ell(c, (8.4 + g, 4.6 + g, 12.4 + g), rx=8, rz=yaw)
-        pc = c + np.array((-s * 1.5, -2.5, 0.2))
-        p = lambda g=0.0, pc=pc, yaw=yaw: S.ell(pc, (4.0 + g, 3.0 + g, 6.3 + g), rx=8, rz=yaw)
+        e = lambda g=0.0, c=c, yaw=yaw: S.ell(c, (8.8 + g, 4.6 + g, 13.2 + g), rx=8, rz=yaw)
+        pc = c + np.array((-s * 1.0, -2.6, -2.2))
+        p = lambda g=0.0, pc=pc, yaw=yaw: S.ell(pc, (5.0 + g, 3.0 + g, 7.8 + g), rx=8, rz=yaw)
         eyes.append((s, c, d, e, p, pc))
         leds.append((tuple(up(c) + d * 5.4), tuple(d)))
     seats = [S.cylm(up(c) + d * 1.5, d, 8.3, 7.0) ^ cv(S.off(trunk, -0.6), (-32, -32, 95), (32, 10, 140), h=0.8) for s, c, d, *_ in eyes]
     bodym = S.add(bodym, *seats)
     for s, c, d, e, p, pc in eyes:
         bodym = S.sub(bodym, cv(e(0.15), c - 15, c + 15), S.cylm(up(c) + d * 1.5, d, 6.65, 9.5))
-    brk = lambda P: np.c_[P[:, 0], P[:, 1], P[:, 2] - 0.0155 * P[:, 0] ** 2].astype(np.float32)       # the smile
-    upper = S.U(S.ell((0, -25, 102.0), (20.5, 17.5, 4.6)), S.ell((0, -24, 105.0), (9, 13.5, 6.6)), k=7)
-    dn = S.ell((0, -21, 93.2), (15.5, 15.8, 5.4))
-    gape = S.ell((0, -38, 96.3), (15.0, 17, 4.6))
-    bk = S.D(S.U(upper, dn, S.ell((0, -20, 97.5), (16.5, 9.5, 6)), k=2.5), gape, k=1.2)
+    brk = lambda P: np.c_[P[:, 0], P[:, 1], P[:, 2] - 0.015 * P[:, 0] ** 2].astype(np.float32)       # the smile
+    upper = S.U(S.ell((0, -24, 100.4), (19.4, 16.5, 5.0)), S.ell((0, -23.5, 103.6), (10.5, 13.8, 6.8)), k=8)
+    dn = S.ell((0, -20.5, 94.4), (17.0, 16.5, 9.6))
+    gape = S.I(S.ell((0, -34, 97.8), (14.2, 18, 9.6)), S.plane((0, 0, 98.4), (0, 0, 1)), k=1.0)
+    bk = S.D(S.U(upper, dn, k=3.5), gape, k=1.0)
     beakf = lambda P: bk(brk(P)) * 0.86
     beak = cv(beakf, (-24, -48, 82), (24, -4, 116), h=min(0.4, S.QUALITY["h"]))
     inner = cv(S.off(trunk, 0.15), (-30, -34, 78), (30, 10, 120), h=0.6)
     beak = beak - inner
-    tong = lambda P: S.I(S.U(S.ell((0, -26.5, 94.4), (11.0, 12.0, 3.0)), k=0), S.off(gape, 1.2))(brk(P)) * 0.86
+    tong = lambda P: S.I(S.U(S.plane((0, -29.5, 0), (0, -1, 0)), S.ell((0, -29, 89.0), (8.5, 7.5, 4.5)), k=2), S.off(gape, .9))(brk(P)) * 0.86
     tongue = cv(tong, (-16, -42, 86), (16, -10, 104), h=0.35) - inner
     tongue_c = cv(S.off(tong, 0.15), (-16, -42, 86), (16, -10, 104), h=0.35)
     beak = S.keep(beak - tongue_c)
@@ -111,7 +111,7 @@ def build():
     beak = S.add(beak, pin)
     beak_c = cv(S.off(beakf, 0.15), (-24, -48, 82), (24, -4, 116))
     bodym = S.sub(bodym, S.cylm(up((0, -10, 97.5)), (0, -1, 0), 2.15, 18), beak_c - inner)
-    belly = S.sub(belly, beak_c)
+    belly = S.sub(belly, beak_c, tongue_c)
 
     # shelf inside the body that carries the terminal
     shelf = S.boxm(-32, 32, -24, -4, zs - 3.0, zs - 0.2) ^ cv(S.off(trunk, -0.6), (-50, -45, 15), (50, 48, 40), h=0.8)
@@ -129,36 +129,42 @@ def build():
     # ---- big feet, soles to the owner
     feet = []
     for s in (-1, 1):
-        fr = S.frame((s * 38.5, -39.5, Z0 + 1.0), rx=14, ry=s * 13, rz=s * 13)
-        sole = S.U(S.ell((0, 0, 11), (12.5, 8.5, 13)), S.ell((-8.2, 0, 26), (10.6, 7.6, 12.5)), S.ell((8.2, 0, 26), (10.6, 7.6, 12.5)), k=5)
-        ankle = S.cap((0, 4, 13), (-s * 5, 24, 16), 10, 9)
+        fr = S.frame((s * 4.0, -46.5, Z0 - 11.0), rx=9, rz=s * 7)
+        sole = S.flat([(s * x, z) for x, z in ((16.5, 20.6), (19, 13.6), (26, 10.6), (35, 10), (43.7, 17), (57.7, 33), (60.4, 41.7), (57.7, 47), (51.6, 47.9), (47.4, 45.8), (43.7, 49.6), (35.8, 52), (29.6, 49.6), (24.4, 43.5), (19, 33))], 6.6, 4.2)
+        ankle = S.cap((s * 36, 4, 24), (s * 29, 26, 24), 10, 9)
         ff = S.at(fr, S.U(sole, ankle, k=6))
         feet.append((s, ff, fr))
     for s, ff, fr in feet:
         nm = "left" if s < 0 else "right"
-        lo_, hi_ = (min(s * 14, s * 66), -58, Z0), (max(s * 14, s * 66), 0, 56)
+        lo_, hi_ = (min(s * 14, s * 74), -62, Z0), (max(s * 14, s * 74), 0, 58)
         fm = cv(S.I(ff, floor), lo_, hi_)
         fm = S.sub(fm, cv(S.off(full, 0.2), lo_, hi_, h=0.6), term_o(0.4), S.place(L, S.hullm([(x * 1.02, y * 1.02, z) for x, y in q for z in (0, 2.5)])))
         fx = (s * 43, -43)
         fm = S.sub(S.keep(fm), S.cylm((*fx, Z0 - 1), (0, 0, 1), M3_TAP / 2, 13))
         r.add(f"tux_foot_{nm}", S.keep(fm), YELLOW, explode=(s * 24, -26, 8), support="tree", note="One screw from below through the floe.")
     r.add("tux_body", S.keep(bodym), BLACK, explode=(0, 14, 30), support="tree", note="Print standing, open side down.")
-    r.add("tux_belly", S.keep(belly), WHITE, down=(0, 1, 0), explode=(0, -30, 40), support="tree", note="Accent panel, print lying on its back.")
+    for m in belly.decompose():
+        b = m.bounding_box()
+        if m.volume() < 60:
+            continue
+        nm, e = ("belly_low", (0, -30, -6)) if b[5] < 40 else ("belly", (0, -30, 40)) if b[0] * b[3] < 0 else (("belly_side_left", (-30, -30, 20)) if b[0] < 0 else ("belly_side_right", (30, -30, 20)))
+        r.add(f"tux_{nm}", m, WHITE, down=(0, 1, 0), explode=e, support="tree", note="Accent panel, print lying on its back.")
     for s, c, d, e, p, pc in eyes:
         nm = "left" if s < 0 else "right"
         em = S.sub(cv(e(), c - 15, c + 15, h=0.3), cv(p(0.1), pc - 9, pc + 9, h=0.3), beak_c)
         em = S.sub(em, S.cylm(up(c) + d * 2.2, d, 20, 20))
+        head_c = cv(S.off(trunk, .1), c - 16, c + 16, h=.35)
         r.add(f"tux_eye_{nm}", S.keep(em), WHITE, material="translucent white PETG or PLA", down=tuple(d), explode=(0, -56, 30), note="Diffuser, covers the eye LED.")
-        glint = S.sph(pc + np.array((1.3, -3.4, 2.3)), 1.35)
-        pm = cv(p(), pc - 9, pc + 9, h=0.25)
+        glint = S.sph(pc + np.array((1.2, -3.4, 4.0)), 1.25)
+        pm = S.sub(cv(p(), pc - 9, pc + 9, h=0.25), beak_c, head_c)
         gl = cv(glint, pc - 6, pc + 6, h=0.2) ^ pm
-        r.add(f"tux_pupil_{nm}", S.keep(pm - cv(S.off(glint, 0.05), pc - 6, pc + 6, h=0.2)), "#0c0c0e", "PLA, gloss", down=tuple(d), explode=(0, -74, 30), note="Glue into the eye.")
+        r.add(f"tux_pupil_{nm}", S.keep(pm - cv(S.off(glint, 0.05), pc - 6, pc + 6, h=0.2)), "#1a1a1c", "PLA, matte", down=tuple(d), explode=(0, -74, 30), note="Glue into the eye.")
         r.add(f"tux_glint_{nm}", S.keep(gl), WHITE, down=tuple(d), explode=(0, -80, 30), note="A dot of white paint does the same job.")
     r.add("tux_beak", S.keep(beak), YELLOW, down=(0, 1, 0), explode=(0, -46, 30), support="tree", note="Print with the back on the plate. The pin centres it.")
     r.add("tux_mouth", S.keep(tongue), MOUTH, explode=(0, -62, 24), note="Slides in from the front.")
 
     # ---- ice floe: base plate, light guide and service cover in one
-    out = [(-60, -20), (-55, -47), (-32, -56), (-14, -52.5), (9, -57), (27, -53), (53, -56), (61, -34), (57, -6), (61, 18), (46, 44), (18, 51), (-14, 48), (-40, 51), (-58, 30), (-55, 4)]
+    out = [(-60, -20), (-55, -47), (-34, -61), (-14, -56.5), (9, -61), (27, -57), (55, -60), (63, -36), (57, -6), (61, 18), (46, 44), (18, 51), (-14, 48), (-40, 51), (-58, 30), (-55, 4)]
     top = [(x * 0.955, y * 0.955) for x, y in out]
     mid = [(x * (1.0 if i % 2 else 1.015), y * (1.0 if i % 2 else 1.015)) for i, (x, y) in enumerate(out)]
     wedge = lambda a, za, b, zb: S.add(*[S.hullm([(*a[i], za), (*a[i - 1], za), (0, 0, za), (*b[i], zb), (*b[i - 1], zb), (0, 0, zb)]) for i in range(len(a))])
@@ -178,4 +184,4 @@ def build():
 
 
 def gold_dial():
-    return knob(11.4, 13.5, 48, 0.55, 0.0, 0.6)
+    return knob(11.4, 13.5, 48, 0.55, 0.7, 0.6)

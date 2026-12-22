@@ -18,7 +18,7 @@ def build():
     n = nrm(con.lcd)
 
     # ---- tail first: its path sets the LEDs under the deck
-    tail = S.Tube([(-30, 38, D + 10), (-45, 33, D + 9), (-51.0, 18, D + 7.5), (-49.5, 1, D + 6.6), (-40, -11.0, D + 6.6), (-26, -13.8, D + 8.4), (-13, -13.5, D + 5.6)], [6.0, 6.8, 7.2, 7.2, 7.0, 6.6, 5.6], n=12)
+    tail = S.Tube([(-30, 38, D + 10), (-45, 33, D + 9), (-51.0, 18, D + 7.5), (-49.5, 1, D + 6.6), (-40, -11.0, D + 6.6), (-26, -13.8, D + 8.4), (-13, -13.5, D + 5.6)], [5.6, 6.2, 6.4, 6.4, 6.2, 5.9, 5.0], n=12)
     tl = [con.deck_led(-47, 21), con.deck_led(-41, -7)]
     screws = [(-22, 30), (14, 30)]
     keys = [(9.8, 2.4), (27.2, 2.4)]
@@ -28,7 +28,7 @@ def build():
         return S.md.Manifold.batch_hull(lay(8.5, 9.0, 1.4, z0 - g) + lay(8.5, 9.0, 1.4, 1.0) + lay(6.6, 7.0, 1.6, 7.2, 0.6) + lay(6.1, 6.5, 1.6, 7.8, 0.6))
     dish = S.sm((0, 0.6, 7.8 + 27.0), 27.9, 120)
     base = con.body(adds=[t[0] for t in tl], cuts=[c for t in tl for c in t[1]] + [S.cylm((-4, 24, D - 6), (0, 0, 1), 8, 12)] + [S.place(kf(k), keycap(0.2)) for k in keys] +
-                    [S.cylm((x, y, D - 9), (0, 0, 1), M3_CLR / 2, 12) for x, y in screws] + [slab(S.loc4(con.lcd), rrect(25.6, 14.6, 3.2), -1.25, 4)], lined=True)
+                    [S.cylm((x, y, D - 9), (0, 0, 1), M3_CLR / 2, 12) for x, y in screws] + [slab(S.loc4(con.lcd), rrect(25.6, 14.6, 3.2), -1.25, 4), S.place(S.loc4(con.lcd), S.boxm(-27.9, 0, -13.9, 13.9, -6.5, -PANEL - .05)) - exact(C.lcd_ribs(con.lcd)), S.place(S.loc4(con.pause), S.boxm(-8, 8, -8, 8, -C.MX_SINK - 9, -C.MX_SINK - C.MX_PLATE - .05))], lined=True)
     r.add("cat_keyboard_base", base, CREAM, support="tree", note="Print standing.")
     r.add("cat_display_frame", C.lcd_liner(con.lcd, 25.4, 14.4), INK, "PLA, gloss", down=neg(n), explode=(0, -40, 10), note="Print flat, glue into its pocket.")
     r.add("cat_service_cover", con.cover(), MINT, explode=(0, 0, -62), note="Print flat. Base pan with the controller.")
@@ -52,7 +52,8 @@ def build():
     bm = S.carve(S.I(S.D(torso, S.off(haunch, 0.12)), deck), *box)
     lines = S.groove(torso, seam1, 0.4, 0.8)
     bm = bm ^ S.carve(S.I(lines, deck), *box)
-    head_fr = S.frame((20.0, 6.0, D + 43), rx=5, ry=-8, rz=-14)
+    head_fr = S.frame((19.5, 5.5, D + 44.5), rx=5, ry=-8, rz=-14)
+    head_fr[:3, :3] *= 1.09
     hm = S.carve(S.I(S.D(haunch, S.off(tail, 0.35)), deck, S.neg_(S.off(torso, -2.7))), *box)
     pm = S.carve(S.I(S.off(haunch, 0.35), S.neg_(S.off(haunch, -1.6)), S.neg_(S.off(tail, 0.35)), patch(0)), *box)
     hm = S.sub(hm, S.carve(S.I(S.off(haunch, 3), S.neg_(S.off(haunch, -1.75)), patch(FIT)), *box), S.carve(slit, (-14, -20, D + 8), (0, 4, D + 26)))
@@ -66,8 +67,8 @@ def build():
     lpaw = paw((21.5, -12.0, D + 6.4), 68, 0.92)
     left = S.U(S.groove(larm, lambda P: S.cap((6, -60, D + 8), (4, 60, D + 10), 0.01)(P) * 0 + (P[:, 0] - 6.5), 0.4, 0.8), lpaw, k=2.5)
     KH = D + 1.4 + 14.2                            # top of the dial
-    rarm = S.Tube([(26, 20, D + 14), (36, 17, D + 19), (42.5, 10.5, KH + 7.2)], [9.5, 8.2, 7.0], n=8)
-    rpaw = paw((43.0, 5.0, KH + 7.0), 4, 0.9)
+    rarm = S.Tube([(26, 20, D + 14), (36, 17, D + 19), (43, 6, KH + 7.6)], [9.5, 8.2, 7.0], n=8)
+    rpaw = paw((43.0, -2.5, KH + 7.2), 4, 0.95)
     leg = S.cap((37, 20, D + 4), (35, 18, D + 18), 9.0, 8.0)
     right = S.U(rarm, rpaw, leg, k=3)
     lm = S.carve(S.I(S.D(left, S.off(torso, 0.12), S.off(haunch, 0.12), S.off(tail, 0.3)), deck), *box)
@@ -94,7 +95,7 @@ def build():
     brow = lambda P: np.where((P[:, 2] > 7) & (crown(P) > 0) & (P[:, 1] < 2), np.abs(P[:, 0]) - (4.0 + 0.42 * (P[:, 2] - 6)), 9.0)
     side = lambda P: np.where((np.abs(P[:, 0]) > 14) & (P[:, 2] > -8), P[:, 1] - 6.0 + 0.25 * np.abs(P[:, 0]) - 4, 9.0)
     skin = S.groove(S.groove(S.groove(hf, hexa, 0.42, 0.85), side, 0.42, 0.85), brow, 0.42, 0.85)
-    earp = lambda s, a, b, y0, y1, rr: S.poly([(s * x, y, z) for x, z in ((4.5 + a, 14 + b), (29.5 - a, 6 + b)) for y in (y0, y1)] + [(s * x, y, z) for x, z in ((27.6 - a * .55, 40.5 - a * 1.5), (23.4 + a * .2, 41.5 - a * 1.5)) for y in (y0 + 1.5 if y0 > -5 else y0, min(y1, y0 + 5.5) if y0 > -5 else y1)], rr)
+    earp = lambda s, a, b, y0, y1, rr: S.poly([(s * x, y, z) for x, z in ((3.6 + a, 14 + b), (30.5 - a, 5 + b)) for y in (y0, y1)] + [(s * x, y, z) for x, z in ((29.6 - a * .55, 41 - a * 1.5), (23.6 + a * .2, 42.4 - a * 1.5)) for y in (y0 + 1.5 if y0 > -5 else y0, min(y1, y0 + 5.5) if y0 > -5 else y1)], rr)
     ear = lambda s: S.at(S.frame((0, 0, 0), rx=-6), S.D(S.off(earp(s, 1.0, 0.8, -1.0, 9.0, 3.0), 2.0), S.off(earp(s, 3.4, 4.5, -12, 2.2, 1.5), 0.6), k=0.8))
     inner = lambda s, g=0.0: S.at(S.frame((0, 0, 0), rx=-6), S.off(earp(s, 3.4, 4.5, -0.6, 4.2, 1.5), 0.45 + g))
     cav = S.carve(S.off(hf, -2.6), *hb)

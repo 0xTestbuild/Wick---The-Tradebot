@@ -5,7 +5,7 @@ from ..common import CARRIER_SCREWS, FIT, FLOOR, M3_CLR, M3_HEAD, M3_TAP, PANEL,
 from ..geo import V, cq, math, np, tilt_loc, wpt
 from ..sculpt import exact
 
-IVORY, TEAL, CORAL, AMBER, INK = "#d3c4af", "#466f5d", "#bf4f3b", "#ffb43a", "#0b0c0e"
+IVORY, TEAL, CORAL, AMBER, INK = "#d3c4af", "#466f5d", "#ad4738", "#ffb43a", "#0b0c0e"
 
 
 def rrect(w, h, r, n=8, cx=0.0, cy=0.0):
@@ -27,7 +27,7 @@ def build():
     at = lambda x, y, z=0: face * cq.Location(V(x, y, z))
     GY = 3.2                                        # centre of the glass
     lcd = at(0, GY, -4.0)
-    dial, pause, slot = at(-24.2, -34.5), at(1.6, -34.5), at(26.2, -34.5)
+    dial, pause, slot = at(-25.6, -34.5), at(1.8, -34.5), at(26.2, -34.5)
     L, LS = S.loc4(face), S.loc4(slot)
     n = nrm(face)
     z0, zc = 9.5, 19.0                             # underside of the floor, seam to the underbody
@@ -36,8 +36,8 @@ def build():
 
     # ---- case: round edges everywhere, smaller towards the back
     R = 6.5
-    fr = S.pts_at(L, [(sx * (43 - R), y, -R) for sx in (-1, 1) for y in (36.5 - R, -56)])
-    rr = np.array([(sx * (35 - 9), 44 - 9, z) for sx in (-1, 1) for z in (4, 91 - 9)])
+    fr = S.pts_at(L, [(sx * (43 - R), y, -R) for sx in (-1, 1) for y in (36.5 - R, -43.0)])
+    rr = np.array([(sx * (35 - 9), 44 - 9, z) for sx in (-1, 1) for z in (26.5, 91 - 9)])
     def case(g=0.0, front=0.0, y=0.0):
         a = [S.sm(c - np.array(n) * front, R + g) for c in fr]
         b = [S.sm(c + (0, y, 0), 9 + g) for c in rr]
@@ -47,6 +47,8 @@ def build():
     inner = case(-WALL)
     glass_pad = slab(L, rrect(41.0, 27.0, 9, cy=GY), -4.0, -1.0)
     shell = S.sub(outer, inner - glass_pad) ^ above
+
+    shell = S.sub(shell, S.boxm(-33.5, 33.5, -37, 38, zc - 1, zc + 4))       # open floor
 
     # curved glass: gloss black bezel that carries the picture of a tube
     gw, gh = 31.6, 23.2
@@ -74,9 +76,9 @@ def build():
     for sx in (-1, 1):
         for k in range(6):
             z = 45 + 6.6 * k
-            a, b = (sx * 30, -14, z + 1.0), (sx * 30, 14, z - 1.4)
+            a, b = (sx * 30, -21, z + 1.5), (sx * 30, 14, z - 1.4)
             vents.append(S.md.Manifold.batch_hull([S.cylm(p, (sx, 0, 0), 1.45, 25) for p in (a, b)]))
-            vents.append(S.md.Manifold.batch_hull([S.sm(p + np.array((sx * d, 0, 0)), 2.6) for p, d in ((np.array((0, -14, z + 1.0)), 41.6), (np.array((0, 14, z - 1.4)), 38.6))]) ^ (case(0.5) - case(-1.0)))
+            vents.append(S.md.Manifold.batch_hull([S.sm(p + np.array((sx * d, 0, 0)), 2.6) for p, d in ((np.array((0, -21, z + 1.5)), 42.4), (np.array((0, 14, z - 1.4)), 38.6))]) ^ (case(0.5) - case(-1.0)))
     lamp = S.place(LS, S.boxm(-13.6, 13.2, -7.4, 7.4, -PANEL - 9.0, -PANEL + 0.6))
     front_in = case(-0.6)
     shell = S.add(shell, lamp ^ front_in, exact(C.dial_ribs(dial)) ^ front_in, exact(C.pause_add(pause)) ^ front_in)
@@ -97,6 +99,7 @@ def build():
 
     # rear shell
     rs = (outer - inner) ^ above ^ S.boxm(-90, 90, rear_seam + 0.2, 90, 0, 200)
+    rs = S.sub(rs, S.boxm(-31, 31, 0, 39.7, zc - 1, zc + 4))
     rs = S.add(rs, *[S.cylm((x, rear_seam + 0.2, z), (0, 1, 0), 4.6, 9.5) ^ outer for x, z in pr])
     bump = S.rhull([(sx * 17, 45, z) for sx in (-1, 1) for z in (50, 72)], 3.0)       # sunk label field
     grille = [S.md.Manifold.batch_hull([S.cylm((x, 30, z), (0, 1, 0), 1.3, 30) for z in (51, 71)]) for x in range(-15, 16, 5)]
@@ -115,7 +118,7 @@ def build():
     cav = ub(-WALL) ^ slabz(z0 + FLOOR, zc + 3)
     posts = [S.cylm((x, y, z0), (0, 0, 1), 4.6, zc - z0) ^ ub(-0.3) for x, y in pb]
     under = S.add(under - cav, *posts)
-    feet = [(sx * x, y) for sx in (-1, 1) for x, y in ((25.5, -29.0), (21.5, 25.5))]
+    feet = [(sx * x, y) for sx in (-1, 1) for x, y in ((25.0, -26.5), (21.5, 24.5))]
     under = S.sub(under, exact(C.usb_cut(tray, 12)), exact(C.carrier_floor_holes(tray)), exact(C.carrier_room(tray, 24)) ^ slabz(z0 + FLOOR, 90),
                   *[S.cylm((x, y, 0), (0, 0, 1), M3_CLR / 2, 40) for x, y in pb], *[S.cylm((x, y, 0), (0, 0, 1), M3_HEAD / 2 + 0.2, z0 + 14) for x, y in pb])
     r.add("raster_underbody", S.keep(under), TEAL, explode=(0, 0, -30), support="tree", note="Print floor down. Holds the controller and the USB opening.")
@@ -137,10 +140,10 @@ def build():
 
 def wheel():
     """Chunky thumbwheel: broad teeth and a smooth raised cap."""
-    b = S.cylm((0, 0, 1.4), (0, 0, 1), 11.4, 8.2) + S.cylm((0, 0, 9.5), (0, 0, 1), 11.4, 1.6, 9.8)
+    b = S.cylm((0, 0, 1.4), (0, 0, 1), 9.9, 8.2) + S.cylm((0, 0, 9.5), (0, 0, 1), 9.9, 1.6, 8.6)
     teeth = []
     for a in np.radians(np.arange(0, 360, 20)):
         c, s = math.cos(a), math.sin(a)
-        teeth.append(S.md.Manifold.batch_hull([S.sm((q * c + t * s, q * s - t * c, z), 0.6, 12) for q, t, z in ((12.1, .75, 2.0), (12.1, -.75, 2.0), (12.1, .75, 8.4), (12.1, -.75, 8.4), (10, 1.2, 2), (10, -1.2, 2), (10, 1.2, 10), (10, -1.2, 10))]))
-    capm = S.md.Manifold.batch_hull([S.cylm((0, 0, 9), (0, 0, 1), 9.3, 3.6), S.cylm((0, 0, 9), (0, 0, 1), 8.7, 4.6), S.cylm((0, 0, 9), (0, 0, 1), 6.5, 5.3)])
+        teeth.append(S.md.Manifold.batch_hull([S.sm((q * c + t * s, q * s - t * c, z), 0.6, 12) for q, t, z in ((10.5, .65, 2.0), (10.5, -.65, 2.0), (10.5, .65, 8.4), (10.5, -.65, 8.4), (8.6, 1.0, 2), (8.6, -1.0, 2), (8.6, 1.0, 10), (8.6, -1.0, 10))]))
+    capm = S.md.Manifold.batch_hull([S.cylm((0, 0, 9), (0, 0, 1), 8.1, 3.6), S.cylm((0, 0, 9), (0, 0, 1), 7.6, 4.6), S.cylm((0, 0, 9), (0, 0, 1), 5.8, 5.2)]) - S.sub(S.cylm((0, 0, 13.3), (0, 0, 1), 6.9, 3), S.cylm((0, 0, 13), (0, 0, 1), 6.1, 4))
     return S.sub(S.add(b, *teeth, capm), exact(C.shaft_bore()))

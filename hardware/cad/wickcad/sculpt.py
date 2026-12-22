@@ -114,9 +114,10 @@ def loc4(loc):
 
 
 def at(m, f):
-    """Field f placed with the 4x4 frame m."""
-    R, t = m[:3, :3].astype(F), m[:3, 3].astype(F)
-    return lambda P: f((P - t) @ R)
+    """Field f placed with the 4x4 frame m (rotation, uniform scale, shift)."""
+    s = F(np.linalg.norm(m[:3, 0]))
+    R, t = (m[:3, :3] / s ** 2).astype(F), m[:3, 3].astype(F)
+    return lambda P: f((P - t) @ R) * s
 
 
 def pts_at(m, pts):
@@ -185,6 +186,33 @@ def poly(pts, r=0.8):
         a = smin(-s[:, 2], -s[:, 1], 1.7 * r)
         out[near] = -smin(a, -s[:, 0], 1.7 * r)
         return out
+    return f
+
+
+def flat(outline, half, r=2.0, n=6):
+    """Cushion with a smooth outline in the x-z plane, thickness 2 * half along y, edges rounded by r."""
+    o = np.asarray(outline, float)
+    q = []
+    for i in range(len(o)):
+        a, b, c, d = o[i - 1], o[i], o[(i + 1) % len(o)], o[(i + 2) % len(o)]
+        for t in np.arange(n) / n:
+            q.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    q = np.array(q)
+
+    def f(P):
+        X = P[:, [0, 2]]
+        d = np.full(len(X), 1e9, F)
+        ins = np.zeros(len(X), bool)
+        for a, b in zip(q, np.roll(q, -1, 0)):
+            e = (b - a).astype(F)
+            w = X - a.astype(F)
+            t = np.clip(w @ e / (e @ e), 0, 1)
+            d = np.minimum(d, np.sqrt(((w - t[:, None] * e) ** 2).sum(1)))
+            up = (a[1] > X[:, 1]) != (b[1] > X[:, 1])
+            ins ^= up & (X[:, 0] < (b[0] - a[0]) * (X[:, 1] - a[1]) / (b[1] - a[1] + 1e-9) + a[0])
+        u = np.where(ins, -d, d) + r
+        v = np.abs(P[:, 1]) - half + r
+        return np.minimum(np.maximum(u, v), 0) + np.sqrt(np.maximum(u, 0) ** 2 + np.maximum(v, 0) ** 2) - r
     return f
 
 
