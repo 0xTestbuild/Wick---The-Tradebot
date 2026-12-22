@@ -91,8 +91,8 @@ class PaperMarket:
 class PaperBook(ForecastBook):
     """Forecasts issued while the bot runs are stored when they are issued. Older ones only rebuild the error history."""
 
-    def __init__(self, book_id: str, cfg: ForecastConfig):
-        super().__init__(book_id, {}, cfg, "paper issued", {})
+    def __init__(self, book_id: str, cfg: ForecastConfig, kind: str = "paper issued"):
+        super().__init__(book_id, {}, cfg, kind, {})
         self.done: dict[str, int] = {}
 
     def warm(self, sym: str, data: InstrumentData, until: datetime, store: Store) -> None:
@@ -215,6 +215,9 @@ class PaperRunner:
     history_days: int | None = None
     lease_clock: Callable[[], float] | None = None
 
+    # What a runner on another account type changes. Not dataclass fields.
+    mode, account_kind, data_dir = Mode.PAPER, "sandbox", "data"
+
     def start(self, until: datetime) -> Engine:
         """Every check happens before the ledger can trade. A failed check raises and sends nothing."""
         v, now = self.venue, self.clock.now()
@@ -223,7 +226,7 @@ class PaperRunner:
             raise NotReady(f"the {v.name} account may not trade this product: {acct.detail}")
         self.account_ref = digest([v.name, acct.account_id], 12)            # the account number itself is not stored
         leases = LeaseStore(self.home / "leases.sqlite", self.lease_clock) if self.lease_clock else LeaseStore(self.home / "leases.sqlite")
-        self.lease = leases.acquire(f"{v.name}:{self.account_ref}", info="paper runner")
+        self.lease = leases.acquire(f"{v.name}:{self.account_ref}", info=f"{self.mode.value} runner")
         try:
             return self._start(until, acct, now)
         except BaseException:
@@ -238,13 +241,13 @@ class PaperRunner:
         syms = tuple(e.symbol for e in elig if e.ok)
         if not syms:
             raise NotReady(f"no instrument is eligible: {unavailable}")
-        self.run_id = self.run_id or f"paper-{v.name}"
-        self.store = Store(self.home / "paper.sqlite", Mode.PAPER.value)
+        self.run_id = self.run_id or f"{self.mode.value}-{v.name}"
+        self.store = Store(self.home / f"{self.mode.value}.sqlite", self.mode.value)
         old = self.store.one("SELECT * FROM runs WHERE run_id=?", (self.run_id,))
         for r in self.store.all("SELECT run_id, assumptions FROM runs WHERE run_id<>?", (self.run_id,)):
             if json.loads(r["assumptions"]).get("account_ref") == self.account_ref and self.store.one("SELECT 1 FROM lots WHERE run_id=? AND CAST(qty AS REAL)<>0", (r["run_id"],)):
                 raise NotReady(f"run {r['run_id']} still owns positions in this account. One account serves one profile at a time.")
-        self.feed = PollingFeed(v, ParquetCache(self.home / "data"), f"{v.name}_{getattr(v, 'feed', 'api')}", list(syms), self.history_days or HISTORY_DAYS[v.name], self.clock.now)
+        self.feed = PollingFeed(v, ParquetCache(self.home / self.data_dir), f"{v.name}_{getattr(v, 'feed', 'api')}", list(syms), self.history_days or HISTORY_DAYS[v.name], self.clock.now)
         data: dict[str, InstrumentData] = {}
         for s in syms:
             self.feed.refresh_actions(s, now - timedelta(days=self.feed.history_days))
@@ -256,11 +259,11 @@ class PaperRunner:
             data[s] = d
         rules = {s: v.rules(s) for s in syms}
         if old is None:
-            cfg = RunConfig(label=f"Paper: {v.name} sandbox, $10 per instrument", mode=Mode.PAPER, symbols=syms, synthetic=False,
+            cfg = RunConfig(label=self._label(), mode=self.mode, symbols=syms, synthetic=False,
                             risk=RiskConfig(max_quote_age_s=QUOTE_AGE_S), forecast=frozen_forecast_config())
             need = cfg.base_budget_usd * len(syms)
             if acct.buying_power < need:
-                raise NotReady(f"the sandbox account has {acct.buying_power} {acct.currency} available, the profile needs {need}")
+                raise NotReady(f"the {self.account_kind} account has {acct.buying_power} {acct.currency} available, the profile needs {need}")
             held = {s: q for s, q in v.positions().items() if q}
             foreign = v.open_orders()
             mine = {s: q for s, q in held.items() if s in syms}
@@ -269,8 +272,8 @@ class PaperRunner:
             man = dataset_manifest(data) | {s: {"source": None, "unavailable": why, "bars": 0} for s, why in unavailable.items()}
             register_run(self.store, cfg, self.run_id, now, manifest=man, rules=rules, book_id=f"{self.run_id}-book", fingerprint=code_fingerprint(), assumptions={
                 "account_ref": self.account_ref, "baseline_positions": {s: ds(q) for s, q in mine.items()}, "venue_anchor": dict(v.anchor), "endpoint": getattr(v, "endpoint", ""),
-                "stops": STOP_NOTE, "baseline_note": "Holdings that existed before this run are external. They are excluded from every balance and never sold."})
-            self.store.insert("forecast_books", dict(book_id=f"{self.run_id}-book", kind="paper issued", config=cfg.forecast.model_dump_json(), dataset=man, known_at=iso(now)))
+                "stops": STOP_NOTE, "baseline_note": "Holdings that existed before this run are external. They are excluded from every balance and never sold."} | self._assumptions())
+            self.store.insert("forecast_books", dict(book_id=f"{self.run_id}-book", kind=f"{self.mode.value} issued", config=cfg.forecast.model_dump_json(), dataset=man, known_at=iso(now)))
             begin = now
         else:
             cfg = RunConfig.model_validate_json(old["config"])
@@ -283,17 +286,16 @@ class PaperRunner:
         v.anchor.update(info["venue_anchor"])
         self.began = begin
         self.broker = GuardedBroker(v, self.lease, {s: D(q) for s, q in info["baseline_positions"].items()}, self.max_orders)
-        self.book = PaperBook(f"{self.run_id}-book", cfg.forecast)
+        self.book = PaperBook(f"{self.run_id}-book", cfg.forecast, f"{self.mode.value} issued")
         for s in cfg.symbols:
             self.book.warm(s, data[s], now, self.store)
-        extra = {}
-        if v.name == "binance":
-            extra = {"BNB": self._bnb()}                # fees may be charged in BNB
+        extra = self._extra_rates()
         market = PaperMarket({s: data[s] for s in cfg.symbols}, rules, self.feed)
         self.eng = eng = Engine(self.store, cfg, self.run_id, market, self.broker, self.book, self.clock, extra_rates=extra, start=begin, end=until + timedelta(days=5))
         if hasattr(v, "watch"):
             for r in self.store.all("SELECT client_order_id, symbol FROM orders WHERE run_id=?", (self.run_id,)):
                 v.watch(r[0], r[1])
+        self._restore_account()
         with self.store.tx():
             self.store.conn.execute("UPDATE runs SET status='running' WHERE run_id=?", (self.run_id,))
         eng.recover()
@@ -305,14 +307,29 @@ class PaperRunner:
         self._next_check = now + timedelta(minutes=2)
         self._pending = {s: [] for s in cfg.symbols}
         self._retry: dict[str, datetime] = {}
-        self.log(f"{self.run_id}: connected to the {v.name} sandbox, {len(cfg.symbols)} instruments, $10 each. {STOP_NOTE}")
+        self.log(f"{self.run_id}: connected to {self._connected_to()}, {len(cfg.symbols)} instruments, $10 each. {STOP_NOTE}")
         for s, why in unavailable.items():
             self.log(f"{s} is not traded: {why}")
         return eng
 
-    def _bnb(self) -> tuple[Decimal, str]:
-        q = self.venue.quote("BNB/USDT")
-        return q.mid, f"BNB/USDT mid {ds(q.mid)} at {iso(q.ts)}"
+    # --- what the account type decides ---
+    def _label(self) -> str:
+        return f"Paper: {self.venue.name} sandbox, $10 per instrument"
+
+    def _connected_to(self) -> str:
+        return f"the {self.venue.name} sandbox"
+
+    def _assumptions(self) -> dict[str, str]:
+        return {}
+
+    def _restore_account(self) -> None:
+        """A real sandbox keeps its own records."""
+
+    def _extra_rates(self) -> dict[str, tuple[Decimal, str]]:
+        if self.venue.name != "binance":
+            return {}
+        q = self.venue.quote("BNB/USDT")                 # fees may be charged in BNB
+        return {"BNB": (q.mid, f"BNB/USDT mid {ds(q.mid)} at {iso(q.ts)}")}
 
     # --- checks ---
     def _positions(self) -> dict[str, Decimal] | None:

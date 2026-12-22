@@ -345,12 +345,46 @@ def cmd_paper(a: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_shadow(a: argparse.Namespace) -> int:
+    """Live prices, simulated account. No order can be sent: the connection only reads."""
+    from .adapters.lease import LeaseHeld
+    from .adapters.paper import VENUE_SYMBOLS, MissingCredentials, NotReady, check_connection
+    from .adapters.shadow import ShadowRunner, connect_shadow
+    from .clock import SystemClock
+    syms = tuple(a.symbols or VENUE_SYMBOLS[a.venue])
+    wrong = [s for s in syms if s not in VENUE_SYMBOLS[a.venue]]
+    if wrong:
+        raise SystemExit(f"{a.venue} does not offer {', '.join(wrong)} here. Available: {', '.join(VENUE_SYMBOLS[a.venue])}")
+    try:
+        v = connect_shadow(a.venue, SystemClock().now)
+    except MissingCredentials as e:
+        print(f"UNVERIFIED: {e}")
+        _record(a, f"{a.venue}-shadow", {"venue": a.venue, "mode": "shadow", "status": "UNVERIFIED", "reason": str(e), "at": iso(datetime.now(UTC).replace(microsecond=0))})
+        return 2
+    try:
+        if a.check:
+            doc = check_connection(v, syms, datetime.now(UTC).replace(microsecond=0)) | {"mode": "shadow", "note": "Prices only. The account is simulated."}
+        else:
+            doc = ShadowRunner(v, home(a), symbols=syms, run_id=a.run_id or "").run(a.minutes)
+        print(json.dumps(json.loads(dumps(doc)), indent=1))
+        _record(a, f"{a.venue}-shadow-{'connection' if a.check else 'run'}", doc)
+        return 0 if doc.get("ok", True) else 2
+    except (NotReady, LeaseHeld, OSError) as e:
+        print(f"NOT STARTED: {v.redact(e)}")
+        return 2
+
+
 def cmd_admin(a: argparse.Namespace) -> int:
-    """Audited manual actions on a paper run. The runner must be stopped; the account is read first so equity is current."""
+    """Audited manual actions on a paper or shadow run. The runner must be stopped; the account is read first so equity is current."""
     from .adapters.paper import MissingCredentials, NotReady, PaperRunner, connect
     from .adapters.lease import LeaseHeld
     try:
-        r = PaperRunner(connect(a.venue, Settings()), home(a), run_id=a.run_id or f"paper-{a.venue}")
+        if a.shadow:
+            from .adapters.shadow import ShadowRunner, connect_shadow
+            from .clock import SystemClock
+            r: PaperRunner = ShadowRunner(connect_shadow(a.venue, SystemClock().now), home(a), run_id=a.run_id or f"shadow-{a.venue}")
+        else:
+            r = PaperRunner(connect(a.venue, Settings()), home(a), run_id=a.run_id or f"paper-{a.venue}")
         print(admin(r, a.cmd, a.target, a.operator, a.why))
     except (MissingCredentials, NotReady, LeaseHeld, ValueError, KeyError) as e:
         print(f"NOT DONE: {e}")
@@ -457,13 +491,20 @@ def parser() -> argparse.ArgumentParser:
     g = q.add_mutually_exclusive_group()
     g.add_argument("--check", action="store_true", help="read only connection check, sends no order")
     g.add_argument("--order-check", action="store_true", help="one resting order that is cancelled, one small buy and its sale, on the sandbox")
-    for name, text, tgt in (("reset-drawdown", "audited manual reset of a drawdown halt on a paper run", "allocation, for example SPY or PORTFOLIO"),
-                            ("clear-review", "audited release of a reconciliation review on a paper run", "kind, for example RECONCILIATION_MISMATCH")):
+    q = add("shadow", cmd_shadow, "bounded run on live prices with a simulated account; sends no order")
+    q.add_argument("venue", choices=["alpaca", "binance", "oanda"])
+    q.add_argument("--minutes", type=float, default=60)
+    q.add_argument("--symbols", nargs="+", choices=list(INSTRUMENTS))
+    q.add_argument("--run-id")
+    q.add_argument("--check", action="store_true", help="only read instrument rules, quotes and bars")
+    for name, text, tgt in (("reset-drawdown", "audited manual reset of a drawdown halt on a paper or shadow run", "allocation, for example SPY or PORTFOLIO"),
+                            ("clear-review", "audited release of a reconciliation review on a paper or shadow run", "kind, for example RECONCILIATION_MISMATCH")):
         q = add(name, cmd_admin, text)
         q.add_argument("venue", choices=["alpaca", "binance", "oanda"])
         q.add_argument("target", help=tgt)
         q.add_argument("--operator", required=True)
         q.add_argument("--why", required=True)
+        q.add_argument("--shadow", action="store_true", help="act on the shadow run instead of the paper run")
         q.add_argument("--run-id")
     q = add("live", cmd_live, "show why live trading is refused")
     q.add_argument("venue", choices=["alpaca", "binance", "oanda"])

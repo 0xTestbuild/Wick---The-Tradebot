@@ -5,7 +5,7 @@ The software in this repository is called Horizon Lab in its code and commands. 
 1. What happens to a $10 test allocation when a bot may choose a daily trade, a monthly position, a yearly position or cash?
 2. Does it help to extend a trade automatically when it is losing after fees?
 
-It runs offline on invented prices, replays genuine history, or trades on a broker's sandbox. **It cannot trade real money.** Live trading is disabled in code.
+It runs offline on invented prices, replays genuine history, trades on a broker's sandbox, or follows live prices with a simulated account (shadow mode). **It cannot trade real money.** Live trading is disabled in code.
 
 ## Start
 
@@ -202,6 +202,22 @@ After a loss halt or an unexplained account change, look at the account, then re
 
 `python -m horizonlab live alpaca` lists why live trading is refused.
 
+### Shadow mode
+
+The same bot on live prices, with an account that exists only in this program. No order is sent to anyone, so its fills are simulated and prove nothing about a broker. Binance prices need no key:
+
+```bash
+.venv/bin/python -m horizonlab shadow binance --check
+```
+
+```bash
+.venv/bin/python -m horizonlab shadow binance --minutes 60
+```
+
+`shadow oanda` and `shadow alpaca` read prices with their own entries in `.env` (`OANDA_SHADOW_...`, `ALPACA_SHADOW_...`). They never use the paper keys on their own. The connection refuses every request that is not a read.
+
+A later start continues the same run. As in paper trading, the process must run at the daily review time, and stops are watched only while it runs. Results appear in the dashboard as **Shadow run**. For `reset-drawdown` and `clear-review` on a shadow run, add `--shadow`. Fill rules: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
+
 ### Optional wording by a language model
 
 The text is complete without one. To see a reworded version beside the original, install `requirements-llm.txt`, set `LLM_PROVIDER`, `LLM_MODEL` and the provider's key in `.env`, and add `--reword` to `report`. The finished sentences of that report, amounts included, are sent to the provider. The model has no access to keys, forecasts, risk limits or orders. If it fails or changes a number, the original stays.
@@ -217,9 +233,9 @@ Copy a file from `config/`. `profile` is `per_instrument_10` ($10 for each instr
 | Calendars, holding plans | `calendars.py`, `horizons.py` |
 | Signals, forecasts, extension rule | `strategies.py`, `forecasting.py`, `extension.py` |
 | Money, risk, orders | `ledger.py`, `risk.py`, `orders.py`, `costs.py` |
-| Decision engine, shared by replay and paper | `engine.py` |
+| Decision engine, shared by replay, paper and shadow | `engine.py` |
 | Simulated broker, replay, demo | `simbroker.py`, `runner.py`, `demo.py`, `scenarios.py` |
-| Broker connections and the live gate | `adapters/` |
+| Broker connections, paper and shadow runner, live gate | `adapters/` |
 | Study and metrics | `research/` |
 | Text, reports, exports | `reporting/` |
 | Dashboard | `dashboard/` |

@@ -11,7 +11,8 @@ Checked on 2026-12-22. Times are UTC.
 
 | Area | Result in one line |
 | --- | --- |
-| Software | PASSED: 298 of 298 tests at 14:57, in a clean copy unpacked from the package, without network |
+| Software | PASSED: 298 of 298 tests at 14:57, in a clean copy unpacked from the package, without network. With shadow mode added: 314 of 314 at 15:59, in the repository folder |
+| Shadow mode | Runner PASSED against simulated servers only. On real prices UNVERIFIED |
 | Historical performance | BTC/USDT and EUR_USD checked, SPY UNVERIFIED. BTC/USDT: buy and hold did better than the bot. EUR_USD: no approach clearly beat cash |
 | External connectivity | Public data and OANDA Practice PASSED. Alpaca answers but needs a key. The Binance testnet refuses this location |
 | Authenticated paper orders | OANDA Practice PASSED for the order check; no trade decided by the bot itself has been seen there yet. Alpaca and Binance UNVERIFIED |
@@ -54,7 +55,18 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 
 **Added at 14:49 to 15:00, after an OANDA practice token was connected.** A separate study for one market, its report, and labels for its records in the dashboard. The trading engine and the study code are unchanged.
 
-Shadow mode has its own separated database but no runner. The Hurst exponent is not included, because no out of sample comparison was made for it.
+**Added at 15:59: the shadow mode runner.** Live prices with a simulated account. All 314 tests passed. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds.
+
+| Shadow mode | Status | Evidence | Time |
+| --- | --- | --- | --- |
+| Entry, restart, planned exit and matching records for all three venues; protective stop on Binance prices | PASSED, simulated servers | `test_shadow_runner.py` | 15:59 |
+| No order leaves: the servers saw only GET requests, and POST, PUT, PATCH and DELETE are refused before sending | PASSED, simulated servers | `test_shadow_runner.py` | 15:59 |
+| Fill price and fee against a hand calculation; no fill beyond the limit, after the window, at a stale price or in a closed market | PASSED | `test_shadow_runner.py` | 15:59 |
+| Own database and keys, never the paper or live keys | PASSED | `test_shadow_runner.py` | 15:59 |
+| Dashboard and daily report with shadow records | PASSED | all seven views opened without an error in Streamlit's test tool, not looked at in a browser | 15:59 |
+| Shadow mode on real prices of any venue | UNVERIFIED | built and tested offline on purpose; `shadow binance --check` needs no key | |
+
+The Hurst exponent is not included, because no out of sample comparison was made for it.
 
 ## 2. Historical performance
 
