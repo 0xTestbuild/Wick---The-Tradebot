@@ -30,7 +30,7 @@
 | The window refuses other sites and a missing token | PASSED | `test_app.py` |
 | Real prices: ECB rates for three currencies, Alpaca crypto quotes and daily prices | READ on 2026-12-22, about 20:48 | the running app |
 | Every section, a practice purchase and the live rehearsal, light and dark, 1240 and 390 pixels wide | PASSED, no script errors | Chromium |
-| App without Python opens, shows real prices, closes | PASSED on Linux. Windows and macOS: see the pull request's checks | `try_app.py` |
+| App without Python opens, shows real prices, closes | PASSED on Linux and on GitHub's Windows machine. macOS: see the pull request's checks | `try_app.py` |
 
 ## Not checked
 

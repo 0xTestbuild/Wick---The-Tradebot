@@ -9,6 +9,7 @@ import io
 import json
 import shutil
 import subprocess
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -26,11 +27,20 @@ SKIP = ("adafruit_seesaw/crickit", "adafruit_seesaw/robohat", "adafruit_seesaw/t
         "adafruit_display_text/outlined_label", "adafruit_display_text/text_box", "adafruit_seesaw/analoginput", "adafruit_seesaw/keypad", "adafruit_seesaw/pwmout")
 
 
+def get(url):
+    for wait in (2, 5, 0):              # a dropped connection is common, so try three times
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.read()
+        except OSError:
+            if not wait:
+                raise
+            time.sleep(wait)
+
+
 def fetch(name, version, sha):
-    with urllib.request.urlopen(f"https://pypi.org/pypi/{name}/{version}/json", timeout=60) as r:
-        url = next(u["url"] for u in json.load(r)["urls"] if u["digests"]["sha256"] == sha)
-    with urllib.request.urlopen(url, timeout=60) as r:
-        data = r.read()
+    info = json.loads(get(f"https://pypi.org/pypi/{name}/{version}/json"))
+    data = get(next(u["url"] for u in info["urls"] if u["digests"]["sha256"] == sha))
     if hashlib.sha256(data).hexdigest() != sha:
         raise SystemExit(f"{name}: the download does not match its checksum")
     return data
