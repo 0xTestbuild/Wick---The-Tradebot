@@ -280,3 +280,32 @@ def test_real_market_names_its_source_and_never_invents_a_price():
     assert crypto["error"] and crypto["at"] == "2026-01-01T00:00:00Z" and crypto["rows"]
     empty = realmarket.RealMarket(get, t).read()["groups"][0]
     assert empty["error"] and not empty["rows"]
+
+
+def test_the_bottom_line_repeats_what_was_decided(sim):
+    c, eng = sim.control, sim.eng
+    word = lambda s: next(b for b in c.state()["bottom"] if b["symbol"] == s)   # noqa: E731
+    assert word("BTC/USDT")["word"] == "WAIT" and "first daily check" in word("BTC/USDT")["why"]
+    pid = first(sim)
+    s = c.previews[pid].c.symbol
+    b = word(s)
+    assert b["word"] == "BUY NOW" and c.previews[pid].c.signal.thesis in b["why"] and b["record"] == {"n": 0, "won": 0, "mean": None, "sure": "Low"}
+    assert D(next(p for p in c.state()["previews"] if p["id"] == pid)["risk"]) > 0
+    skipped = next(x for x in eng.cfg.symbols if all(p.c.symbol != x for p in c.previews.values()))
+    why = word(skipped)
+    assert why["word"] == "WAIT" and rows(sim, f"SELECT 1 FROM decisions WHERE symbol='{skipped}' AND action='SKIP' AND instr('{why['why'].replace(chr(39), chr(39) * 2)}', reason)")
+    sim.t.t = 61
+    assert word(s)["word"] == "WAIT"                                         # an old preview is no advice any more
+    c.command("press-1", "refresh", pid)
+    c.command("press-2", "approve", next(k for k, p in c.previews.items() if p.c.symbol == s))
+    assert word(s)["word"] == "WAIT"
+    for p in list(c.previews):
+        c.command("no" + p, "decline", p)
+    until(sim, lambda: any(t.status == "OPEN" for t in eng.open.values()))
+    assert word(s)["word"] == "HOLD"
+    c.command("press-3", "pause")
+    assert word(s)["word"] == "HOLD" and word(skipped)["word"] == "PAUSE"
+    c.command("press-4", "close_all")
+    assert word(s)["word"] == "SELL"
+    until(sim, lambda: not eng.open)
+    assert word(s)["record"]["n"] == 1

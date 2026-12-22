@@ -21,7 +21,7 @@ from .config import INSTRUMENTS
 from .costs import sellable
 from .engine import PORTFOLIO, Candidate, Engine, Scan
 from .models import OrderState
-from .util import D, D0, ceil_step, ds, floor_step, iso
+from .util import D, D0, ceil_step, ds, floor_step, iso, money
 
 PREVIEW_LIFE_S = 60                              # how long a preview may be approved before it must be read again
 KEY = "owner:control"
@@ -283,7 +283,7 @@ class Control:
         c, buy = p.c, p.c.signal.direction > 0
         e, px = c.detail["economics"], c.quote.ask if buy else c.quote.bid
         return {"id": p.id, "symbol": c.symbol, "side": "BUY" if buy else "SELL SHORT", "qty": ds(c.qty), "unit": INSTRUMENTS[c.symbol].base, "type": "Market order with a price limit", "price": ds(px), "limit": ds(c.bound),
-                "total": ds(c.exposure), "costs": ds(e["round_trip_cost_usd"]), "gain": ds(e["net_edge_usd"]) if e["net_edge_usd"] is not None else None, "plan": c.category.value,
+                "total": ds(c.exposure), "costs": ds(e["round_trip_cost_usd"]), "gain": ds(e["net_edge_usd"]) if e["net_edge_usd"] is not None else None, "plan": c.category.value, "risk": ds(money(abs(px - c.stop_price) * c.qty * self.eng.rate(INSTRUMENTS[c.symbol].quote)[0] + e["round_trip_cost_usd"])) if c.stop_price else None,
                 "exit": iso(c.plan.target_review) if c.plan else None, "stop": ds(c.stop_price) if c.stop_price else None, "why": c.signal.thesis, "age": round(self.tick() - p.made, 1), "life": self.life_s, "fresh": self.fresh(p),
                 "ends": iso(p.sc.expires)}
 
@@ -295,6 +295,48 @@ class Control:
             m, n = self.eng.trade_net(t.trade_id)
             x |= {"net": ds(m), "if_closed": ds(n)}
         return x
+
+    def _bottom(self, sym: str, price: str) -> dict[str, Any]:
+        """One word for one market, and why. It repeats what the rules, the limits and the owner have already decided and judges nothing itself."""
+        eng = self.eng
+        ts = [t for t in eng.open.values() if t.symbol == sym]
+        held = [t for t in ts if t.status == "OPEN"]
+        offers = [p for p in self.previews.values() if p.c.symbol == sym]
+        checks = eng.store.all("SELECT reason, scheduled_for FROM decisions WHERE run_id=? AND symbol=? AND action='SKIP' ORDER BY rowid DESC LIMIT 6", (eng.run_id, sym))
+        at = max((r[1] for r in checks if r[1]), default=None)
+        halt = eng.halted(eng._sleeve_of[sym])
+
+        # How often the bot was right here in this run, after costs. Fewer than 30 closed trades say very little.
+        past = [eng.trade_net(t.trade_id)[0] for t in eng.trades.values() if t.symbol == sym and t.status == "CLOSED"]
+        mean = sum(past, D0) / len(past) if past else D0
+        record = {"n": len(past), "won": sum(x > 0 for x in past), "mean": ds(money(mean)) if past else None, "sure": "Medium" if len(past) >= 30 and mean > 0 else "Low"}
+
+        def say(word: str, why: str, when: str | None = None) -> dict[str, Any]:
+            return {"symbol": sym, "word": word, "why": why.strip(), "at": when, "record": record}
+        if going := [t for t in held if t.exit_requested_at]:
+            return say("SELL" if going[0].direction > 0 else "BUY BACK", "The bot is closing this position.", iso(going[0].exit_requested_at))
+        if new := [p for p in offers if self.fresh(p)]:
+            c = new[0].c
+            return say("BUY NOW" if c.signal.direction > 0 else "SELL SHORT", f"{c.signal.thesis} Every check passed. Read the card before you approve.", iso(new[0].at))
+        if held:
+            return say("HOLD", "The position is open and no exit rule applies.", iso(held[0].opened_at) if held[0].opened_at else None)
+        if self.pause_flag:
+            return say("PAUSE", "You paused new entries.")
+        if eng.blocked or eng.om.uncertain():
+            return say("PAUSE", "The bot is checking its records with the account.")
+        if halt or self.level_stop():
+            return say("PAUSE", self.level_stop() or "New entries stopped after a loss.")
+        if price == "stale":
+            return say("PAUSE", "The price is too old to decide on.")
+        if offers:
+            return say("WAIT", "The suggestion is too old. Refresh its card to check it again.", iso(offers[0].at))
+        if ts:
+            return say("WAIT", "The order was sent and waits to be filled.", iso(ts[0].created_at))
+        if price == "closed" and not at:
+            return say("WAIT", "The market is closed.")
+        if at:
+            return say("WAIT", " ".join(dict.fromkeys(r[0] for r in checks if r[1] == at)), at)
+        return say("WAIT", "The bot has not made its first daily check yet.")
 
     def _remember(self, at: str, equity: str) -> None:
         if not self.history or self.history[-1][0] != at:
@@ -326,6 +368,6 @@ class Control:
                     "levels": [{"name": n, "share": float(a), "day": float(b), "peak": float(p)} for n, (a, b, p) in LEVELS.items()], "review_needed": eng.blocked,
                     "uncertain": bool(eng.om.uncertain()), "stopping": self.stop_requested, "start": ds(start), "equity": ds(total("equity")), "cash": ds(total("cash")), "if_closed": ds(total("nlv")),
                     "limit": ds(eng.cfg.base_budget_usd * D(eng.cfg.multiplier)), "halts": halts, "prices": prices, "previews": [self._preview(p) for p in self.previews.values()], "trades": [self._trade(t, ext) for t in ts],
-                    "orders": orders, "log": self.log, "passed": [{"symbol": r[0], "plan": r[1], "why": r[2], "at": r[3]} for r in passed], "next": iso(datetime.fromtimestamp(nxt[0], now.tzinfo)) if nxt else None}
+                    "orders": orders, "bottom": [self._bottom(p["symbol"], p["state"]) for p in prices], "log": self.log, "passed": [{"symbol": r[0], "plan": r[1], "why": r[2], "at": r[3]} for r in passed], "next": iso(datetime.fromtimestamp(nxt[0], now.tzinfo)) if nxt else None}
 
 

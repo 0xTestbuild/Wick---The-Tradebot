@@ -88,6 +88,8 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 | Stock prices | UNVERIFIED | no key here |
 | Live account tab | switched off | holds no button and no field |
 
+**Added at 22:20: the bot's bottom line on the control page.** All 329 tests passed, 1 of them new. Same fingerprint. The words BUY NOW, HOLD, SELL, WAIT and PAUSE were each seen in the practice market with invented prices. On live prices UNVERIFIED, because no decision time fell in a run of the control page yet.
+
 The Hurst exponent is not included, because no out of sample comparison was made for it.
 
 ## 2. Historical performance

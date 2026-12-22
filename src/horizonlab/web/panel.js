@@ -1,5 +1,6 @@
 // The live panel. It draws the state that a bot reports and sends button presses. It decides nothing itself.
 // WickPanel(root, {send(name, arg, press) -> Promise<{ok, text}>}, {extra, overview, connections: elements, sections: [{id, name, el}]}) -> {show(state), lost(text)}
+// link.checked() -> Promise<{rows}> gives stored decisions of the real bot, for a page that has no bot behind it.
 // link.market() -> Promise<{groups: [{title, source, url, at, rows, error}]}> gives the genuine market prices with their sources.
 window.WickPanel = (root, link, opts = {}) => {
   const $ = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) n === 'class' ? e.className = v : n.startsWith('on') ? e.addEventListener(n.slice(2), v) : v !== false && v != null && e.setAttribute(n, v); e.append(...k.filter(x => x != null)); return e; };
@@ -40,8 +41,9 @@ window.WickPanel = (root, link, opts = {}) => {
     ['Can I lose money?', 'Yes, with every style. Safe makes trades smaller and stops sooner, but it does not prevent losses. No style promises a profit.'],
     ['What if I stop the bot or switch off the computer?', 'Open positions stay open, and nobody watches the stops kept in this program until the bot runs again.']];
   const liveSteps = ['A completed trade on the broker’s practice system, from the bot’s own decision to its exit.', 'Your own broker account, and a key that can trade but cannot withdraw money.', 'The key is kept in your computer’s own key store, never in a chat, on a web page or on a robot.', 'You switch it on yourself with a limit for each order, each day and in total. It ends after 24 hours.', 'Letting the bot decide with real money is a separate choice. It is never taken over from Practice.', 'A legal check for the country where it is used.'];
+  const bottom = $('div'), realBottom = $('div'), realSec = sec('Real market, the bot’s last check', realBottom);
   const views = {
-    overview: ['Overview', sec('Waiting for your answer', offers, noOffer, opts.overview), $('div', {class: 'wp-nums'}, n1, n2, n3, n4), $('div', {class: 'wp-two'}, sec('Open positions', openList, noOpen, row(all)), sec('Total value', svg))],
+    overview: ['Overview', link.checked ? realSec : null, sec(link.checked ? 'Practice market, the bot’s bottom line' : 'The bot’s bottom line', bottom, small('What the bot’s rules say now, not financial advice and no promise of a gain. “How sure” only counts the bot’s own closed trades in this run.')), sec('Waiting for your answer', offers, noOffer, opts.overview), $('div', {class: 'wp-nums'}, n1, n2, n3, n4), $('div', {class: 'wp-two'}, sec('Open positions', openList, noOpen, row(all)), sec('Total value', svg))],
     market: ['Market', sec('Real market', small('Genuine prices, for you to look at. The bot does not trade on this list.'), real), sec('Prices the bot is using', $('p', {class: 'wp-small', id: 'wp-using'}), prices)],
     trades: ['Trades', $('div', {class: 'wp-two'}, $('div', {}, sec('Closed trades, result after fees', closedList, noClosed), sec('Trades the bot passed on', passed)), $('div', {}, sec('Orders', orders, noOrders), sec('What happened', log)))],
     risk: ['Risk', levelStop, sec('Trading style', small('A style can only make the bot’s fixed limits tighter. It changes new trades, not open ones.'), levels), sec('Before a new trade', row(ask, auto), small('“Bot decides” enters trades without asking you, inside the same limits.')), limits],
@@ -88,10 +90,14 @@ window.WickPanel = (root, link, opts = {}) => {
     const e = $('article', {class: 'wp-card'}), r = e.r = {}, d = (l, v, m) => $('div', {}, $('dt', {}, l), $('dd', {class: m ? 'm' : ''}, v));
     r.hold = holdButton(p.id); r.no = $('button', {type: 'button', onclick: () => send('decline', p.id)}, 'Decline'); r.again = $('button', {type: 'button', class: 'main', onclick: () => send('refresh', p.id)}, 'Refresh preview'); r.age = $('span', {class: 'wp-small'});
     e.append($('h4', {}, `${p.side} ${p.symbol}`), $('p', {}, `${PLAN[p.plan] || p.plan}. ${p.why}`), $('dl', {}, d('Quantity', `${p.qty} ${p.unit}`, 1), d('Order', p.type), d('Price now', px(p.price)), d(p.side === 'BUY' ? 'Never pay more than' : 'Never sell below', px(p.limit)),
-      d('Total at the limit, with fee', usd(p.total), 1), d('Costs in and out (estimate)', usd(p.costs), 1), d('Gain the bot expects', p.gain == null ? 'not estimated' : usd(p.gain, 1), 1), d('Planned exit', when(p.exit)), d('Protective stop', p.stop ? px(p.stop) : 'none')), $('div', {class: 'wp-row'}, r.hold, r.again, r.no, r.age));
+      d('Total at the limit, with fee', usd(p.total), 1), d('Costs in and out (estimate)', usd(p.costs), 1), d('Gain the bot expects', p.gain == null ? 'not estimated' : usd(p.gain, 1), 1), d('Loss if the stop is reached (estimate)', p.risk == null ? 'not known' : usd(-p.risk), 1), d('Planned exit', when(p.exit)), d('Protective stop', p.stop ? px(p.stop) : 'none')), $('div', {class: 'wp-row'}, r.hold, r.again, r.no, r.age));
     return e;
   }
   const makePos = t => { const e = $('div', {class: 'wp-pos'}), r = e.r = {a: $('b'), b: $('div', {class: 'wp-small'}), c: $('div', {class: 'wp-small'}), n: $('b'), i: $('div', {class: 'wp-small m'}), x: twice('Close', 'Press again', 'close')}; r.x.dataset.arg = t.id; e.append($('div', {}, r.a, r.b, r.c), $('div', {}, r.n, r.i, r.x)); return e; };
+  const TONE = {'BUY NOW': 'buy', 'SELL SHORT': 'buy', SELL: 'sell', 'BUY BACK': 'sell', HOLD: 'keep', WAIT: 'keep', PAUSE: 'halt'};
+  const makeBottom = () => { const e = $('div', {class: 'wp-bottom'}); e.a = $('b'); e.w = $('strong'); e.y = $('span'); e.r = $('span', {class: 'wp-small'}); e.append(e.a, e.w, $('div', {}, e.y, e.r)); return e; };
+  const fillBottom = (e, b) => { set(e.a, b.symbol); set(e.w, b.word, TONE[b.word] || 'keep'); set(e.y, b.why); const r = b.record;
+    set(e.r, [r && `How sure: ${r.sure}. ${r.n ? `${r.n} closed trade${r.n > 1 ? 's' : ''} here, ${r.won} gained, ${hide ? 'average hidden' : usd(r.mean, 1) + ' on average after costs'}.` : 'No closed trade here yet.'}`, b.price && `Price ${b.price}.`, b.at && `Decided ${when(b.at)}.`, b.source].filter(Boolean).join(' ')); };
   const makeLine = () => { const e = $('div', {class: 'wp-line'}); e.a = $('span'); e.b = $('span'); e.append(e.a, e.b); return e; };
   function lock() {
     const dead = off || !s;
@@ -130,6 +136,7 @@ window.WickPanel = (root, link, opts = {}) => {
     list(connection, [['Money', x.mode === 'paper' ? 'Broker’s practice account' : 'Simulated on this computer'], ['Prices', x.practice ? 'Invented' : 'Live, from ' + (venue)], ['Instruments', x.prices.map(p => p.symbol).join(', ')], ['Last report', when(x.now)], ['Real money', 'Switched off']], y => y[0], y => { const e = $('div', {}, $('dt', {}, y[0])); e.v = $('dd'); e.append(e.v); return e; }, (e, y) => set(e.v, y[1]));
     const w = [x.review_needed && {k: 'review', t: 'The account and the records disagree. New entries are blocked until this is reviewed. Exits continue.'}, x.uncertain && {k: 'uncertain', t: 'An order has no answer from the broker yet. The bot is checking. Approvals wait.'}, x.level_stop && {k: 'level', t: `${x.level_stop} Exits continue. See Risk.`}, ...x.halts.map(h => ({k: h.scope, t: `${h.scope === 'PORTFOLIO' ? 'Whole account' : h.scope}: new entries stopped after ${h.why === 'DRAWDOWN_HALT' ? 'a large loss from the high' : 'a daily loss'}. Exits continue.`, r: h.release}))].filter(Boolean);
     list(warn, w, y => y.k, y => { const e = $('div', {class: 'wp-note'}); e.a = $('span'); e.append(e.a); if (y.r) { const b = twice('Allow entries again', 'Press again to allow', 'reset_halt'); b.dataset.arg = y.k; b.style.marginLeft = '12px'; e.append(b); } return e; }, (e, y) => set(e.a, y.t));
+    const src = x.practice ? 'Invented prices.' : `Source: ${venue}.`; list(bottom, x.bottom || [], b => b.symbol, makeBottom, (e, b) => { const q = x.prices.find(p => p.symbol === b.symbol); fillBottom(e, {...b, price: q && q.mid != null ? px(q.mid) + (q.at && !x.practice ? ' at ' + when(q.at).slice(11) : '') : '', source: src}); });
     list(offers, x.previews, p => p.id, makeOffer, (e, p) => { e.p = p; e.classList.toggle('old', !p.fresh); e.r.again.hidden = p.fresh; e.r.hold.hidden = !p.fresh; set(e.r.age, p.fresh ? `Good for ${Math.max(0, Math.ceil(p.life - p.age))} more seconds` : 'Too old to approve. No order was sent.'); });
     noOffer.hidden = x.previews.length > 0; set(noOffer, `${x.paused ? 'Nothing. New entries are paused.' : x.auto ? 'Nothing. The bot decides by itself.' : 'Nothing. A card appears here when the bot finds a trade.'}${x.next ? ` It next looks for trades at ${when(x.next)}.` : ''}`);
     const op = x.trades.filter(t => t.status !== 'CLOSED'), cl = x.trades.filter(t => t.status === 'CLOSED');
@@ -144,6 +151,7 @@ window.WickPanel = (root, link, opts = {}) => {
     chart(); lock();
   }
   const lost = t => { off = true; set(state, t || 'No connection to the bot', 'wp-state off'); if (s) set(clock, `Last known state from ${when(s.now)}. The buttons are off.`); lock(); };
+  if (link.checked) link.checked().then(r => list(realBottom, r.rows, b => b.symbol, makeBottom, fillBottom)).catch(() => realBottom.replaceChildren(small('The last check could not be loaded.')));
   const at = location.hash.startsWith('#/') ? location.hash.slice(2) : ''; go(at === 'live' ? 'overview' : at || 'overview', true); turn(at === 'live' ? 'live' : 'practice', true);
   lock();
   return {go, show, lost, say};
