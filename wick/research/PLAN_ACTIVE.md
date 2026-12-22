@@ -40,3 +40,5 @@ The stop is 4 average bar ranges away on 1 hour and 4 hour bars and 3 on daily b
 **If none holds up**, the robot still gets an active version, for demo money only: of the versions with at least 50 trades a year in the choosing years, the one with the best average result per trade. The page and the app then say plainly that this version lost money in the test.
 
 Everything is published, whichever way it goes: every version, the number of trades, the costs paid, growth and deepest fall, next to buying and holding the same markets. The loss limits stay as they are.
+
+**Added before the testing years were opened.** OANDA's index candles until 2012 carry no gap between bid and ask. They get the usual gap of the first 1,000 candles that have one, about 0.02% to 0.05%, which is wider than today's. Robots with several kinds of markets have different years for each. Their account runs from the first to the last of them, and its "halves" split that time in the middle.
