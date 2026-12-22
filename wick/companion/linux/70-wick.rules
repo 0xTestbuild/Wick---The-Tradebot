@@ -1,0 +1,2 @@
+# Lets the person at the computer open Wick's serial port, and keeps ModemManager from probing it as if it were a modem.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="239a", ATTRS{idProduct}=="80f2", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1", SYMLINK+="wick"
