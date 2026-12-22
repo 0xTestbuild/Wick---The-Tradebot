@@ -19,6 +19,7 @@ from typing import Any, Callable
 
 from .config import Mode
 from .control import Control
+from .realmarket import RealMarket
 from .util import dumps
 
 WEB = Path(__file__).parent / "web"
@@ -66,7 +67,9 @@ class Desk:
                 done.set()
 
 
-def server(desk: Desk, key: str, address: str, port: int) -> ThreadingHTTPServer:
+def server(desk: Desk, key: str, address: str, port: int, market: RealMarket | None = None) -> ThreadingHTTPServer:
+    market = market or RealMarket()
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a: Any) -> None:
             pass
@@ -92,6 +95,9 @@ def server(desk: Desk, key: str, address: str, port: int) -> ThreadingHTTPServer
             elif path == "/api/state":
                 if self.allowed():
                     self.answer(200, desk.text.encode())
+            elif path == "/api/market":
+                if self.allowed():
+                    self.answer(200, dumps(market.read()).encode())
             else:
                 self.answer(404, b"{}")
 

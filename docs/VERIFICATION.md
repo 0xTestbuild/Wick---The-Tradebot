@@ -79,6 +79,15 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 | Page in Chromium, dark, desktop and phone width | PASSED | practice market only |
 | Control page on the real OANDA practice account | UNVERIFIED | no key here |
 
+**Added at 20:50: side sections, trading styles and the real market on the control page.** All 328 tests passed, 4 of them new. Same fingerprint.
+
+| Part | Status | Detail |
+| --- | --- | --- |
+| Trading styles | PASSED on invented prices | smaller size and loss stop checked against the bot's full size, audit without contradictions |
+| Real market prices from Binance and the European Central Bank | PASSED, 20:38 and 20:42 | both answered, shown with source and time. Not used by the bot |
+| Stock prices | UNVERIFIED | no key here |
+| Live account tab | switched off | holds no button and no field |
+
 The Hurst exponent is not included, because no out of sample comparison was made for it.
 
 ## 2. Historical performance

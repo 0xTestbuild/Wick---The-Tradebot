@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Wick control page</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="panel.css">
 <style>:root{color-scheme:light dark}body{margin:0;background:light-dark(#fff,#14161a)}main{max-width:1200px;margin:auto;padding:20px}h1{font:700 26px/1.2 "Source Sans 3",system-ui,sans-serif;margin:0 0 14px;color:light-dark(#191919,#efefef)}</style></head>
-<body><main><h1>Wick control page</h1><div id="panel"></div></main><script src="panel.js"></script>
+<body><main><h1>Wick control page</h1><div id="panel"></div></main><template id="start"><section><h3>Start it with other prices</h3><p>Stop this bot first, then use one of these in the project folder.</p>
+<p>Live crypto prices, simulated money, no key needed:</p><pre>.venv/bin/python -m horizonlab console binance</pre><p>Your OANDA practice account, with its key in the file .env:</p><pre>.venv/bin/python -m horizonlab console oanda --paper</pre><p>Alpaca practice account for stocks, with its key in the file .env:</p><pre>.venv/bin/python -m horizonlab console alpaca --paper</pre></section></template><script src="panel.js"></script>
 <script>
 {
-let key = location.hash.slice(1);
+let key = location.hash.startsWith('#/') ? '' : location.hash.slice(1);
 try { key ? sessionStorage.setItem('wick', key) : key = sessionStorage.getItem('wick') || ''; } catch {}
-history.replaceState(null, '', location.pathname);
+if (!location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname);
 const head = {'X-Wick-Key': key, 'Content-Type': 'application/json'};
-const panel = WickPanel(document.getElementById('panel'), {send: async (name, arg, press) => (await fetch('/api/command', {method: 'POST', headers: head, body: JSON.stringify({name, arg, press})})).json()});
+const start = document.getElementById('start').content.firstElementChild;
+const panel = WickPanel(document.getElementById('panel'), {send: async (name, arg, press) => (await fetch('/api/command', {method: 'POST', headers: head, body: JSON.stringify({name, arg, press})})).json(),
+  market: async () => { const r = await fetch('/api/market', {headers: head}); if (!r.ok) throw 0; return r.json(); }}, {connections: [start]});
 const read = async () => {
   try {
     const r = await fetch('/api/state', {headers: head, signal: AbortSignal.timeout(5000)});

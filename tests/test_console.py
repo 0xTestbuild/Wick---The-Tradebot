@@ -8,12 +8,14 @@ import urllib.request
 from datetime import timedelta
 
 import pytest
+import requests
 
 from fakes import FakeExchange, SteppingClock
+from horizonlab import realmarket
 from horizonlab.audit import audit
 from horizonlab.config import ROOT
 from horizonlab.console import Desk, run_bot, server
-from horizonlab.control import Control
+from horizonlab.control import LEVELS, Control
 from horizonlab.simulator import Simulator
 from horizonlab.util import D
 from test_paper_runner import CASES, Script, runner
@@ -59,9 +61,9 @@ def first(sim) -> str:
     return next(iter(sim.control.previews))
 
 
-def clean(sim, tmp_path):
+def clean(sim, tmp_path, file="p.sqlite"):
     sim.eng.finish(sim.eng.now())
-    assert not [k.name for k in audit(sqlite3.connect(tmp_path / "p.sqlite"), "practice") if k.problems]
+    assert not [k.name for k in audit(sqlite3.connect(tmp_path / file), "practice") if k.problems]
 
 
 def test_approval_sends_the_shown_order_once(sim, tmp_path):
@@ -208,3 +210,73 @@ def test_live_money_has_no_way_in():
         run_bot(Desk(), Live(), 1)
 
 
+
+
+@pytest.mark.parametrize("name", ["safe", "balanced"])
+def test_a_trading_style_only_makes_new_trades_smaller(tmp_path, name):
+    def shown(level):
+        s = Simulator(tmp_path / f"{level}.sqlite", tick=Tick(), start_level=level)
+        first(s)
+        return s, s.state()["previews"]
+    full, (s, got) = shown("aggressive")[1], shown(name)
+    assert [p["symbol"] for p in got] == [p["symbol"] for p in full]
+    for a, b in zip(got, full):
+        r, share = s.eng.broker.rules(a["symbol"]), LEVELS[name][0]
+        assert D(a["qty"]) <= D(b["qty"])
+        assert abs(D(a["qty"]) - D(b["qty"]) * share) <= r.qty_step or D(a["qty"]) * D(a["price"]) <= r.min_notional * D("1.15")
+        assert D(a["costs"]) <= D(b["costs"]) and D(a["total"]) <= D(b["total"])
+    c = s.control
+    assert c.command("press-one", "approve", got[0]["id"])["ok"]
+    assert json.loads(rows(s, "SELECT doc FROM orders")[0][0])["qty"] == got[0]["qty"]
+    clean(s, tmp_path, f"{name}.sqlite")
+
+
+def test_the_style_stops_new_entries_after_its_loss_and_is_remembered(sim):
+    c, pid = sim.control, first(sim)
+    assert c.command("press-1", "level", "safe")["ok"] and not c.command("press-2", "level", "reckless")["ok"]
+    sc = sim.eng.scopes["PORTFOLIO"]
+    sc.day_start = sc.hwm = sim.eng._portfolio_equity() / D("0.975")         # 2.5% down today
+    r = c.command("press-3", "approve", pid)
+    assert not r["ok"] and "2%" in r["text"] and not rows(sim, "SELECT * FROM orders")
+    assert c.state()["level_stop"] and Control(sim.eng).level == "safe"
+    c.command("press-4", "level", "balanced")
+    assert c.state()["level_stop"] is None
+
+
+class Reply:
+    def __init__(self, data=None, content=b""):
+        self.data, self.content = data, content
+
+    def json(self):
+        return self.data
+
+
+def test_real_market_names_its_source_and_never_invents_a_price():
+    asked, down = [], []
+
+    def get(url, params):
+        asked.append(url)
+        if down:
+            raise requests.ConnectionError
+        if url.endswith("/24hr"):
+            return Reply([{"symbol": s, "lastPrice": "10", "priceChangePercent": "-1.5", "lowPrice": "9", "highPrice": "11", "closeTime": 1767225600000} for s in realmarket.CRYPTO])
+        if url.endswith("/klines"):
+            return Reply([[0, "", "", "", "9.5"], [0, "", "", "", "10"]])
+        day = lambda d, usd: f"<Cube time='{d}'>" + "".join(f"<Cube currency='{c}' rate='{r}'/>" for c, r in (("USD", usd), ("GBP", "0.8"), ("JPY", "160"), ("CHF", "0.9"), ("AUD", "1.6"), ("CAD", "1.5"))) + "</Cube>"   # noqa: E731
+        return Reply(content=f"<Envelope><Cube>{day('2026-01-02', '1.10')}{day('2026-01-01', '1.00')}</Cube></Envelope>".encode())
+
+    t = Tick()
+    m = realmarket.RealMarket(get, t)
+    crypto, fx, stocks = m.read()["groups"]
+    assert "Binance" in crypto["source"] and crypto["at"] == "2026-01-01T00:00:00Z" and crypto["rows"][0]["price"] == 10
+    assert "European Central Bank" in fx["source"] and fx["at"] == "2026-01-02" and round(fx["rows"][0]["change"], 6) == 10 and fx["rows"][1]["price"] == 1.375
+    assert not stocks["rows"] and stocks["error"]
+    n = len(asked)
+    m.read()
+    assert len(asked) == n                                                   # not asked again at once
+    down.append(1)
+    t.t = 4000
+    crypto = m.read()["groups"][0]
+    assert crypto["error"] and crypto["at"] == "2026-01-01T00:00:00Z" and crypto["rows"]
+    empty = realmarket.RealMarket(get, t).read()["groups"][0]
+    assert empty["error"] and not empty["rows"]

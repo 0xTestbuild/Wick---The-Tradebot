@@ -18,12 +18,16 @@ from typing import Any, Callable
 
 from .calendars import get_calendar
 from .config import INSTRUMENTS
+from .costs import sellable
 from .engine import PORTFOLIO, Candidate, Engine, Scan
 from .models import OrderState
-from .util import D, D0, ds, iso
+from .util import D, D0, ceil_step, ds, floor_step, iso
 
 PREVIEW_LIFE_S = 60                              # how long a preview may be approved before it must be read again
 KEY = "owner:control"
+# Each level: share of the size the bot itself would take, and the losses of the whole account at which new entries stop.
+# Aggressive is the bot's own fixed limits, so a level can only make them tighter.
+LEVELS = {"safe": (D("0.25"), D("0.02"), D("0.06")), "balanced": (D("0.5"), D("0.03"), D("0.10")), "aggressive": (D("1"), D("0.05"), D("0.15"))}
 LIVE_ORDER = {"INTENT": "sending", "SUBMITTED": "pending", "ACKNOWLEDGED": "pending", "UNKNOWN": "checking with the broker", "PARTIALLY_FILLED": "partly filled", "CANCEL_REQUESTED": "cancelling",
               "FILLED": "filled", "CANCELED": "cancelled", "REJECTED": "rejected", "EXPIRED": "expired"}
 
@@ -38,7 +42,7 @@ class Preview:
 
 
 class Control:
-    def __init__(self, eng: Engine, *, tick: Callable[[], float] = time.monotonic, life_s: float = PREVIEW_LIFE_S, start_auto: bool = False):
+    def __init__(self, eng: Engine, *, tick: Callable[[], float] = time.monotonic, life_s: float = PREVIEW_LIFE_S, start_auto: bool = False, start_level: str = "balanced"):
         self.eng, self.tick, self.life_s = eng, tick, life_s
         self.lock = threading.RLock()                                      # held while the engine works
         self.previews: OrderedDict[str, Preview] = OrderedDict()
@@ -50,6 +54,7 @@ class Control:
         kv = eng.kv(KEY) or {}
         self.pause_flag = bool(kv.get("paused", False))
         self.auto = bool(kv.get("auto", start_auto))
+        self.level = kv["level"] if kv.get("level") in LEVELS else start_level
         self._admit = eng._admit
         eng._admit = self._gate                                            # type: ignore[method-assign]
 
@@ -57,10 +62,49 @@ class Control:
     def _gate(self, c: Candidate, sc: Scan) -> None:
         if self.pause_flag:
             self._skip(c, sc, "PAUSED_BY_OWNER", "You paused new entries.")
+        elif why := self.level_stop():
+            self._skip(c, sc, "RISK_LEVEL_STOP", why)
+        elif (small := self._sized(c, sc)) is None:
+            pass                                                            # the engine has recorded why
         elif self.auto:
-            self._admit(c, sc)
+            self._admit(small, sc)
         else:
-            self._offer(c, sc)
+            self._offer(small, sc)
+
+    def level_stop(self) -> str | None:
+        """Why the chosen level allows no new entry now. It ends when the account recovers or the owner chooses another level."""
+        sc = self.eng.scopes.get(PORTFOLIO)
+        if sc is None:
+            return None
+        _, day, peak = LEVELS[self.level]
+        eq = self.eng._portfolio_equity()
+        for start, most, what in ((sc.day_start, day, "since the start of the day"), (sc.hwm, peak, "from its highest value")):
+            if start > 0 and (start - eq) / start >= most:
+                return f"The account is down {most:.0%} or more {what}. The {self.level} level allows no new trade then."
+        return None
+
+    def _sized(self, c: Candidate, sc: Scan) -> Candidate | None:
+        """The trade at the size of the chosen level, but not below the smallest order the venue takes. The engine calculates it
+        again with a smaller risk share, so that costs, checks and records belong to the size that is really sent."""
+        share, eng, r = LEVELS[self.level][0], self.eng, self.eng.broker.rules(c.symbol)
+        want = D(c.detail["sizing"]["wanted_qty"])
+        if share == 1 or want <= 0 or c.signal.inputs.get("fixed_qty") is not None:
+            return c
+        low = min(x for x in (c.bound, c.quote.bid, c.stop_price) if x)
+        least = max(r.min_qty, ceil_step(r.min_notional / low, r.qty_step))
+        while least < c.qty and not sellable(r, least * (1 - r.fee_rate) if r.fee_asset == "received" and r.accounting == "spot" else least, low) > 0:
+            least += max(r.qty_step, ceil_step(least / 100, r.qty_step))
+        qty = max(floor_step(c.qty * share, r.qty_step), least)
+        if qty >= c.qty:
+            return c
+        cfg = eng.cfg
+        h = cfg.horizons[c.category]
+        part = h.model_copy(update={"risk_fraction": h.risk_fraction * (qty + r.qty_step / 2) / want})
+        try:
+            eng.cfg = cfg.model_copy(update={"horizons": {**cfg.horizons, c.category: part}})
+            return eng._evaluate(c.symbol, c.category, sc)
+        finally:
+            eng.cfg = cfg
 
     def _skip(self, c: Candidate, sc: Scan, code: str, why: str) -> None:
         self.eng._skip(c.symbol, c.category, code, c.signal, c.regime, sc, c.detail, c.forecast, why)
@@ -89,14 +133,14 @@ class Control:
 
     def _save(self) -> None:
         with self.eng.store.tx():
-            self.eng.put(KEY, {"paused": self.pause_flag, "auto": self.auto})
+            self.eng.put(KEY, {"paused": self.pause_flag, "auto": self.auto, "level": self.level})
 
     def command(self, cid: str, name: str, arg: str = "") -> dict[str, Any]:
         """Carry out one press of a button. The same press sent twice is answered from memory and never done twice."""
         with self.lock:
             if cid in self.results:
                 return self.results[cid]
-            fn = {"pause": self._pause, "resume": self._resume, "auto": self._auto, "ask": self._ask, "approve": self._approve, "decline": self._decline, "refresh": self._refresh, "close": self._close,
+            fn = {"pause": self._pause, "resume": self._resume, "auto": self._auto, "ask": self._ask, "level": self._level, "approve": self._approve, "decline": self._decline, "refresh": self._refresh, "close": self._close,
                   "close_all": self._close_all, "reset_halt": self._reset_halt, "stop": self._stop}.get(name)
             try:
                 if fn is None:
@@ -144,6 +188,14 @@ class Control:
         self._save()
         return "The bot now asks you before every new trade."
 
+    def _level(self, name: str) -> str:
+        if name not in LEVELS:
+            raise Refused("This trading style does not exist.")
+        self.level = name
+        self._save()
+        share, day, peak = LEVELS[name]
+        return f"Trading style: {name}. New trades use {share:.0%} of the bot's full size and stop after a daily loss of {day:.0%} or a fall of {peak:.0%} from the peak. Open positions stay as they are."
+
     def _take(self, pid: str) -> Preview:
         p = self.previews.get(pid)
         if p is None:
@@ -152,7 +204,8 @@ class Control:
 
     def _again(self, p: Preview) -> Candidate | None:
         """Every check of the strategy, the limits and the price, at this moment. A refusal is recorded by the engine."""
-        return self.eng._evaluate(p.c.symbol, p.c.category, p.sc)
+        c = self.eng._evaluate(p.c.symbol, p.c.category, p.sc)
+        return c and self._sized(c, p.sc)
 
     def _approve(self, pid: str) -> str:
         p, eng = self._take(pid), self.eng
@@ -163,6 +216,8 @@ class Control:
             raise Refused("Wait: an earlier order has no answer from the broker yet.")
         if not self.fresh(p):
             raise Refused("This preview is too old. Refresh it and read it again.")
+        if why := self.level_stop():
+            raise Refused(why + " No order was sent.")
         now = self._again(p)
         if now is None:
             del self.previews[pid]
@@ -267,7 +322,8 @@ class Control:
             nxt = next((e for e in eng._schedule[eng._sp:]), None)
             passed = st.all("SELECT symbol, category, reason, known_at FROM decisions WHERE run_id=? AND action='SKIP' ORDER BY rowid DESC LIMIT 8", (eng.run_id,))
             self._remember(iso(now), ds(total("equity")))
-            return {"history": self.history, "now": iso(now), "mode": eng.cfg.mode.value, "synthetic": eng.cfg.synthetic, "label": eng.cfg.label, "run_id": eng.run_id, "paused": self.pause_flag, "auto": self.auto, "review_needed": eng.blocked,
+            return {"history": self.history, "now": iso(now), "mode": eng.cfg.mode.value, "synthetic": eng.cfg.synthetic, "label": eng.cfg.label, "run_id": eng.run_id, "paused": self.pause_flag, "auto": self.auto, "level": self.level, "level_stop": self.level_stop(),
+                    "levels": [{"name": n, "share": float(a), "day": float(b), "peak": float(p)} for n, (a, b, p) in LEVELS.items()], "review_needed": eng.blocked,
                     "uncertain": bool(eng.om.uncertain()), "stopping": self.stop_requested, "start": ds(start), "equity": ds(total("equity")), "cash": ds(total("cash")), "if_closed": ds(total("nlv")),
                     "limit": ds(eng.cfg.base_budget_usd * D(eng.cfg.multiplier)), "halts": halts, "prices": prices, "previews": [self._preview(p) for p in self.previews.values()], "trades": [self._trade(t, ext) for t in ts],
                     "orders": orders, "log": self.log, "passed": [{"symbol": r[0], "plan": r[1], "why": r[2], "at": r[3]} for r in passed], "next": iso(datetime.fromtimestamp(nxt[0], now.tzinfo)) if nxt else None}

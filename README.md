@@ -245,6 +245,17 @@ Your OANDA practice account, with its entries in `.env`. Run only one bot on an 
 ```
 
 - **Ask me first** is the default: a new trade waits as a preview with quantity, price limit, costs, planned exit and stop. Hold the button to approve exactly that preview within 60 seconds. If the price or the size moved too far, nothing is sent. **Bot decides** must be switched on separately.
+- The page has two tabs. **Practice** holds everything below. **Live account** is switched off and says what is missing. Under Practice, a side menu leads to Overview, Market, Trades, Risk, Settings, Connections and Help.
+- **Market** shows genuine prices with their source: crypto live from Binance's public data, currencies as the daily reference rates of the European Central Bank. They are for looking only, are not stored and need no key. The bot's own prices stand below them.
+- **Trading style** can only tighten the bot's fixed limits. Balanced is the default.
+
+| Style | Size of a new trade | No new trades after a daily loss of | or a fall from the peak of |
+| --- | --- | --- | --- |
+| Safe | 25% of the bot's size | 2% | 6% |
+| Balanced | 50% | 3% | 10% |
+| Aggressive | 100% | 5% | 15% |
+
+  If a smaller size would be below the smallest order the market takes, that smallest order is used. With $10 for each instrument this is common for crypto.
 - **Pause new entries** also cancels waiting entries. Stops and planned exits keep working. The pause survives a restart.
 - **Close** and **Close all positions** sell through the bot's normal exit. **Stop the bot** ends the program, and then nobody watches the stops kept in this program.
 - **Hide amounts** is for streaming and also locks approvals.
