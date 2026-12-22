@@ -74,6 +74,25 @@ def guard(session: requests.Session, allowed: frozenset[str], inner: Any = None)
     return session
 
 
+class ReadOnlyTransport(HTTPAdapter):
+    """Lets GET through and refuses every other method before it leaves. Orders and cancels need POST, PUT or DELETE at every venue here."""
+
+    def __init__(self, inner: HTTPAdapter):
+        super().__init__(max_retries=0)
+        self.inner = inner
+
+    def send(self, request, **kw):                                         # noqa: D102
+        if request.method != "GET":
+            raise EndpointRefused(f"{request.method} is refused: this connection may only read")
+        return self.inner.send(request, **kw)
+
+
+def read_only(session: requests.Session) -> None:
+    """Wrap a guarded session. The host allowlist below stays in force."""
+    for prefix, t in list(session.adapters.items()):
+        session.mount(prefix, ReadOnlyTransport(t))
+
+
 T = TypeVar("T")
 
 

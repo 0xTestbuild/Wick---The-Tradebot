@@ -8,6 +8,7 @@ Python package `horizonlab` (in `src/`): trading research platform and paper tra
 - `bash run_tests.sh`: all tests, about 30 seconds. Offline
 - `bash run_demo.sh`: build the offline demo and open the dashboard on port 8501
 - `.venv/bin/python -m horizonlab audit`: check the ledger of the demo; `--db var/paper.sqlite` for the paper records
+- `.venv/bin/python -m horizonlab shadow binance --minutes 60`: live prices, simulated account, no order can be sent. Records in `var/shadow.sqlite`
 - `.venv/bin/python -m horizonlab --help`: everything else; examples are in `README.md`
 
 ## Rules from the owner's assignment

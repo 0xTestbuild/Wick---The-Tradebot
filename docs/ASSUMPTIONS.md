@@ -66,7 +66,18 @@ SPY signals use dividend and split adjusted prices; fills, dividends and splits 
 - Alpaca Paper does not charge regulatory fees and does not simulate dividends (<https://docs.alpaca.markets/us/docs/paper-trading.md>), so its results look slightly better than a real account's.
 - The Binance testnet refuses some locations (HTTP 451), including the one where this was built. It has its own thin order book and is reset from time to time. Signals use public production candles; fills come from the testnet.
 - Use an account that nothing else uses. Unknown positions stop a start; unknown activity later blocks entries until `clear-review`. Orders the bot did not create are never cancelled or sold.
-- Shadow mode (live prices, simulated fills) has its own separated database, but no runner in this release.
+
+## Shadow mode
+
+Live prices with a simulated account. Decisions, risk limits and bookkeeping are the same code as in paper mode, with the same default settings. These points are assumptions, not observations:
+
+- **Fills.** An order fills in full at the first live quote requested after it, normally about 20 seconds later, at the bid or ask plus the slippage in the table above. An entry does not fill beyond its price limit or after its entry window. Nothing fills in a closed market or at a quote older than two minutes. Partial fills, queues, refusals by a broker and market impact are not simulated, so results can look better than a real account's.
+- **Costs.** The spread is the live one. Binance's price and size rules are read from production, its 0.1% fee is assumed. Alpaca and OANDA rules come from the account behind the key.
+- **Overnight financing** of currencies uses the venue's current rate at each 17:00 New York close, three days on Wednesdays, at the latest price seen. After a pause, closes that were missed are booked at the price of the restart.
+- **Dividends** are credited on the ex-date, although a broker pays later. Share splits change the simulated holding.
+- **Prices.** Binance: public production prices. OANDA: prices of the practice server. Alpaca: the free IEX feed unless `ALPACA_DATA_FEED` says otherwise.
+- **Isolation.** Own database (`shadow.sqlite`), price cache (`shadow_data`) and keys. The connection refuses every request other than GET, and the runner refuses an account that could take orders.
+- Stops, targets and entry expiry work only while the process runs. After a restart the simulated account is rebuilt from the append only records.
 
 ## Live trading
 
