@@ -200,11 +200,11 @@ Run the bot for a limited time and number of entries:
 .venv/bin/python -m horizonlab paper oanda --minutes 60 --max-orders 5
 ```
 
-On OANDA each currency pair may use **$100** of sandbox money ($300 for the three pairs), on Alpaca and Binance $10. `--budget` sets another amount. The amount belongs to a run and never changes: the $100 run has its own ledger, `paper-oanda-100`, and the earlier $10 run stays `paper-oanda` (continue it with `--budget 10`). One account serves one of them at a time.
+On OANDA each currency pair may use **$1,000** of sandbox money ($3,000 for the three pairs), on Alpaca and Binance $10. `--budget` sets another amount. The amount belongs to a run and never changes: the $1,000 run has its own ledger, `paper-oanda-1000`, and the earlier $10 run stays `paper-oanda` (continue it with `--budget 10`). One account serves one of them at a time.
 
 **Protective stops and planned exits work only while this process runs.** Entries happen only at the daily review time, so a run must cover it: 15:30 New York for SPY, 16:30 New York for currencies, 23:30 UTC for crypto.
 
-After a loss halt or an unexplained account change, look at the account, then release it. Your name and reason are recorded. On OANDA this acts on the $100 run; add `--run-id paper-oanda` for the $10 run:
+After a loss halt or an unexplained account change, look at the account, then release it. Your name and reason are recorded. On OANDA this acts on the $1,000 run; add `--run-id paper-oanda` for the $10 run:
 
 ```bash
 .venv/bin/python -m horizonlab reset-drawdown alpaca SPY --operator "your name" --why "reason"
@@ -246,7 +246,7 @@ Live crypto prices with simulated money, no key needed:
 .venv/bin/python -m horizonlab console binance
 ```
 
-Your OANDA practice account, with its entries in `.env` and $100 for each currency pair, the same run as `paper oanda`. `--budget` changes the amount and starts a run of its own. Run only one bot on an account at a time:
+Your OANDA practice account, with its entries in `.env` and $1,000 for each currency pair, the same run as `paper oanda`. `--budget` changes the amount and starts a run of its own. Run only one bot on an account at a time:
 
 ```bash
 .venv/bin/python -m horizonlab console oanda --paper

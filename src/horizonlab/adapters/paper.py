@@ -35,8 +35,8 @@ VENUE_SYMBOLS = {"alpaca": ("SPY",), "binance": ("BTC/USDT", "ETH/USDT", "SOL/US
 CREDENTIALS = {"alpaca": ("ALPACA_PAPER_KEY_ID", "ALPACA_PAPER_SECRET_KEY"), "binance": ("BINANCE_TESTNET_API_KEY", "BINANCE_TESTNET_SECRET"),
                "oanda": ("OANDA_PRACTICE_TOKEN", "OANDA_PRACTICE_ACCOUNT_ID")}
 BASE_BUDGET = RunConfig.model_fields["base_budget_usd"].default
-# Sandbox money each instrument may use when a run is created. The studies keep $10 and $1,000; this does not touch them.
-PAPER_BUDGET = {"alpaca": BASE_BUDGET, "binance": BASE_BUDGET, "oanda": D(100)}
+# Sandbox money each instrument may use when a run is created. The studies keep their own amounts; this does not touch them.
+PAPER_BUDGET = {"alpaca": BASE_BUDGET, "binance": BASE_BUDGET, "oanda": D(1000)}
 HISTORY_DAYS = {"alpaca": 3650, "binance": 2600, "oanda": 3650}
 DATA_WAIT = timedelta(seconds=90)          # how long a review waits for its last completed bar
 QUOTE_AGE_S = 120
