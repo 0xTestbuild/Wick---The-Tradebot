@@ -10,6 +10,7 @@ import re
 import sys
 import urllib.request
 import zipfile
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -260,6 +261,7 @@ def same_as_the_app(bot, b: rules.Bars, g: dict, cost: float) -> None:
     """The fast signals here and the app's own rule agree on sampled days. The AI part is compared only for the other rules."""
     if bot.rule == "forecast":
         return
+    bot = replace(bot, above200=False)                       # the rule itself, before this test's result was built in
     for i in np.random.default_rng(1).choice(np.arange(400, len(b.c) - 1), 60, replace=False):
         cut = rules.Bars(b.day[:i + 1], b.h[:i + 1], b.l[:i + 1], b.c[:i + 1])
         look = rules.look(bot, cut, forecast.Check(False, ""), 2 * cost, b.day[i])

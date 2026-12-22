@@ -93,6 +93,7 @@ class Holding:
     extended: bool = False
     why: str = ""
     ref: Any = None
+    advice: str = ""            # HOLD or SELL, from a desk that gives advice
 
 
 @dataclass(frozen=True)

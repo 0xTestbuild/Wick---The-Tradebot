@@ -81,11 +81,24 @@ def months(b: Bars, today: str) -> np.ndarray:
     return np.array(list(last.values()))
 
 
+def need(bot: Bot) -> int:
+    """Completed days that the rule needs."""
+    return 200 if bot.above200 else 120
+
+
 def look(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
     """Would the rule buy now? cost is the price of buying and selling once, as a fraction."""
     c = b.c
-    if len(c) < 120:
-        return Idea(False, "Not enough history", f"The rule needs 120 days and has {len(c)}.")
+    if len(c) < need(bot):
+        return Idea(False, "Not enough history", f"The rule needs {need(bot)} days and has {len(c)}.")
+    x = rule(bot, b, ai, cost, today)
+    if x.buy and bot.above200 and c[-1] <= (m := c[-200:].mean()):
+        return Idea(False, "Below its 200 day average", f"{x.text} 200 day average {say(m)}. The bot stays in cash.")
+    return x
+
+
+def rule(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
+    c = b.c
     atr = wilder(true_range(b), 14)[-1] if bot.rule != "monthly" else float(np.nanmean(true_range(b)[-20:]))
     stop = float(bot.stop_atr * atr)
     p = c[-1]

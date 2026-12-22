@@ -15,7 +15,7 @@ import pytest
 
 from wick_companion import app as appmod
 from wick_companion import feeds as F
-from wick_companion import forecast, keys, live, rules
+from wick_companion import forecast, keys, live, record, rules
 from wick_companion.bots import BOTS, kind
 from wick_companion.bridge import MODELS, Bridge
 from wick_companion.desk import LiveRefused, Refused
@@ -135,12 +135,103 @@ def test_every_bot_has_a_situation_to_buy_and_one_to_wait(key):
     drop = np.r_[wave[:-6], wave[-7] * np.array([.99, .98, .965, .94, .90, .84])]
     good = forecast.Check(True, "", .01, .8, 1.0, .6, 250)
     mk = lambda c: rules.Bars([(NOW.date() - timedelta(days=n - i)).isoformat() for i in range(n)], c * 1.01, c * .99, c)      # noqa: E731
+    if bot.above200:
+        drop[:-60] *= .7                     # the fall comes after a rise, so the price stays above its 200 day average
     buy, wait = (drop, up) if bot.rule == "stretched" else (up, drop)
     i = rules.look(bot, mk(buy), good, .0002, "2026-12-22")
     assert i.buy and i.stop > 0 and not rules.look(bot, mk(wait), good, .0002, "2026-12-22").buy
     assert len(i.why) <= 30
     if key == "tux":
         assert not rules.look(bot, mk(buy), forecast.Check(True, "", .01, 1.0, 1.0, .5, 250), .0002, "2026-12-22").buy
+
+
+def walk(n=900, seed=3, drift=.0004):
+    r = np.random.default_rng(seed)
+    c = 100 * np.exp(np.cumsum(r.normal(drift, .015, n)))
+    return rules.Bars([(NOW.date() - timedelta(days=n - i)).isoformat() for i in range(n)], c * (1 + r.random(n) * .01), c * (1 - r.random(n) * .01), c)
+
+
+@pytest.mark.parametrize("key", MODELS)
+def test_the_record_follows_the_same_rule_as_the_bot(key):
+    bot, b = BOTS[key], walk(1300 if key == "tux" else 700)
+    buy, leave, stop = record.signals(bot, b, .0002)
+    bought = 0
+    for i in range(250, len(b.c), 1 if key == "nightveil" else 7):
+        cut = rules.Bars(b.day[:i + 1], b.h[:i + 1], b.l[:i + 1], b.c[:i + 1])
+        ai, tomorrow = forecast.Check(True, "", .01, .8, 1.0, .6, 250), (datetime.fromisoformat(b.day[i]) + timedelta(days=1)).date().isoformat()
+        if key != "tux":                                             # its past forecasts are recalculated in the record, so only the exit is compared
+            # a month counts as completed one day later in the record, when the next month's first price is there
+            now = b.day[i] if key == "raster" else tomorrow
+            x = rules.look(bot, cut, ai, .0002, now)
+            assert x.buy == bool(buy[i])
+            if x.buy:
+                bought += 1
+                assert x.stop == pytest.approx(stop[i])
+            assert bool(rules.broken(bot, cut, ai, now)) == bool(leave[i])
+        else:
+            assert bool(rules.broken(bot, cut, ai, tomorrow)) == bool(leave[i])
+    assert bought or key in ("tux", "nightveil")
+
+
+def test_how_sure_is_low_unless_the_past_is_clearly_better_than_luck():
+    noise = [record.past(BOTS["drake"], walk(2200, i, 0), .006) for i in range(12)]
+    assert all(r.trades and 0 <= r.gained <= r.trades for r in noise) and sum(r.sure == "Medium" for r in noise) <= 3
+    assert record.past(BOTS["drake"], walk(200), .006) == record.Record() and record.Record().sure == "Low"
+    b = walk(2200, 5)
+    cheap, dear = record.past(BOTS["keycap"], b, .0001), record.past(BOTS["shiftforge"], b, .05)
+    assert cheap.sure in ("Low", "Medium") and dear.average < record.past(BOTS["shiftforge"], b, 0).average
+
+
+def test_the_ai_record_uses_earlier_days_only():
+    b = walk(1300)
+    later = b.c.copy()
+    later[1100:] *= 2
+    a, z = record.brain(b.c), record.brain(later)
+    assert np.allclose(a[0][:1100], z[0][:1100], equal_nan=True) and (a[1][:1100] == z[1][:1100]).all()
+
+
+def test_the_bottom_line_repeats_what_the_rules_decided():
+    w = World()
+    s = w.bot.symbols[0]
+    assert w.d.advice(s) == ("BUY NOW", "New 55 day high") and w.d.plans()[0].headline.startswith("BUY NOW $") and w.d.plans()[0].lines[1].startswith("SURE: ")
+    w.d.set_paused(True, "")
+    assert w.d.advice(s)[0] == "BUY NOW"                             # the owner's pause is shown beside the word
+    w.d.put("halted_until", (w.now + timedelta(hours=1)).isoformat())
+    assert w.d.advice(s) == ("PAUSE", "Daily loss limit reached")
+    w.d.put("halted_until", "")
+    w.d.set_paused(False, "")
+    idea, ai, cost = w.d.study(s)
+    w.d._study[s] = (idea, forecast.Check(True, "", -.5, 1, 1, .5, 250), cost)
+    assert w.d.advice(s) == ("WAIT", "The AI check said no")
+    w.d._study[s] = (idea, ai, cost)
+    w.buy(s)
+    assert w.d.advice(s)[0] == "HOLD" and next(h for h in w.d.holdings() if h.symbol == s).advice == "HOLD"
+    w.price(s, float(w.d.stop_price(s)) * .99)
+    assert w.d.advice(s) == ("SELL", "Protective stop")
+    w.go()
+    assert not w.d.lot(s)
+    w.now += timedelta(minutes=10)
+    assert w.d.advice(s) == ("PAUSE", "The price is too old")
+    for x in w.d.plans():
+        assert len(x.headline) <= 17 and all(len(line) <= 30 for line in x.lines)
+
+
+def test_keycap_goes_on_past_its_planned_date_while_the_rule_holds():
+    w = World("keycap")
+    s = "EUR/USD"
+    c = 1 + .3 * np.linspace(0, 1, 700) + .01 * np.sin(np.arange(700) / 3)
+    c[-1] = c.max() * 1.01
+    w.history(s, c)
+    w.price(s, c[-1], "0.0001")
+    o = w.d.offer(next(p for p in w.d.plans() if p.symbol == s and p.ready))
+    w.d.submit("a", o)
+    w.go()
+    first, = w.d.holdings()
+    w.later(31)
+    w.history(s, c)
+    assert not w.go()
+    h, = w.d.holdings()
+    assert h.due > first.due and not h.extended and h.advice == "HOLD"
 
 
 def test_no_level_is_looser_than_the_hard_limits():

@@ -19,6 +19,7 @@ from .bots import Bot, kind
 from .desk import CENT, FILLED, D, Closed, Events, Holding, Offer, Plan, Refused, money, usd
 from .feeds import SOURCES, Feeds
 from .forecast import Check, check
+from .record import Record, past
 from .risk import level, size
 from .simulator import SimBroker, SimDesk, connect
 
@@ -54,6 +55,7 @@ class PracticeDesk(SimDesk):
         self._next = self._point = 0.0
         self._seen: dict[str, tuple[Any, ...]] = {}
         self._study: dict[str, tuple[rules.Idea, Check, float]] = {}
+        self._past: dict[str, tuple[tuple[Any, ...], Record]] = {}
 
     # --- small records ---
     def get(self, k: str) -> str | None:
@@ -140,6 +142,41 @@ class PracticeDesk(SimDesk):
             self._seen[symbol] = tag
         return self._study[symbol]
 
+    def record(self, symbol: str) -> Record:
+        """What this rule did on this market before, for "how sure"."""
+        b = self.feeds.bars.get(symbol)
+        if b is None:
+            return Record()
+        cost = round(self.cost(symbol), 3 if kind(symbol) == "crypto" else 4)
+        tag = (id(b), cost)
+        if symbol not in self._past or self._past[symbol][0] != tag:
+            self._past[symbol] = (tag, past(self.bot, b, cost))
+        return self._past[symbol][1]
+
+    def advice(self, symbol: str) -> tuple[str, str]:
+        """The bottom line for one market and why: BUY NOW, HOLD, SELL, WAIT or PAUSE. It repeats what the rules decided and decides nothing itself.
+        The owner's own pause does not change the word."""
+        if self.lot(symbol):
+            if self.db.execute("SELECT 1 FROM intents WHERE symbol=? AND side='SELL' AND state IN ('PENDING','PARTIAL','UNKNOWN')", (symbol,)).fetchone():
+                return "SELL", "The sale is on its way"
+            if w := self.exit_reason(symbol)[0]:
+                return "SELL", w
+            if w := self.feeds.why_not(symbol):
+                return "HOLD", w + ". The stop is not watched until a new price arrives"
+            own = self.entry(symbol)[1].get("own")
+            return "HOLD", "Your own pick. Its stop and planned end are watched" if own else "The reason for this trade still holds"
+        if w := self.halt():
+            return "PAUSE", w
+        if w := self.feeds.why_not(symbol):
+            return ("WAIT" if "closed" in w else "PAUSE"), w
+        if (x := self.study(symbol)) is None:
+            return "WAIT", "Waiting for price history"
+        if not x[0].buy:
+            return "WAIT", x[0].why
+        if w := self.block(symbol):
+            return "WAIT", w
+        return ("BUY NOW", x[0].why) if self.amount(symbol) else ("WAIT", "Too small for this money")
+
     def halt(self) -> str:
         """Why the loss limits stop new trades, or an empty text."""
         if (t := self.get("halted_until")) and self.feeds.now().isoformat() < t:
@@ -184,18 +221,12 @@ class PracticeDesk(SimDesk):
     def plans(self) -> list[Plan]:
         out = []
         for s in self.bot.symbols:
-            h, x = self.bot.horizon, self.study(s)
-            if x is None:
-                out.append(Plan(h, s, False, "NO TRADE", (self.feeds.why_not(s) or "Waiting for history",)))
-            elif not x[0].buy and not self.lot(s):
-                out.append(Plan(h, s, False, "NO TRADE", (x[0].why,)))
-            elif w := self.block(s):
-                out.append(Plan(h, s, False, "NO TRADE", (w,)))
-            elif not (q := self.amount(s)):
-                out.append(Plan(h, s, False, "NO TRADE", ("Too small for this money",)))
+            word, why = self.advice(s)
+            if word == "BUY NOW":
+                r = self.record(s)
+                out.append(Plan(self.bot.horizon, s, True, f"{word} {usd(self.amount(s) * self.side_price(s, 'BUY'))}", (why, f"SURE: {r.sure.upper()}, {r.gained} OF {r.trades} WON"), s))
             else:
-                ai = "AI check: no objection" if x[1].ready else "AI check: too little data"
-                out.append(Plan(h, s, True, f"BUY {usd(q * self.side_price(s, 'BUY'))}", (x[0].why, ai), s))
+                out.append(Plan(self.bot.horizon, s, False, word, (why,)))
         return out
 
     def offer(self, plan: Plan) -> Offer:
@@ -277,7 +308,7 @@ class PracticeDesk(SimDesk):
             lot, (_, r), p = self.lot(s), self.entry(s), self.side_price(s, "SELL")
             p = p if p is not None else lot.cost / lot.qty
             est = p * lot.qty - self.fee(s, lot.qty, p) - lot.cost - self.open_fees(s)
-            out.append(Holding(s, lot.horizon, lot.qty, lot.cost / lot.qty, est, r["due"], r["first_due"], bool(r["extended"]), r["extended"], s))
+            out.append(Holding(s, lot.horizon, lot.qty, lot.cost / lot.qty, est, r["due"], r["first_due"], bool(r["extended"]), r["extended"], s, self.advice(s)[0]))
         return out
 
     def open_fees(self, symbol: str) -> Decimal:
@@ -296,23 +327,32 @@ class PracticeDesk(SimDesk):
         return [json.loads(r[0]) for r in self.db.execute("SELECT body FROM finished ORDER BY n DESC LIMIT 200")]
 
     # --- time ---
+    def exit_reason(self, s: str) -> tuple[str, dict[str, Any] | None]:
+        """Why an open trade should end now, or an empty text. The second value holds the trade's changed dates when it goes on past its planned date."""
+        p, (i, r) = self.side_price(s, "SELL"), self.entry(s)
+        b, x = self.feeds.bars.get(s), self.study(s)
+        if p is not None and p <= self.stop_price(s):
+            return "Protective stop", None
+        if b is not None and x and not r.get("own") and b.day[-1] >= self.db.execute("SELECT at FROM reasons WHERE intent=?", (i,)).fetchone()[0][:10] and (w := rules.broken(self.bot, b, x[1], self.today())):
+            return w, None                                      # only a day that ended after the purchase can break the rule
+        if self.today() < r["due"]:
+            return "", None
+        if self.bot.review and x and not r.get("own"):
+            due = (self.feeds.now() + timedelta(days=self.bot.days)).date().isoformat()
+            return "", r | {"due": due, "first_due": due}
+        if x and x[0].buy and not r["extended"] and not r.get("own"):
+            return "", r | {"due": (datetime.fromisoformat(r["first_due"]) + timedelta(days=self.bot.extra_days)).date().isoformat(), "extended": f"Its rule still says buy: {x[0].why.lower()}"}
+        return "Planned end date", None
+
     def _exits(self) -> None:
         for s in self.held():
             if self.busy(s) or self.feeds.why_not(s):
                 continue
-            p, (i, r), why = self.side_price(s, "SELL"), self.entry(s), ""
-            b, x = self.feeds.bars.get(s), self.study(s)
-            if p <= self.stop_price(s):
-                why = "Protective stop"
-            elif b is not None and x and not r.get("own") and b.day[-1] >= self.db.execute("SELECT at FROM reasons WHERE intent=?", (i,)).fetchone()[0][:10] and (w := rules.broken(self.bot, b, x[1], self.today())):
-                why = w                                         # only a day that ended after the purchase can break the rule
-            elif self.today() >= r["due"]:
-                if x and x[0].buy and not r["extended"] and not r.get("own"):
-                    r |= {"due": (datetime.fromisoformat(r["first_due"]) + timedelta(days=self.bot.extra_days)).date().isoformat(), "extended": f"Its rule still says buy: {x[0].why.lower()}"}
-                    self.note_due(i, r)
-                else:
-                    why = "Planned end date"
+            why, longer = self.exit_reason(s)
+            if longer:
+                self.note_due(self.entry(s)[0], longer)
             if why:
+                p, i = self.side_price(s, "SELL"), self.entry(s)[0]
                 n = self.db.execute("SELECT COUNT(*) FROM intents").fetchone()[0]
                 self.submit(f"exit-{n}-{i}", Offer("SELL", s, self.lot(s).qty, "MARKET", p, D(0), D(0), False, self.bot.horizon, {"why": why}), protective=True)
 
@@ -370,7 +410,12 @@ def describe(d: PracticeDesk, symbol: str) -> dict[str, Any]:
             out["change"] = float(q.mid) / float(b.c[-1]) - 1
         elif len(b.c) > 1:
             out["change"] = float(b.c[-1] / b.c[-2] - 1)
+    word, why = d.advice(symbol)
+    out["advice"] = {"word": word, "why": why}
+    out["cost"] = d.cost(symbol)
     if x:
         out["rule"] = {"buy": x[0].buy, "why": x[0].why, "text": x[0].text}
+        r = d.record(symbol)
+        out["record"] = {**asdict(r), "text": r.text}
         out["ai"] = {**asdict(x[1]), "leads": x[1].leads, "veto": x[1].vetoes(x[2]), "cost": x[2]}
     return out

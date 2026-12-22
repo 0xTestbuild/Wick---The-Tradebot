@@ -308,7 +308,7 @@ class Bridge:
             if len(lines[2]) > 26:
                 lines[2] = "EXTENDED, press for why"
             can = self.desk.exit_offer(h) is not None
-            return {"title": f"{h.symbol} {h.horizon} TERM", "lines": lines, "foot": "Press to sell" if can else "Sold by its own rules"}
+            return {"title": f"{h.advice} {h.symbol}" if h.advice else f"{h.symbol} {h.horizon} TERM", "title_tone": "warn" if h.advice == "SELL" else "", "lines": lines, "foot": "Press to sell" if can else "Sold by its own rules"}
         if kind == "cash":
             return {"title": "CASH", "lines": [f"{s} {usd(c)}" for s, c in self.desk.cash()][:3], "foot": self.desk.name}
         if kind == "settings":

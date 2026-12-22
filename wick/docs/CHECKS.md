@@ -24,6 +24,8 @@
 | Check | Result | How |
 | --- | --- | --- |
 | Risk levels, limits, stops, planned ends, daily and peak loss stops | PASSED | `test_app.py`, invented prices |
+| Bottom line repeats the rules, the limits and the AI check | PASSED | `test_app.py`, and looked at on the virtual robot |
+| "How sure" counts the same rule as the bot, on earlier days only | PASSED | `test_app.py` |
 | Rules agree with Horizon Lab's formulas | PASSED | `test_app.py` |
 | AI check never uses later prices, and can only stop an entry | PASSED | `test_app.py` |
 | A broker that is not the simulated one is refused, also after activation | PASSED | `test_app.py` |
