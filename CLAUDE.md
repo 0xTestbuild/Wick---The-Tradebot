@@ -11,6 +11,7 @@ Python package `horizonlab` (in `src/`): trading research platform and paper tra
 - `.venv/bin/python -m horizonlab shadow binance --minutes 60`: live prices, simulated account, no order can be sent. Records in `var/shadow.sqlite`
 - `.venv/bin/python -m horizonlab console`: control page on port 8601 with invented prices; `console binance` for live prices with simulated money, `console oanda --paper` for the practice account
 - `.venv/bin/python -m horizonlab --help`: everything else; examples are in `README.md`
+- `.venv/bin/python -m horizonlab hourly`: one pass of the hourly bot on the OANDA practice account, `--check` sends nothing. Only one bot per account, and one thread runs it: see the project memory
 - `.venv/bin/wick`: the companion app, real prices and pretend money
 - `bash wick/run_tests.sh`: tests of the Wick robot program and companion, about 45 seconds. Needs `pip install -e "wick/companion[virtual]"` and one run of `wick/tools/build_firmware.py`. Start with `wick/README.md`
 

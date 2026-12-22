@@ -10,7 +10,7 @@ State on 2026-12-22. The software was built in a separate Claude session and mov
 - Control page (`console`): pause, approve or decline, close, stop. Separate from the Streamlit dashboard, which stays read only.
 - OANDA Practice: connection, one cancelled order, one purchase and its sale, and two runs of the bot. The second covered the decision time of 2026-12-22: three reviews, no trade, $30.00 still in cash.
 - OANDA Practice runs use $1,000 for each currency pair by default, in a ledger of their own (`paper-oanda-1000`). Tested against simulated servers only.
-
+- Hourly bot for OANDA Practice (`hourly`), $1,000 for each of seven pairs, an activity test with a rule that lost money in its test. Code: `src/horizonlab/adapters/hourly.py`, rule: `wick/companion/wick_companion/active.py`.
 - Wick: the companion app, the robot program and the virtual robot are in [wick/](../wick/README.md), the shells in [hardware/](../hardware/README.md). What was checked: [wick/docs/CHECKS.md](../wick/docs/CHECKS.md). No robot has been built, and no real broker is connected to the app.
 - Licence chosen by the owner on 2026-12-22: GPL-3.0 for the software, CC BY-NC-SA 4.0 for the robot designs.
 
@@ -19,7 +19,7 @@ State on 2026-12-22. The software was built in a separate Claude session and mov
 | Point | What is needed |
 | --- | --- |
 | An order the bot sends itself, on a broker's demo account | More runs that cover 16:30 New York, on days when a signal passes the rules. The settings are not loosened to force one. Never run two bots on the same account at the same time |
-| The first $1,000 run on OANDA Practice | A run that covers 16:30 New York. The read only check passed on 2026-12-22 at 22:49 |
+| The $1,000 run of the daily rules on OANDA Practice | Not started. The hourly bot (`hourly`) uses the account since 2026-12-22, by the owner's wish for frequent trades. Its positions must be closed before the daily rules can use the account |
 | SPY history and study, Alpaca orders | An Alpaca paper key |
 | Binance testnet orders | A testnet key and a location that Binance allows. The cloud session was refused with HTTP 451 |
 | Shadow mode on real prices | Binance prices arrive. A trade at a real decision time has not been seen: let `shadow binance` or `console binance` run across 23:30 UTC. OANDA and Alpaca prices need their own keys |

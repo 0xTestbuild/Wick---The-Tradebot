@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import INSTRUMENTS, ROOT, Mode, ProfileName, RunConfig, Settings, load_run_config
+from .models import BrokerReject, BrokerTimeout
 from .util import UTC, dumps, iso
 
 DEFAULT_CONFIG = ROOT / "config" / "example_per_instrument.toml"
@@ -355,6 +356,31 @@ def cmd_paper(a: argparse.Namespace) -> int:
         return 2
 
 
+def cmd_hourly(a: argparse.Namespace) -> int:
+    """One pass of the hourly currency bot. Practice account only: the connection cannot reach any other host."""
+    from .adapters.hourly import HourlyRunner
+    from .adapters.lease import LeaseHeld
+    from .adapters.paper import MissingCredentials, NotReady, connect
+    try:
+        v = connect("oanda", Settings())
+    except MissingCredentials as e:
+        print(f"UNVERIFIED: {e}")
+        return 2
+    r = HourlyRunner(v, a.state or home(a) / "hourly", home(a))
+    try:
+        if a.reset:
+            print(r.reset(a.reset, a.operator, a.why))
+            return 0
+        doc = r.run(trade=not a.check)
+        for x in doc["pairs"]:
+            print(f"{x['pair']}  {x['decision']:<14} {x['why']}")
+        print(f"{len(doc['open'])} open, {doc['closed_trades']} closed, result ${Decimal(doc['result_usd']):.2f} of demo money" + (". Check only, nothing was sent" if a.check else ""))
+        return 2 if any(x["decision"] in ("UNKNOWN", "REJECTED") for x in doc["pairs"]) else 0
+    except (NotReady, LeaseHeld, OSError, BrokerTimeout, BrokerReject) as e:
+        print(f"NOT DONE: {v.redact(e)}")
+        return 2
+
+
 def cmd_shadow(a: argparse.Namespace) -> int:
     """Live prices, simulated account. No order can be sent: the connection only reads."""
     from .adapters.lease import LeaseHeld
@@ -551,6 +577,12 @@ def parser() -> argparse.ArgumentParser:
     g = q.add_mutually_exclusive_group()
     g.add_argument("--check", action="store_true", help="read only connection check, sends no order")
     g.add_argument("--order-check", action="store_true", help="one resting order that is cancelled, one small buy and its sale, on the sandbox")
+    q = add("hourly", cmd_hourly, "one pass of the hourly currency bot on the OANDA practice account; start it once an hour")
+    q.add_argument("--check", action="store_true", help="read and decide, send no order")
+    q.add_argument("--state", type=Path, help="folder for its records (default: hourly in the home folder)")
+    q.add_argument("--reset", metavar="SCOPE", help="lift the 15 percent halt of a pair or PORTFOLIO; needs --operator and --why")
+    q.add_argument("--operator")
+    q.add_argument("--why")
     q = add("shadow", cmd_shadow, "bounded run on live prices with a simulated account; sends no order")
     q.add_argument("venue", choices=["alpaca", "binance", "oanda"])
     q.add_argument("--minutes", type=float, default=60)
