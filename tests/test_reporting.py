@@ -333,3 +333,18 @@ def test_run_list_shows_what_is_real_and_what_is_a_comparison(small):
     runs = {x["run_id"]: x for x in list_runs(small)}
     assert runs["small-cash"]["is_comparison"] and not runs["small"]["is_comparison"] and all(x["synthetic"] for x in runs.values())
     assert last_snapshot(small, "small") == "2025-05-15T21:30:00Z" and set(small_configs()) <= set(runs) and SYMS
+
+
+# --- the private web page ----------------------------------------------------------------------------------------------------
+def test_webdata_shows_the_ledger_and_refuses_secrets(small, tmp_path, monkeypatch):
+    from horizonlab.reporting import webdata
+    d = webdata.write_webdata(small, "small", tmp_path / "x.json")
+    assert json.loads((tmp_path / "x.json").read_text())["total"] == d["total"]
+    with Reader(small, "small") as r:
+        assert d["total"]["text"] == usd(r.equity) and d["synthetic"] is True and len(d["trades"]) == len(r.real_trades)
+        assert D(str(d["series"]["run"][-1][1])) == D(r.now["equity_usd"]).quantize(D("0.0001")) and len(d["series"]["run"]) <= webdata.MAX_POINTS
+    for bad in ("101-001-1234567-001", "ab" * 16 + "-" + "cd" * 16):
+        monkeypatch.setattr(webdata, "webdata", lambda r, bad=bad: {"label": bad})
+        with pytest.raises(SystemExit, match="Refused"):
+            webdata.write_webdata(small, "small", tmp_path / "y.json")
+    assert not (tmp_path / "y.json").exists()

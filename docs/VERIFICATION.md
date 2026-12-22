@@ -66,6 +66,8 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 | Dashboard and daily report with shadow records | PASSED | all seven views opened without an error in Streamlit's test tool, not looked at in a browser | 15:59 |
 | Shadow mode on real prices of any venue | UNVERIFIED | built and tested offline on purpose; `shadow binance --check` needs no key | |
 
+**Added at 19:32: the `webdata` command.** It writes one run as JSON for a private web page. All 315 tests passed. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds. The page itself is not in this repository. It was opened in Chromium with the demo records, in light and dark mode and at phone width. With OANDA paper records it is UNVERIFIED.
+
 The Hurst exponent is not included, because no out of sample comparison was made for it.
 
 ## 2. Historical performance

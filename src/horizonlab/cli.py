@@ -185,6 +185,14 @@ def cmd_export(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_webdata(a: argparse.Namespace) -> int:
+    from .reporting.webdata import write_webdata
+    db, run = pick(a)
+    d = write_webdata(db, run, a.out)
+    print(f"written: {a.out}, {d['label']} as of {d['at_text']}")
+    return 0
+
+
 def run_audit(db: Path, quiet: bool = False) -> int:
     from .audit import audit_all
     from .db import open_readonly
@@ -466,6 +474,9 @@ def parser() -> argparse.ArgumentParser:
     q.add_argument("--period", choices=["today", "mtd", "ytd", "all"], default="all")
     q.add_argument("--category", action="append", choices=["SHORT", "MID", "LONG"])
     q.add_argument("--symbol", action="append", choices=list(INSTRUMENTS))
+    q = add("webdata", cmd_webdata, "write one run as a JSON file for the private web page")
+    source(q)
+    q.add_argument("--out", required=True)
     q = add("audit", cmd_audit, "recalculate ledgers and rules of every stored run and list contradictions")
     q.add_argument("--db")
     q = add("backup", cmd_backup, "copy one database safely while it is in use")

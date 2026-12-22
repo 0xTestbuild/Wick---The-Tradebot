@@ -108,6 +108,12 @@ Write a report or the CSV tables:
 .venv/bin/python -m horizonlab export --out exports
 ```
 
+Write one run as a JSON file for a private web page. It refuses a file that seems to hold an account number or a token. For OANDA records keep the file and the page private, because its prices may not be passed on:
+
+```bash
+.venv/bin/python -m horizonlab webdata --db var/paper.sqlite --out var/run.json
+```
+
 Recalculate every stored ledger and list contradictions:
 
 ```bash
