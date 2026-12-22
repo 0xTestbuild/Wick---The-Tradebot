@@ -15,7 +15,7 @@ Checked on 2026-12-22. Times are UTC.
 | Shadow mode | Runner PASSED against simulated servers only. On real prices UNVERIFIED |
 | Historical performance | BTC/USDT and EUR_USD checked, SPY UNVERIFIED. BTC/USDT: buy and hold did better than the bot. EUR_USD: no approach clearly beat cash |
 | External connectivity | Public data and OANDA Practice PASSED. Alpaca answers but needs a key. The Binance testnet refuses this location |
-| Authenticated paper orders | OANDA Practice PASSED for the order check; no trade decided by the bot itself has been seen there yet. Alpaca and Binance UNVERIFIED |
+| Authenticated paper orders | OANDA Practice PASSED for the order check and for the bot's daily decision, which was not to trade. No order sent by the bot itself has been seen there yet. Alpaca and Binance UNVERIFIED |
 | Forecast maturity | Demo, BTC/USDT and EUR_USD forecasts scored. Too few independent yearly outcomes to judge |
 
 ## 1. Software
@@ -116,7 +116,8 @@ Read only requests, without a key except for OANDA. Raw result of the public one
 | OANDA Practice: order check | PASSED, 14:49:58 to 14:50:01 | a resting order was accepted and cancelled; 8 units of EUR_USD bought and sold back; nothing left open; cost about $0.001 of demo money. [Raw result](evidence/oanda_practice_orders_2026-12-22.json) | `paper oanda --order-check` |
 | OANDA Practice: bot connected for 90 seconds | PASSED, ended 14:52 | prices usable, records matched the account twice, no order because no decision time fell in that period. [Raw result](evidence/oanda_practice_run_2026-12-22.json) | `paper oanda --minutes 1.5` |
 | OANDA Practice: a run with $100 for each currency pair | UNVERIFIED | no practice token in the environment where this was built; tested against simulated servers only | `paper oanda --check`, then `paper oanda --minutes 60` |
-| OANDA Practice: a trade the bot decides on itself, its stop and its planned exit | UNVERIFIED | the run must cover 16:30 New York, and the bot may still decide not to trade | `paper oanda --minutes 60`, started before 16:30 New York |
+| OANDA Practice: daily decision on live prices | PASSED, 21:18 to 21:53 | at 21:30 the bot reviewed EUR_USD, USD_JPY and GBP_USD and skipped all three with the recorded reason `NOT_STRETCHED` (price not far enough from its average). No order was sent, $30.00 stayed in cash. The records matched the account 9 times, no price feed error, `audit` found no problem in 47 checks. [Raw result](evidence/oanda_practice_evening_run_2026-12-22.json), whose count of 11 includes the 2 matches of the 90 second run | `paper oanda --minutes 60`, started before 16:30 New York |
+| OANDA Practice: an order the bot sends itself, its stop and its planned exit | UNVERIFIED | the bot has not yet found a trade that passes its rules in a run | the same command on other days |
 
 Each check writes a dated JSON file with every state the broker reported to `var/verification/`. No live order was ever placed and no live key was requested.
 
@@ -131,4 +132,4 @@ Each check writes a dated JSON file with every state the broker reported to `var
 | EUR_USD, seven days | scored | measurably worse than assuming no change |
 | EUR_USD, one year | scored, too few | only 2 outcomes do not overlap |
 | Named demo case with a yearly position | pending on purpose | shows how an outcome that is not yet known is presented |
-| Paper trading | none yet | no decision time has been covered by a run. The first yearly forecast can be scored twelve months after it is issued |
+| Paper trading on OANDA Practice | pending | 18 forecasts were issued on live prices on 2026-12-22 at 21:30 (three pairs, three horizons, model and no change). They mature between 2026-12-23 00:00 and 21:30 and are scored only when the bot runs again. No monthly or yearly paper forecast exists yet |
