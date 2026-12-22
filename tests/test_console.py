@@ -1,0 +1,210 @@
+"""The owner's controls: what a button does to the engine, that one press acts once, and who may press."""
+import json
+import re
+import sqlite3
+import threading
+import urllib.error
+import urllib.request
+from datetime import timedelta
+
+import pytest
+
+from fakes import FakeExchange, SteppingClock
+from horizonlab.audit import audit
+from horizonlab.config import ROOT
+from horizonlab.console import Desk, run_bot, server
+from horizonlab.control import Control
+from horizonlab.simulator import Simulator
+from horizonlab.util import D
+from test_paper_runner import CASES, Script, runner
+
+
+class Steady(Script):
+    """The same signal every time it is asked, as a rule gives on the same bar."""
+
+    def scan(self, *a):
+        self.used = False
+        return super().scan(*a)
+
+
+class Tick:
+    t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+def sim(tmp_path):
+    t = Tick()
+    s = Simulator(tmp_path / "p.sqlite", tick=t)
+    s.t = t
+    return s
+
+
+def until(sim, ok, most=3000):
+    for _ in range(most):
+        if ok():
+            return
+        sim.step()
+    raise AssertionError("it never happened")
+
+
+def rows(sim, sql):
+    return [tuple(r) for r in sim.store.all(sql)]
+
+
+def first(sim) -> str:
+    until(sim, lambda: sim.control.previews)
+    return next(iter(sim.control.previews))
+
+
+def clean(sim, tmp_path):
+    sim.eng.finish(sim.eng.now())
+    assert not [k.name for k in audit(sqlite3.connect(tmp_path / "p.sqlite"), "practice") if k.problems]
+
+
+def test_approval_sends_the_shown_order_once(sim, tmp_path):
+    pid, c = first(sim), sim.control
+    shown = next(p for p in sim.state()["previews"] if p["id"] == pid)
+    assert not rows(sim, "SELECT * FROM orders") and not sim.step()          # nothing is sent and time waits for the answer
+    a = c.command("press-one", "approve", pid)
+    assert a["ok"] and c.command("press-one", "approve", pid) is a           # the same press again
+    assert not c.command("press-two", "approve", pid)["ok"]                  # a second press on the same preview
+    got = [json.loads(r[0]) for r in rows(sim, "SELECT doc FROM orders")]
+    assert len(got) == 1 and got[0]["qty"] == shown["qty"] and D(got[0]["price_bound"]) == D(shown["limit"]) and got[0]["purpose"] == "entry"
+    clean(sim, tmp_path)
+
+
+def test_decline_and_no_answer_send_nothing(sim):
+    c = sim.control
+    c.command("press-1", "decline", first(sim))
+    pid = first(sim)
+    c.previews[pid].sc.expires = sim.eng.now()
+    c.expire()
+    assert not rows(sim, "SELECT * FROM orders")
+    assert {r[0] for r in rows(sim, "SELECT reason_code FROM decisions WHERE reason_code LIKE '%OWNER' OR reason_code='NOT_APPROVED_IN_TIME'")} == {"DECLINED_BY_OWNER", "NOT_APPROVED_IN_TIME"}
+
+
+def test_an_old_preview_must_be_read_again(sim):
+    pid, c = first(sim), sim.control
+    sim.t.t = 61
+    r = c.command("press-1", "approve", pid)
+    assert not r["ok"] and "too old" in r["text"] and not rows(sim, "SELECT * FROM orders")
+    assert c.command("press-2", "refresh", pid)["ok"] and pid not in c.previews
+    assert c.command("press-3", "approve", next(reversed(c.previews)))["ok"]
+
+
+def test_pause_blocks_entries_and_keeps_exits(sim, tmp_path):
+    c = sim.control
+    c.command("press-1", "approve", first(sim))
+    for p in list(c.previews):
+        c.command("no" + p, "decline", p)
+    until(sim, lambda: any(t.status == "OPEN" for t in sim.eng.trades.values()))
+    c.command("press-2", "pause")
+    n = len(sim.eng.trades)
+    c.auto = True                                                            # pause is stronger than automatic trading
+    until(sim, lambda: all(t.status != "OPEN" for t in sim.eng.trades.values()))
+    until(sim, lambda: rows(sim, "SELECT 1 FROM decisions WHERE reason_code='PAUSED_BY_OWNER'"))
+    assert len(sim.eng.trades) == n and not c.previews
+    assert c.command("press-3", "resume")["ok"]
+    until(sim, lambda: len(sim.eng.trades) > n)
+    clean(sim, tmp_path)
+
+
+def test_pause_cancels_an_entry_that_still_waits(sim):
+    c = sim.control
+    c.command("press-1", "approve", first(sim))
+    assert "1 waiting entry order" in c.command("press-2", "pause")["text"]
+    for _ in range(3):
+        sim.step()
+    assert [t.status for t in sim.eng.trades.values()] == ["CANCELED"]
+
+
+def test_close_uses_the_normal_exit_once(sim, tmp_path):
+    c = sim.control
+    c.command("press-1", "approve", first(sim))
+    for p in list(c.previews):
+        c.command("no" + p, "decline", p)
+    until(sim, lambda: any(t.status == "OPEN" for t in sim.eng.trades.values()))
+    assert c.command("press-2", "close", "T0001")["ok"] and not c.command("press-3", "close", "T0001")["ok"]
+    until(sim, lambda: sim.eng.trades["practice:T0001"].status == "CLOSED")
+    assert sim.eng.trades["practice:T0001"].exit_reason == "MANUAL"
+    assert len(rows(sim, "SELECT 1 FROM orders WHERE json_extract(doc,'$.purpose')='exit'")) == 1
+    clean(sim, tmp_path)
+
+
+def test_choice_and_pause_survive_a_restart_and_unknown_buttons_are_refused(sim):
+    c = sim.control
+    assert not c.auto and c.command("press-1", "auto")["ok"] and c.command("press-2", "pause")["ok"]
+    again = Control(sim.eng)
+    assert again.auto and again.pause_flag
+    assert not c.command("press-3", "go_live")["ok"] and not c.command("press-4", "reset_halt", "BTC/USDT")["ok"]
+    assert len(rows(sim, "SELECT 1 FROM journal WHERE event_type='OWNER_COMMAND'")) == 4
+
+
+def call(s, path, body=None, key="right-key"):
+    r = urllib.request.Request(f"http://127.0.0.1:{s.server_port}{path}", data=json.dumps(body).encode() if body is not None else None, headers={"X-Wick-Key": key})
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=10) as x:
+            return x.status, x.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def test_page_on_the_practice_account_runner(tmp_path):
+    """The whole path on a simulated broker: page, approval, order at the broker, fill, close, stop."""
+    sym, px, review = CASES["oanda"]
+    clock = SteppingClock(review - timedelta(minutes=1))
+    ex = FakeExchange(clock, px)
+    r, desk = runner("oanda", tmp_path, ex, clock), Desk()
+    start = r.start
+
+    def begin(until):
+        eng = start(until)
+        eng.signals, eng.cfg = Steady(px), eng.cfg.model_copy(update={"entry_gate": False})
+        return eng
+    r.start = begin
+    s = server(desk, "right-key", "127.0.0.1", 0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    real, seen = desk.serve_presses, {}
+
+    def later(seconds, publish):                                             # the clock only moves when the round is over
+        st = json.loads(desk.text)
+        todo = None
+        if st["previews"] and "approve" not in seen:
+            todo = ("approve", st["previews"][0]["id"])
+        elif any(t["status"] == "OPEN" for t in st["trades"]) and "close" not in seen:
+            todo = ("close", st["trades"][0]["id"])
+        elif any(t["status"] == "CLOSED" for t in st["trades"]):
+            todo = ("stop", "")
+        if todo:
+            t = threading.Thread(target=lambda: seen.__setitem__(todo[0], json.loads(call(s, "/api/command", {"press": "press-" + todo[0], "name": todo[0], "arg": todo[1]})[1])))
+            t.start()
+            real(0.5, publish)
+            t.join()
+        clock.sleep(20)
+    desk.serve_presses = later
+    try:
+        assert call(s, "/api/state", key="wrong")[0] == 403 and call(s, "/api/command", {"press": "press-0", "name": "pause"}, key="")[0] == 403
+        assert call(s, "/")[0] == 200 and call(s, "/../control.py")[0] == 404 and call(s, "/api/command", {"name": 1})[0] == 400
+        run_bot(desk, r, 3)
+    finally:
+        s.shutdown()
+        s.server_close()
+    assert set(seen) == {"approve", "close", "stop"} and all(x["ok"] for x in seen.values()), seen
+    assert [o.state for o in ex.orders.values()] == ["FILLED", "FILLED"] and not ex.pos.get(sym)
+    c = sqlite3.connect(tmp_path / "paper.sqlite")
+    assert not [k.name for k in audit(c, "paper-oanda") if k.problems]
+
+
+def test_live_money_has_no_way_in():
+    text = "".join((ROOT / "src/horizonlab" / f).read_text() for f in ("control.py", "console.py", "simulator.py"))
+    assert not re.search(r"live_gate|require_live|Mode\.LIVE|LIVE_TRADING", text)
+
+    class Live:
+        mode = "live"
+    with pytest.raises(ValueError, match="paper and shadow"):
+        run_bot(Desk(), Live(), 1)
+
+

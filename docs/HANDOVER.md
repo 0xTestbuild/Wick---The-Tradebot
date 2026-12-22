@@ -6,7 +6,8 @@ State on 2026-12-22. The software was built in a separate Claude session and mov
 
 - The application, its tests, the offline demo and the dashboard. What was checked and how: [VERIFICATION.md](VERIFICATION.md).
 - Two studies on genuine prices from 2023 to 2025: [BTC/USDT](HISTORICAL_RESULTS.md) and [EUR_USD](HISTORICAL_RESULTS_EURUSD.md).
-- Shadow mode: live prices, simulated account, no order can be sent. Tested offline only.
+- Shadow mode: live prices, simulated account, no order can be sent. Tested offline, and connected to live Binance prices on 2026-12-22 without a trade.
+- Control page (`console`): pause, approve or decline, close, stop. Separate from the Streamlit dashboard, which stays read only.
 - OANDA Practice: connection, one cancelled order, one purchase and its sale, and a 90 second run of the bot.
 
 ## Open
@@ -16,7 +17,8 @@ State on 2026-12-22. The software was built in a separate Claude session and mov
 | A trade the bot decides on itself, on a broker's demo account | A run that covers 16:30 New York. One was planned from the earlier session for 2026-12-22. Do not run a second bot on the same account at the same time |
 | SPY history and study, Alpaca orders | An Alpaca paper key |
 | Binance testnet orders | A testnet key and a location that Binance allows. The cloud session was refused with HTTP 451 |
-| Shadow mode on real prices | The runner exists and was tested only against simulated servers. First step: `shadow binance --check`, which needs no key |
+| Shadow mode on real prices | Binance prices arrive. A trade at a real decision time has not been seen: let `shadow binance` or `console binance` run across 23:30 UTC. OANDA and Alpaca prices need their own keys |
+| Control page on a real practice account | Only tested against a simulated OANDA server. Start `console oanda --paper` where the practice key is stored |
 | Hurst exponent | Not included, no out of sample comparison was made |
 | US regulatory fees | Compare the dated entries in `costs.py` with the official notices before an SPY study |
 | Windows, macOS, browsers other than Chromium | Not tested |

@@ -1,0 +1,100 @@
+// The live panel. It draws the state that a bot reports and sends button presses. It decides nothing itself.
+// WickPanel(root, {send(name, arg, press) -> Promise<{ok, text}>}, {extra: element}) -> {show(state), lost(text)}
+window.WickPanel = (root, link, opts = {}) => {
+  const $ = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) n === 'class' ? e.className = v : n.startsWith('on') ? e.addEventListener(n.slice(2), v) : v !== false && v != null && e.setAttribute(n, v); e.append(...k.filter(x => x != null)); return e; };
+  const set = (e, t, c) => { t = String(t); if (e.textContent !== t) e.textContent = t; if (c != null && e.className !== c) e.className = c; };
+  const PLAN = {SHORT: 'Short term', MID: 'Mid term', LONG: 'Long term'};
+  const WHY = {PLANNED_DEADLINE: 'planned date reached', REVISED_DEADLINE: 'extended date reached', PROTECTIVE_STOP: 'protective stop', TARGET_REACHED: 'profit target', THESIS_BROKEN: 'the reason for the trade no longer held', MANUAL: 'closed by you'};
+  const usd = (v, sign) => { v = +v; const a = Math.abs(v), d = a && a < .005 ? 4 : 2; return (v < 0 ? '-' : sign && v > 0 ? '+' : '') + '$' + a.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}); };
+  const px = v => v == null ? 'no price' : (+v).toLocaleString('en-US', {maximumFractionDigits: +v >= 1000 ? 2 : +v >= 20 ? 3 : 5});
+  const when = t => t ? new Date(t).toLocaleString('en-CA', {timeZone: 'America/Santo_Domingo', dateStyle: 'short', timeStyle: 'short', hour12: false}).replace(',', '') : 'not set';
+  const tone = v => +v < 0 ? 'm neg' : +v > 0 ? 'm pos' : 'm';
+  let s = null, off = true, hide = false, busy = new Set();
+  const press = () => (crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16)).join(''));
+  const say = (t, no) => set(note, t, 'wp-say' + (no ? ' no' : ''));
+  async function send(name, arg = '') {
+    const k = name + arg; if (off || busy.has(k)) return; busy.add(k); lock(); say('Sent. Waiting for the bot.');
+    try { const r = await link.send(name, arg, press()); say(r.text, !r.ok); } catch { say('No answer from the bot. Look at the state before you press again.', true); }
+    busy.delete(k); lock();
+  }
+  // a button that needs a second press within four seconds
+  const twice = (text, sure, name, cls = 'risk') => { let t; const b = $('button', {type: 'button', class: cls, onclick: () => { if (b.dataset.sure) { clearTimeout(t); reset(); send(name, b.dataset.arg || ''); } else { b.dataset.sure = 1; b.textContent = sure; b.className = 'sure'; t = setTimeout(reset, 4000); } }}, text); const reset = () => { delete b.dataset.sure; b.textContent = text; b.className = cls; }; return b; };
+  const mode = $('span', {class: 'wp-mode'}), state = $('b', {class: 'wp-state off'}, 'Connecting'), clock = $('span'), note = $('p', {class: 'wp-say', role: 'status', 'aria-live': 'polite'});
+  const pause = $('button', {type: 'button', class: 'main', id: 'wp-pause', onclick: () => send(s.paused ? 'resume' : 'pause')}, 'Pause new entries');
+  const ask = $('button', {type: 'button', id: 'wp-ask', onclick: () => s.auto && send('ask')}, 'Ask me first'), auto = twice('Bot decides', 'Press again: trades without asking', 'auto', '');
+  const all = twice('Close all positions', 'Press again to close all', 'close_all'), stop = twice('Stop the bot', 'Press again to stop', 'stop');
+  const cam = $('button', {type: 'button', id: 'wp-hide', 'aria-pressed': 'false', onclick: () => { hide = !hide; root.classList.toggle('hide', hide); cam.setAttribute('aria-pressed', hide); say(hide ? 'Amounts are hidden and approvals are locked.' : ''); lock(); }}, 'Hide amounts');
+  const num = l => { const b = $('b', {class: 'm'}); return [$('div', {}, $('span', {}, l), b), b]; };
+  const [n1, eq] = num('Total value'), [n2, ch] = num('Change since the start'), [n3, cash] = num('Cash'), [n4, ic] = num('If all were closed now (estimate)');
+  const warn = $('div'), offers = $('div'), noOffer = $('p', {class: 'wp-small'}), openList = $('div'), noOpen = $('p', {class: 'wp-small'}, 'No open position.'), closedList = $('div'), noClosed = $('p', {class: 'wp-small'}, 'None yet.'), prices = $('div'), orders = $('div'), noOrders = $('p', {class: 'wp-small'}, 'No order yet.'), log = $('div'), passed = $('div');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), limits = $('p', {class: 'wp-small'});
+  svg.setAttribute('role', 'img');
+  root.classList.add('wp');
+  root.replaceChildren($('div', {class: 'wp-top'}, mode, state, clock), $('div', {class: 'wp-row'}, pause, all, link.canStop === false ? null : stop, cam), $('div', {class: 'wp-row'}, $('span', {}, 'Before a new trade'), ask, auto), opts.extra || '', note, warn,
+    $('section', {}, $('h3', {}, 'Waiting for your answer'), offers, noOffer), $('div', {class: 'wp-nums'}, n1, n2, n3, n4),
+    $('div', {class: 'wp-two'}, $('div', {}, $('section', {}, $('h3', {}, 'Open positions'), openList, noOpen), $('section', {}, $('h3', {}, 'Total value'), svg), $('section', {}, $('h3', {}, 'Closed trades, result after fees'), closedList, noClosed)),
+      $('div', {}, $('section', {}, $('h3', {}, 'Prices'), prices), $('section', {}, $('h3', {}, 'Orders'), orders, noOrders), $('section', {}, $('h3', {}, 'What happened'), log), $('section', {}, $('h3', {}, 'Trades the bot passed on'), passed))), limits);
+  // rows stay in place while their numbers change, so a button never moves away under a finger
+  const list = (box, items, key, make, fill) => { const old = new Map([...box.children].map(e => [e.dataset.k, e])); items.forEach((x, i) => { const k = String(key(x)); let e = old.get(k); if (!e) { e = make(x); e.dataset.k = k; } old.delete(k); fill(e, x); if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null); }); old.forEach(e => e.remove()); };
+  function holdButton(id) {
+    let t; const b = $('button', {type: 'button', class: 'main wp-hold'}, $('i'), $('span', {}, 'Hold to approve'));
+    const go = () => { if (b.disabled || t) return; b.classList.add('on'); t = setTimeout(() => { end(); send('approve', id); }, 1000); }, end = () => { clearTimeout(t); t = 0; b.classList.remove('on'); };
+    b.addEventListener('pointerdown', e => { if (e.button === 0) go(); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel', 'blur', 'keyup']) b.addEventListener(n, end);
+    b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); go(); } }); b.addEventListener('contextmenu', e => e.preventDefault()); b.cancelHold = end; return b;
+  }
+  function makeOffer(p) {
+    const e = $('article', {class: 'wp-card'}), r = e.r = {}, d = (l, v, m) => $('div', {}, $('dt', {}, l), $('dd', {class: m ? 'm' : ''}, v));
+    r.hold = holdButton(p.id); r.no = $('button', {type: 'button', onclick: () => send('decline', p.id)}, 'Decline'); r.again = $('button', {type: 'button', class: 'main', onclick: () => send('refresh', p.id)}, 'Refresh preview'); r.age = $('span', {class: 'wp-small'});
+    e.append($('h4', {}, `${p.side} ${p.symbol}`), $('p', {}, `${PLAN[p.plan] || p.plan}. ${p.why}`), $('dl', {}, d('Quantity', `${p.qty} ${p.unit}`, 1), d('Order', p.type), d('Price now', px(p.price)), d(p.side === 'BUY' ? 'Never pay more than' : 'Never sell below', px(p.limit)),
+      d('Total at the limit, with fee', usd(p.total), 1), d('Costs in and out (estimate)', usd(p.costs), 1), d('Gain the bot expects', p.gain == null ? 'not estimated' : usd(p.gain, 1), 1), d('Planned exit', when(p.exit)), d('Protective stop', p.stop ? px(p.stop) : 'none')), $('div', {class: 'wp-row'}, r.hold, r.again, r.no, r.age));
+    return e;
+  }
+  const makePos = t => { const e = $('div', {class: 'wp-pos'}), r = e.r = {a: $('b'), b: $('div', {class: 'wp-small'}), c: $('div', {class: 'wp-small'}), n: $('b'), i: $('div', {class: 'wp-small m'}), x: twice('Close', 'Press again', 'close')}; r.x.dataset.arg = t.id; e.append($('div', {}, r.a, r.b, r.c), $('div', {}, r.n, r.i, r.x)); return e; };
+  const makeLine = () => { const e = $('div', {class: 'wp-line'}); e.a = $('span'); e.b = $('span'); e.append(e.a, e.b); return e; };
+  function lock() {
+    const dead = off || !s;
+    for (const b of root.querySelectorAll('.wp-row button,.wp-pos button,.wp-note button')) if (b !== cam && !b.closest('[data-free]')) b.disabled = dead;
+    if (dead) { root.querySelectorAll('.wp-hold').forEach(b => b.cancelHold()); return; }
+    pause.disabled = busy.has('pause') || busy.has('resume'); ask.disabled = busy.has('ask'); auto.disabled = s.auto;
+    for (const e of offers.children) { const p = e.p, wait = busy.has('approve' + p.id) || busy.has('refresh' + p.id) || busy.has('decline' + p.id); e.r.hold.disabled = wait || hide || !p.fresh || s.paused; e.r.no.disabled = e.r.again.disabled = wait; if (e.r.hold.disabled) e.r.hold.cancelHold(); }
+    for (const e of openList.children) e.r.x.disabled = e.t.closing || e.t.status !== 'OPEN' || busy.has('close' + e.t.id);
+  }
+  function chart() {
+    const h = s.history || [], W = svg.clientWidth || 600, H = 190, L = 62; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('aria-label', 'Total value over time'); const out = [];
+    const el = (n, a, t) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); if (t) e.textContent = t; out.push(e); };
+    if (h.length > 1) {
+      const T = h.map(x => +new Date(x[0])), V = h.map(x => +x[1]), st = +s.start; let lo = Math.min(st, ...V), hi = Math.max(st, ...V); const pad = (hi - lo) * .1 || .01; lo -= pad; hi += pad;
+      const X = t => L + (t - T[0]) / (T.at(-1) - T[0] || 1) * (W - L - 6), Y = v => H - 26 - (v - lo) / (hi - lo) * (H - 36);
+      for (const v of [lo + pad, (lo + hi) / 2, hi - pad]) { el('line', {x1: L, x2: W - 6, y1: Y(v), y2: Y(v), stroke: 'var(--line)'}); el('text', {x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'm'}, hide ? '' : usd(v)); }
+      el('line', {x1: L, x2: W - 6, y1: Y(st), y2: Y(st), stroke: 'var(--soft)', 'stroke-dasharray': '5 5'}); el('path', {d: 'M' + T.map((t, i) => X(t).toFixed(1) + ' ' + Y(V[i]).toFixed(1)).join('L'), fill: 'none', stroke: 'var(--blue)', 'stroke-width': 2.5, 'stroke-linejoin': 'round'});
+      el('text', {x: L, y: H - 6}, when(h[0][0])); el('text', {x: W - 6, y: H - 6, 'text-anchor': 'end'}, when(h.at(-1)[0]));
+    } else el('text', {x: 0, y: 40}, 'The line starts with the next valuation.');
+    svg.replaceChildren(...out);
+  }
+  function show(x) {
+    if (x.starting) { off = true; set(state, 'Starting', 'wp-state off'); lock(); return; }
+    s = x; off = !!x.stopping;
+    set(mode, x.practice ? 'PRACTICE, invented prices' : x.mode === 'paper' ? 'PAPER, no real money' : 'SHADOW, real prices, simulated money');
+    set(state, x.stopping ? 'Stopping' : x.finished ? 'The practice market has ended' : x.paused ? 'New entries paused' : x.auto ? 'Running, the bot decides' : 'Running, the bot asks you', 'wp-state' + (x.stopping || x.finished ? ' off' : x.paused ? ' paused' : ''));
+    set(clock, `${x.practice ? 'Practice time' : 'As of'} ${when(x.now)}`);
+    set(pause, x.paused ? 'Resume new entries' : 'Pause new entries'); ask.setAttribute('aria-pressed', !x.auto); auto.setAttribute('aria-pressed', x.auto);
+    set(eq, usd(x.equity)); const c = x.equity - x.start; set(ch, usd(c, 1), tone(c)); set(cash, usd(x.cash)); set(ic, usd(x.if_closed));
+    const w = [x.review_needed && {k: 'review', t: 'The account and the records disagree. New entries are blocked until this is reviewed. Exits continue.'}, x.uncertain && {k: 'uncertain', t: 'An order has no answer from the broker yet. The bot is checking. Approvals wait.'}, ...x.halts.map(h => ({k: h.scope, t: `${h.scope === 'PORTFOLIO' ? 'Whole account' : h.scope}: new entries stopped after ${h.why === 'DRAWDOWN_HALT' ? 'a large loss from the high' : 'a daily loss'}. Exits continue.`, r: h.release}))].filter(Boolean);
+    list(warn, w, y => y.k, y => { const e = $('div', {class: 'wp-note'}); e.a = $('span'); e.append(e.a); if (y.r) { const b = twice('Allow entries again', 'Press again to allow', 'reset_halt'); b.dataset.arg = y.k; b.style.marginLeft = '12px'; e.append(b); } return e; }, (e, y) => set(e.a, y.t));
+    list(offers, x.previews, p => p.id, makeOffer, (e, p) => { e.p = p; e.classList.toggle('old', !p.fresh); e.r.again.hidden = p.fresh; e.r.hold.hidden = !p.fresh; set(e.r.age, p.fresh ? `Good for ${Math.max(0, Math.ceil(p.life - p.age))} more seconds` : 'Too old to approve. No order was sent.'); });
+    noOffer.hidden = x.previews.length > 0; set(noOffer, `${x.paused ? 'Nothing. New entries are paused.' : x.auto ? 'Nothing. The bot decides by itself.' : 'Nothing. A card appears here when the bot finds a trade.'}${x.next ? ` It next looks for trades at ${when(x.next)}.` : ''}`);
+    const op = x.trades.filter(t => t.status !== 'CLOSED'), cl = x.trades.filter(t => t.status === 'CLOSED');
+    list(openList, op, t => t.id, makePos, (e, t) => { e.t = t; const r = e.r; set(r.a, `${t.symbol}, ${t.status === 'PLANNED' ? (t.side === 'LONG' ? 'to buy' : 'to sell short') : t.side === 'LONG' ? 'bought' : 'sold short'}`); set(r.b, `${PLAN[t.plan]}. ${t.status === 'PLANNED' ? 'Entry order waiting.' : t.closing ? 'Closing.' : `Planned exit ${when(t.original)}.`}`);
+      set(r.c, t.extended ? `Extended to ${when(t.deadline)}. ${t.extension_reason}` : ''); set(r.n, t.net == null ? '' : usd(t.net, 1), tone(t.net)); set(r.i, t.if_closed == null ? '' : `${usd(t.if_closed, 1)} if closed now (estimate)`); }); noOpen.hidden = op.length > 0;
+    list(closedList, cl, t => t.id, makeLine, (e, t) => { set(e.a, `${t.symbol}, ${PLAN[t.plan].toLowerCase()}: ${WHY[t.exit_reason] || (t.exit_reason || '').toLowerCase().replaceAll('_', ' ')}`); set(e.b, usd(t.net, 1), tone(t.net)); }); noClosed.hidden = cl.length > 0;
+    list(prices, x.prices, p => p.symbol, makeLine, (e, p) => { set(e.a, p.symbol); set(e.b, px(p.mid) + (p.state === 'ok' ? '' : p.state === 'closed' ? ', market closed' : ', OLD PRICE'), p.state === 'stale' ? 'bad' : ''); });
+    list(orders, x.orders, o => o.id, makeLine, (e, o) => { set(e.a, `${o.for} ${o.symbol}`); set(e.b, o.state + (o.state === 'partly filled' ? ` ${o.filled} of ${o.qty}` : ''), ['rejected', 'checking with the broker'].includes(o.state) ? 'bad' : ''); }); noOrders.hidden = x.orders.length > 0;
+    list(log, x.log.slice(0, 8), l => l.at + l.text, () => { const e = $('p'); e.a = $('span', {class: 'wp-small'}); e.b = $('span'); e.append(e.a, ' ', e.b); return e; }, (e, l) => { set(e.a, when(l.at).slice(5)); set(e.b, l.text); });
+    list(passed, x.passed.slice(0, 5), (l) => l.at + l.symbol + l.plan, () => $('p', {class: 'wp-small'}), (e, l) => set(e, `${l.symbol}, ${(PLAN[l.plan] || '').toLowerCase()}: ${l.why}`));
+    set(limits, `Limit: ${usd(x.limit)} for each instrument. The buttons cannot raise it. Trading with real money is switched off in this version. Times are Santo Domingo.`);
+    chart(); lock();
+  }
+  const lost = t => { off = true; set(state, t || 'No connection to the bot', 'wp-state off'); if (s) set(clock, `Last known state from ${when(s.now)}. The buttons are off.`); lock(); };
+  lock();
+  return {show, lost, say};
+};

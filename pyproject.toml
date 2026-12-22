@@ -18,6 +18,9 @@ package-dir = { "" = "src" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+horizonlab = ["web/*"]
+
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.in"] }
 

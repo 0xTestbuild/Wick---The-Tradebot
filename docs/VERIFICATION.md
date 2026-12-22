@@ -64,9 +64,20 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 | Fill price and fee against a hand calculation; no fill beyond the limit, after the window, at a stale price or in a closed market | PASSED | `test_shadow_runner.py` | 15:59 |
 | Own database and keys, never the paper or live keys | PASSED | `test_shadow_runner.py` | 15:59 |
 | Dashboard and daily report with shadow records | PASSED | all seven views opened without an error in Streamlit's test tool, not looked at in a browser | 15:59 |
-| Shadow mode on real prices of any venue | UNVERIFIED | built and tested offline on purpose; `shadow binance --check` needs no key | |
+| Shadow mode on real Binance prices, simulated account | connection PASSED, trades UNVERIFIED | run through the control page: prices kept changing, records matched twice, no trade because no decision time fell in that period | 19:54 |
+| Shadow mode on real OANDA or Alpaca prices | UNVERIFIED | no key here | |
 
 **Added at 19:32: the `webdata` command.** It writes one run as JSON for a private web page. All 315 tests passed. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds. The page itself is not in this repository. It was opened in Chromium with the demo records, in light and dark mode and at phone width. With OANDA paper records it is UNVERIFIED.
+
+**Added at 20:05: the control page, command `console`.** All 324 tests passed, 9 of them new. The trading engine and the study code are unchanged (same fingerprint).
+
+| Part | Status | Detail |
+| --- | --- | --- |
+| Pause, resume, stop, wrong password refused, on live Binance prices with simulated money | PASSED, 19:54 | no trade came up in that run |
+| Approve, decline, repeated press, close | PASSED on invented prices | 50 previews answered in the practice market, no order sent twice, audit without contradictions |
+| The same over a simulated OANDA practice server | PASSED | simulated, so it proves nothing about OANDA |
+| Page in Chromium, dark, desktop and phone width | PASSED | practice market only |
+| Control page on the real OANDA practice account | UNVERIFIED | no key here |
 
 The Hurst exponent is not included, because no out of sample comparison was made for it.
 

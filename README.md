@@ -224,6 +224,34 @@ The same bot on live prices, with an account that exists only in this program. N
 
 A later start continues the same run. As in paper trading, the process must run at the daily review time, and stops are watched only while it runs. Results appear in the dashboard as **Shadow run**. For `reset-drawdown` and `clear-review` on a shadow run, add `--shadow`. Fill rules: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 
+### Control page
+
+See the bot live in the browser and steer it. It prints a link that holds a password, opens only on this computer (`--lan` adds the devices in your network) and stops with the bot. Try it on invented prices first:
+
+```bash
+.venv/bin/python -m horizonlab console
+```
+
+Live crypto prices with simulated money, no key needed:
+
+```bash
+.venv/bin/python -m horizonlab console binance
+```
+
+Your OANDA practice account, with its entries in `.env`. Run only one bot on an account at a time:
+
+```bash
+.venv/bin/python -m horizonlab console oanda --paper
+```
+
+- **Ask me first** is the default: a new trade waits as a preview with quantity, price limit, costs, planned exit and stop. Hold the button to approve exactly that preview within 60 seconds. If the price or the size moved too far, nothing is sent. **Bot decides** must be switched on separately.
+- **Pause new entries** also cancels waiting entries. Stops and planned exits keep working. The pause survives a restart.
+- **Close** and **Close all positions** sell through the bot's normal exit. **Stop the bot** ends the program, and then nobody watches the stops kept in this program.
+- **Hide amounts** is for streaming and also locks approvals.
+- The buttons cannot raise a limit, and live money is refused. Each press is recorded in the ledger and counts once.
+
+The Streamlit dashboard stays read only and cannot send anything.
+
 ### Optional wording by a language model
 
 The text is complete without one. To see a reworded version beside the original, install `requirements-llm.txt`, set `LLM_PROVIDER`, `LLM_MODEL` and the provider's key in `.env`, and add `--reword` to `report`. The finished sentences of that report, amounts included, are sent to the provider. The model has no access to keys, forecasts, risk limits or orders. If it fails or changes a number, the original stays.

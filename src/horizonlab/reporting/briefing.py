@@ -30,7 +30,8 @@ SKIP_TEXT = {
     "NO_FORECAST": "there was no usable forecast", "EDGE_BELOW_COST": "the expected gain did not cover costs and uncertainty", "BELOW_VENUE_MINIMUM": "the affordable amount was below the venue's minimum",
     "CAPITAL_OCCUPIED": "the money was already in use", "EXIT_NOT_FEASIBLE": "the position could have become too small to sell", "ALREADY_HOLDING": "a trade of that kind was already open",
     "CONFLICTING_DIRECTION": "another plan held the opposite direction", "DAILY_LOSS_HALT": "new trades were paused after a daily loss", "DRAWDOWN_HALT": "new trades were stopped after a large drawdown",
-    "RECONCILIATION_REVIEW": "unexplained account activity was under review", "PLAN_REJECTED": "the holding plan did not fit its category", "MISSED_WINDOW": "the entry window had passed"}
+    "RECONCILIATION_REVIEW": "unexplained account activity was under review", "PLAN_REJECTED": "the holding plan did not fit its category", "MISSED_WINDOW": "the entry window had passed",
+    "PAUSED_BY_OWNER": "you had paused new trades", "DECLINED_BY_OWNER": "you declined the trade", "NOT_APPROVED_IN_TIME": "you did not approve the trade in time"}
 
 
 @dataclass
