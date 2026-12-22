@@ -4,6 +4,9 @@ on:
   pull_request:
     paths: ["wick/**", ".github/workflows/wick.yml"]
   workflow_dispatch:
+concurrency:
+  group: wick-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

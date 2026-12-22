@@ -34,7 +34,7 @@ D = Decimal
 ECB = "https://www.ecb.europa.eu/stats/eurofxref/"
 ALPACA = "https://data.alpaca.markets/"
 SOURCES = {
-    "fx": {"name": "European Central Bank, euro reference rates", "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html", "note": "Published once per working day at about 16:00 Central European Time. For information, not a price you can trade at."},
+    "fx": {"name": "European Central Bank, euro reference rates", "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html", "note": "Published once per working day at about 16:00 Central European Time. For information, not a price you can trade at. Free on the ECB's website. It gives rates per euro; Wick divides them to get pounds and Australian dollars in US dollars."},
     "crypto": {"name": "Alpaca crypto market data", "url": "https://docs.alpaca.markets/docs/about-market-data-api", "note": "Live bid and ask on Alpaca's crypto venue."},
     "stock": {"name": "Alpaca stock data, IEX exchange", "url": "https://docs.alpaca.markets/docs/about-market-data-api", "note": "Live bid and ask on IEX, one of the US exchanges. Needs your free Alpaca account."},
 }
