@@ -32,7 +32,7 @@ def home() -> Path:
 
 class Settings:
     """Looks and habits only. Keys and account numbers have no place in this file."""
-    KEYS = {"model": str, "level": int, "quiet": bool, "streaming": bool}
+    KEYS = {"model": str, "level": int, "quiet": bool, "streaming": bool, "budget": int, "risk": str, "ai_veto": bool, "stock_key": bool}
 
     def __init__(self) -> None:
         self.path = home() / "settings.json"
@@ -57,6 +57,8 @@ def log(s: str) -> None:
 
 
 def start_virtual(a: argparse.Namespace) -> tuple[subprocess.Popen, str]:
+    if not (WICK / "emulator" / "run.py").exists():
+        raise SystemExit("The virtual robot comes with the source code, not with the installed app")
     cmd = [sys.executable, str(WICK / "emulator" / "run.py"), "--port", "0", "--web", str(a.web), "--model", a.model or Settings().v.get("model", "shiftforge"), "--quit-with-parent"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
     line = p.stdout.readline()
@@ -134,6 +136,48 @@ def run(a: argparse.Namespace) -> int:
     return 0
 
 
+def app(a: argparse.Namespace) -> int:
+    """The window with practice account, live rehearsal and settings."""
+    import webbrowser
+
+    from .app import App, only_one, serve
+    data = a.data or home() / "data"
+    lock, address = only_one(data), data / "window.txt"
+    if lock is None:
+        log("Wick is already running. Opening its window")
+        if address.exists() and not a.no_browser:
+            webbrowser.open(address.read_text())
+        return 0
+    cfg = Settings()
+    if a.model:
+        cfg.save("model", a.model)
+    virtual, port = start_virtual(a) if a.virtual else (None, a.port)
+    x = App(cfg, data, port=port, log=log)
+    server, url = serve(x, a.page)
+    address.unlink(missing_ok=True)
+    os.close(os.open(address, os.O_CREAT | os.O_WRONLY, 0o600))            # only this user may read it
+    address.write_text(url)
+    log(f"Wick companion: {url}")
+    log("Practice uses real market prices and pretend money. Live trading is switched off in this release. Close with Ctrl+C")
+    if not a.no_browser:
+        webbrowser.open(url)
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+    try:
+        x.run()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        log("Companion closed. While it is closed nothing is bought and no stop is watched")
+        time.sleep(0.3)                     # the window still gets its last answer
+        server.shutdown()
+        x.close()
+        address.unlink(missing_ok=True)
+        lock.close()
+        if virtual:
+            virtual.terminate()
+    return 0
+
+
 def doctor(a: argparse.Namespace) -> int:
     """Checks the way from the cable to the robot program and says what to do about the first problem."""
     print(f"System: {platform.system()} {platform.release()}, Python {platform.python_version()}")
@@ -178,8 +222,19 @@ def doctor(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if sys.stdout is None:                      # the installed app has no terminal
+        home().mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = open(home() / "companion.log", "w", buffering=1, encoding="utf-8")
     p = argparse.ArgumentParser(prog="wick", description="Wick companion. Simulated funds only: live trading is disabled in this release.")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd")
+    w = sub.add_parser("app", help="open the companion's window. This is the default")
+    w.add_argument("--page", type=int, default=0, help="port of the window's page")
+    w.add_argument("--no-browser", action="store_true", help="only print the address")
+    w.add_argument("--port", help="serial port of the robot. Normally found by itself")
+    w.add_argument("--virtual", action="store_true", help="use the virtual robot in the browser instead of a real one")
+    w.add_argument("--web", type=int, default=7412, help="port of the virtual robot's page")
+    w.add_argument("--model", choices=MODELS, help="which bot is on duty. Remembered")
+    w.add_argument("--data", type=Path, help="folder for the records")
     r = sub.add_parser("run", help="connect the robot. Without --desk it offers the demo on its screen")
     r.add_argument("--desk", choices=("ask", "sim", "horizonlab"), default="ask")
     r.add_argument("--virtual", action="store_true", help="use the virtual robot in the browser instead of a real one")
@@ -193,8 +248,9 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("doctor", help="check cable, permission and robot program")
     d.add_argument("--port")
     d.add_argument("--reconnect", action="store_true", help="also check that unplugging and replugging works")
-    a = p.parse_args(argv)
-    return {"run": run, "doctor": doctor}[a.cmd](a)
+    argv = sys.argv[1:] if argv is None else argv
+    a = p.parse_args(argv if argv and not (argv[0].startswith("--") and argv[0] != "--help") else ["app", *argv])
+    return {"app": app, "run": run, "doctor": doctor}[a.cmd](a)
 
 
 if __name__ == "__main__":

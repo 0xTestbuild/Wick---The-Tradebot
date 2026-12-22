@@ -88,8 +88,9 @@ class Bridge:
         if self.desk:
             self.desk.set_paused(True, why)
 
-    def resume(self) -> None:
-        if self.desk and self.linked and not self.checking and not self.streaming and self.dial_ok:
+    def resume(self, app: bool = False) -> None:
+        """From the robot, or from the app's own window for an owner without a robot at hand."""
+        if self.desk and (self.linked or app) and not self.checking and not self.streaming and self.dial_ok:
             self.paused, self.why = False, ""
             self.desk.set_paused(False, "")
             self.log("resumed by the owner")
@@ -258,7 +259,7 @@ class Bridge:
         return self.auto
 
     def _automatic(self) -> None:
-        if not (self.auto and self.linked and self.desk) or self.paused or self.checking or self.streaming or self.offer or not self.desk.fresh():
+        if not (self.auto and self.desk) or self.paused or self.checking or self.streaming or self.offer or not self.desk.fresh():
             return
         for p in self.desk.ready():
             try:
@@ -366,7 +367,7 @@ class Bridge:
                     self.offer, self.pinned = None, k
                     if not self.streaming:
                         self.show(force=True)
-            if self.linked and (self.checking or (self.working and self.working.state == UNKNOWN)):
+            if self.checking or (self.working and self.working.state == UNKNOWN):
                 self.reconcile()
             self._automatic()
         if self.offer and self.clock() > self.offer[3] + 3:

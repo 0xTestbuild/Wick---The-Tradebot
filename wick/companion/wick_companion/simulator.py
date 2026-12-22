@@ -55,7 +55,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
 class SimBroker:
     """Accepts each client order id once. Reports are numbered, so a reader can ask for everything after a given number."""
 
-    def __init__(self, path: Path | str, market: Market, *, fill_after_s: float = 1.2, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, path: Path | str, market: Market, *, fill_after_s: float = 1.2, clock: Callable[[], float] = time.monotonic,
+                 fee: Callable[[str, Decimal, Decimal], Decimal] = lambda symbol, qty, price: FEE, fill: Callable[[sqlite3.Row], Decimal | str | None] | None = None):
+        """fee gives the whole fee of an order. fill gives the price now, None to wait, or the reason to refuse."""
+        self.fee, self.fill = fee, fill or (lambda o: D(o["price"]))
         self.db, self.market, self.fill_after_s, self.clock = connect(path), market, fill_after_s, clock
         self.db.execute("CREATE TABLE IF NOT EXISTS orders(client_id TEXT PRIMARY KEY, side TEXT, symbol TEXT, qty TEXT, price TEXT, state TEXT, filled TEXT, reason TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS reports(n INTEGER PRIMARY KEY AUTOINCREMENT, exec_id TEXT UNIQUE, client_id TEXT, kind TEXT, qty TEXT, price TEXT, fee TEXT, reason TEXT)")
@@ -96,12 +99,20 @@ class SimBroker:
                 continue
             o = self.db.execute("SELECT * FROM orders WHERE client_id=?", (cid,)).fetchone()
             qty, done = D(o["qty"]), D(o["filled"])
+            price = self.fill(o)
+            if price is None:
+                continue
+            if isinstance(price, str):
+                self._report(cid, REJECTED, reason=price)
+                del self.next[cid]
+                continue
+            whole = self.fee(o["symbol"], qty, price)
             if o["reason"] == "partial" and done == 0:
-                self._report(cid, PARTIAL, (qty * D("0.4")).quantize(D("0.001")), D(o["price"]), D("0.04"))
+                self._report(cid, PARTIAL, (qty * D("0.4")).quantize(D("0.001")), price, whole * D("0.4"))
                 self.next[cid] = self.clock() + 2 * self.fill_after_s
                 continue
-            fee = FEE - sum((D(r[0]) for r in self.db.execute("SELECT fee FROM reports WHERE client_id=?", (cid,))), D(0))
-            self._report(cid, FILLED, qty - done, D(o["price"]), fee)
+            fee = whole - sum((D(r[0]) for r in self.db.execute("SELECT fee FROM reports WHERE client_id=?", (cid,))), D(0))
+            self._report(cid, FILLED, qty - done, price, max(fee, D(0)))
             del self.next[cid]
 
     def reports(self, after: int) -> list[sqlite3.Row]:
@@ -150,10 +161,13 @@ class SimDesk:
     def cash(self) -> list[tuple[str, Decimal]]:
         return [(s, self.balance(s)) for s, *_ in self.PLAN.values()]
 
+    def horizon(self, symbol: str) -> str:
+        return next(h for h, p in self.PLAN.items() if p[0] == symbol)
+
     def lot(self, symbol: str) -> _Lot | None:
         """What is held now, from the entries since the position was last flat."""
         qty = cost = fees = D(0)
-        horizon = next(h for h, p in self.PLAN.items() if p[0] == symbol)
+        horizon = self.horizon(symbol)
         for r in self.db.execute("SELECT * FROM entries WHERE symbol=? ORDER BY n", (symbol,)):
             if r["kind"] == "buy":
                 qty += D(r["qty"])

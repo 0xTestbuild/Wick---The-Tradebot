@@ -1,0 +1,185 @@
+"use strict";
+const token = location.hash.slice(1), $ = (s) => document.querySelector(s);
+const SECTIONS = ["Overview", "Market", "Trades", "AI check", "Risk", "Robot", "Connections", "Help"];
+let s = null, tab = "practice", part = "Overview", shown = "", noteTimer = 0, busy = false;
+
+// Text from the companion is always set as text, never as markup.
+function el(tag, attrs, ...kids) {
+  const e = document.createElementNS(["svg", "path", "rect"].includes(tag) ? "http://www.w3.org/2000/svg" : "http://www.w3.org/1999/xhtml", tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat(9)) if (c != null && c !== false) e.append(c);
+  return e;
+}
+const h1 = (t, sub) => [el("h1", {}, t), sub && el("p", { class: "dim" }, sub)];
+const usd = (x, sign) => { const v = Number(x), a = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 && a !== "0.00" ? "-" : sign && v > 0 ? "+" : "") + "$" + a; };
+const pct = (x, d = 1) => (100 * x).toFixed(d) + "%";
+const tone = (x) => (Number(x) > 0.004 ? "good" : Number(x) < -0.004 ? "bad" : "");
+const name = (y) => s.names[y] || y;
+const clock = (iso) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const facts = (o) => el("dl", { class: "facts" }, Object.entries(o).map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
+
+function note(t, bad) { const n = $("#note"); n.textContent = t || ""; clearTimeout(noteTimer); if (t) noteTimer = setTimeout(() => (n.textContent = ""), bad ? 9000 : 5000); }
+async function act(m) {
+  if (busy) return false;
+  busy = true;
+  try {
+    const r = await fetch("/api/do", { method: "POST", headers: { "Content-Type": "application/json", "X-Wick": token }, body: JSON.stringify(m) });
+    const a = await r.json();
+    note(a.error || a.text, !!a.error);
+    await load(true);
+    return !a.error;
+  } catch { note("The companion does not answer. Is it still running?", true); return false; } finally { busy = false; }
+}
+const btn = (t, m, cls) => el("button", { class: cls, onclick: () => act(typeof m === "function" ? m() : m) }, t);
+
+const short = (x) => x.toLocaleString("en-US", { maximumFractionDigits: x >= 100 ? 0 : x >= 10 ? 2 : 4 });
+function chart(points, label) {
+  if (!points || points.length < 2) return el("p", { class: "dim" }, "No history yet.");
+  const v = points.map((p) => p[1]), lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  const d = v.map((y, i) => (i ? "L" : "M") + (i / (v.length - 1) * 600).toFixed(1) + " " + (145 - (y - lo) / r * 140).toFixed(1)).join("");
+  return [el("svg", { class: "chart", viewBox: "0 0 600 150", preserveAspectRatio: "none", role: "img", "aria-label": label }, el("path", { d })),
+    el("div", { class: "ends" }, el("span", {}, points[0][0].slice(0, 10)), el("span", {}, "Low " + short(lo) + ", high " + short(hi)), el("span", {}, points[points.length - 1][0].slice(0, 10)))];
+}
+const source = (m) => el("small", {}, "Source: ", el("a", { href: m.source.url, target: "_blank", rel: "noreferrer" }, m.source.name), m.at ? ". Price of " + clock(m.at) + "." : ".");
+
+const pages = {
+  "Overview": () => {
+    if (s.streaming) return h1("On stream", "Money is hidden and approvals are locked. Leave streaming mode under Robot.");
+    const v = s.value, gain = v == null ? null : v - s.budget, ideas = s.plans.filter((p) => p.ready);
+    return [h1(s.account === "rehearsal" ? "Live rehearsal" : "Practice account", s.account === "rehearsal" ? "Simulated broker. No real order can leave." : "Real market prices, pretend money."),
+      el("section", { class: "panel" }, el("div", { class: "row" }, el("div", { class: "grow" }, el("small", {}, "Account value"), el("div", { class: "big" }, v == null ? "Waiting for prices" : usd(v)),
+        v != null && el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`)), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while the companion runs."))),
+        facts({ "Started with": usd(s.budget), "Free cash": usd(s.cash), "Risk level": s.levels[s.risk].name, "New trades": s.auto ? "Automatic" : "You approve each one" })),
+      el("h2", {}, "Ideas now"),
+      ideas.length ? el("div", { class: "cards" }, ideas.map((p) => el("div", { class: "panel" }, el("b", {}, name(p.symbol)), el("p", {}, p.lines.join(". ")), btn("See the exact order", { action: "look", symbol: p.symbol }, "primary"))))
+        : el("div", { class: "panel" }, el("p", {}, `${s.bot.name} sees nothing to buy right now. Waiting is part of the rule, and it can last for weeks.`), el("ul", { class: "steps" }, s.plans.map((p) => el("li", {}, `${name(p.symbol)}: ${p.lines[0]}`))),
+          el("p", { class: "dim" }, "Want to try a trade today? Choose your own under Market.")),
+      el("h2", {}, "You own"), holdings(),
+      s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null];
+  },
+  "Market": () => [h1("Market", `The markets that ${s.bot.name} watches, with real prices.`), el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" },
+    el("div", { class: "row" }, el("b", { class: "grow" }, name(m.symbol)), m.change != null && el("span", { class: tone(m.change * 100) }, (m.change > 0 ? "Up " : m.change < 0 ? "Down " : "") + pct(Math.abs(m.change), 2))),
+    el("div", { class: "big" }, m.price ? (m.kind === "fx" ? "$" + m.price : "$" + Number(m.price).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })) : "No price"),
+    m.problem && el("p", { class: "warn" }, m.problem), chart(m.chart, name(m.symbol) + ", last 120 days"),
+    m.rule && el("p", {}, el("b", {}, m.rule.buy ? "The rule says buy. " : "The rule says wait. "), m.rule.why + ". ", el("span", { class: "dim" }, m.rule.text)), source(m), m.assumed && el("p", {}, el("small", {}, m.assumed + ".")),
+    !s.streaming && el("div", { class: "row" }, el("button", { onclick: () => act({ action: "look", symbol: m.symbol, own: true }), disabled: !!m.problem || !m.rule }, "Buy as my own pick")))))],
+  "Trades": () => s.streaming ? pages.Overview() : [h1("Trades"), el("h2", {}, "Open"), holdings(), el("h2", {}, "Finished"), s.finished.length ? s.finished.map(result) : el("p", { class: "dim" }, "None yet."),
+    el("h2", {}, "All orders"), s.orders.length ? el("div", { class: "scroll" }, el("table", {}, el("tr", {}, ["Time", "Order", "Amount", "Filled", "State", "Reason"].map((x) => el("th", {}, x))), s.orders.map((o) => {
+      const b = o.body ? JSON.parse(o.body) : {};
+      return el("tr", {}, el("td", {}, o.at ? clock(o.at) : ""), el("td", {}, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)), el("td", {}, o.qty), el("td", {}, o.filled), el("td", {}, word(o.state)), el("td", { class: "wrap" }, o.reason || b.why || ""));
+    }))) : el("p", { class: "dim" }, "None yet."), el("h2", {}, "Log"), el("ul", { class: "steps" }, s.events.slice(0, 30).map((e) => el("li", {}, el("small", {}, clock(e.at) + " "), e.text)))],
+  "AI check": () => [h1("AI check", "A small machine learning model on this computer. It checks every idea and can say no."),
+    el("section", { class: "panel" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.ai_veto, onchange: (e) => act({ action: "ai_veto", on: e.target.checked }) }), el("span", {}, el("b", {}, "Let the AI stop new trades"), el("br"), el("span", { class: "dim" }, "It says no when it expects a fall larger than the cost of buying and selling. It can't start a trade, make one bigger, or touch a sale.")))),
+    el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), !m.ai ? el("p", { class: "dim" }, m.problem || "Waiting for data, or hidden on stream.") : !m.ai.ready ? el("p", {}, m.ai.text + ".") : [
+      el("p", {}, el("span", { class: "tag " + (m.ai.veto ? "bad" : "good") }, m.ai.veto ? "Says no" : "No objection")),
+      facts({ "Forecast, next day": (m.ai.forecast > 0 ? "+" : "") + pct(m.ai.forecast, 2), "Average miss": pct(m.ai.error, 2), "Miss of no change": pct(m.ai.naive, 2), "Right direction": pct(m.ai.hits, 0) }), el("p", {}, m.ai.text + ".")]))),
+    el("section", { class: "panel" }, el("h2", {}, "How to read the score"), el("p", {}, "The model is tested on the last 250 days as if they were the future. Its average miss is compared with the simplest guess: the price stays the same. If the misses are nearly equal, the model knows little about that market. That is common, because daily prices are very hard to forecast."),
+      el("p", {}, "It learns from past prices only. It reads no news, and no chatbot decides anything here."))],
+  "Risk": () => [h1("Risk", "One choice for all new trades. Open trades keep their stop."),
+    el("div", { class: "cards" }, Object.entries(s.levels).map(([k, l]) => el("button", { class: "pick", "aria-pressed": String(s.risk === k), onclick: () => act({ action: "risk", level: k }) }, el("b", {}, l.name), el("p", {}, l.text),
+      facts({ "Lost if a stop is hit": "about " + pct(l.risk), "Largest position": pct(l.position, 0), "Daily loss stop": pct(l.daily, 0), "Fall stop": pct(l.fall, 0) })))),
+    el("p", { class: "dim" }, "All parts are parts of your account value. After a daily loss stop, new trades wait 24 hours. After a fall stop they wait until you continue. A price can jump over a stop, so a loss can be larger than planned. Wick never borrows money and never sells what it does not own."),
+    !s.streaming && el("section", { class: "panel" }, el("h2", {}, "Automatic trading"), s.auto ? [el("p", {}, "On. New trades are sent without asking you, until you pause, change the account or close the companion."), btn("Switch off", { action: "auto", on: false })]
+      : [el("p", {}, "Off. You approve each new trade. To let the bot buy without asking, type the sentence. It is off again at every start."), el("label", {}, s.phrases.auto, el("input", { id: "autophrase", autocomplete: "off" })), btn("Switch on for this session", () => ({ action: "auto", on: true, phrase: $("#autophrase").value }))]),
+    !s.streaming && s.account === "practice" && el("section", { class: "panel" }, el("h2", {}, "Start practice again"), el("p", {}, "Sets a new amount of pretend money. The old records are kept in a folder."), el("label", {}, "Pretend money in dollars", el("input", { id: "budget", type: "number", min: 10, max: 100000, value: s.budget })), btn("Start again", () => ({ action: "reset", budget: $("#budget").value })))],
+  "Robot": () => [h1("Robot", s.robot.text), !s.robot.linked && s.robot.shell && el("div", { class: "bar" }, el("span", {}, "The robot is not connected. New trades stay paused."), btn("Use without robot", { action: "without_robot" })),
+    el("section", { class: "panel" }, el("label", {}, `Brightness ${s.level} of 10`, el("input", { type: "range", min: 1, max: 10, value: s.level, onchange: (e) => act({ action: "light", level: Number(e.target.value) }) })),
+      el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.quiet, onchange: (e) => act({ action: "quiet", on: e.target.checked }) }), el("span", {}, "Quiet lights: dim and without blinking")),
+      el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.streaming, onchange: (e) => act({ action: "streaming", on: e.target.checked }) }), el("span", {}, "Streaming mode: hides money on the robot and in this window, and locks approvals"))),
+    el("h2", {}, "Who is on duty"), el("p", { class: "dim" }, "Each bot has its own practice account."), el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === s.bot.key), onclick: () => b.key !== s.bot.key && act({ action: "bot", key: b.key }) },
+      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("small", {}, b.symbols.map(name).join(", ")))))],
+  "Connections": () => [h1("Connections", "Where the prices come from."), el("div", { class: "cards" }, Object.entries(s.sources).map(([k, x]) => el("section", { class: "panel" }, el("b", {}, { fx: "Currencies", crypto: "Crypto", stock: "Stocks" }[k]),
+      el("p", {}, el("a", { href: x.url, target: "_blank", rel: "noreferrer" }, x.name)), el("p", { class: "dim" }, x.note), s.problems[k] && el("p", { class: "warn" }, s.problems[k])))),
+    !s.streaming && el("section", { class: "panel" }, el("h2", {}, "Alpaca paper account for stock prices"), s.stock_key ? [el("p", {}, "A key is saved in this computer's key store."), btn("Remove the key", { action: "forget_key" })] : [
+      el("p", {}, "Create a free account at ", el("a", { href: "https://alpaca.markets/", target: "_blank", rel: "noreferrer" }, "alpaca.markets"), ", open the paper account and create a key there. Wick uses it to read prices only."),
+      el("label", {}, "Key (starts with PK)", el("input", { id: "akey", autocomplete: "off", spellcheck: "false" })), el("label", {}, "Secret", el("input", { id: "asecret", type: "password", autocomplete: "off" })),
+      btn("Save in this computer's key store", () => ({ action: "stock_key", key: $("#akey").value, secret: $("#asecret").value }), "primary"), el("p", {}, el("small", {}, "Never enter the key of an account with real money. This release refuses it."))])],
+  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["Press Resume. New trades always start paused.", "Look at Overview. If the bot has an idea, open the exact order.", "Hold the button until the bar is full. On the robot, hold the dial.", "Watch the trade under Trades. The stop and the planned end work by themselves while the companion runs."].map((x) => el("li", {}, x)))),
+    el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["Why does the bot not trade?", "Its rule waits for a certain situation. Some rules trade a few times a year. The reason for each market is on the Overview page."],
+      ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
+      ["What happens when the companion is closed?", "Nothing is bought, and no stop is watched. After the next start it checks all open trades first."],
+      ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
+      ["Can this make money?", "It can lose money too, and most short-term traders do. In this product's own test over three years, simply buying and holding Bitcoin did better than its trading rules."]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
+    el("section", { class: "panel" }, el("h2", {}, "Close Wick"), el("p", {}, "Closing this tab leaves Wick running, so stops stay watched. This button ends it."), btn("Close Wick", { action: "quit" })),
+    el("p", { class: "dim" }, `Wick companion ${s.version}. This is not investment advice.`)],
+};
+
+function live() {
+  const a = s.activation;
+  return [h1("Live account", "Trading with real money at your own broker."),
+    el("div", { class: "bar" }, el("span", {}, el("b", {}, "Switched off in this release. "), "No real order can be sent, and no key of a real account is accepted.")),
+    s.streaming ? el("p", {}, "Hidden on stream.") : [
+    el("section", { class: "panel" }, el("h2", {}, "How it will work"), el("ol", { class: "steps" }, ["You use your own account at a supported broker. Wick never holds your money.", "The key is kept in this computer's key store. It may trade, but not withdraw.", "You set four limits. Wick checks them before each order.", "You type a sentence to activate. It ends after 24 hours.", "Automatic trading needs its own sentence. Pausing or unplugging stops new trades, and exits go on."].map((x) => el("li", {}, x)))),
+    el("section", { class: "panel" }, el("h2", {}, "Rehearse it now"), a ? [el("p", {}, "The rehearsal runs on a simulated broker with real prices until " + clock(a.until) + "."), facts({ "Per trade": usd(a.order), "Per day": usd(a.day), "In total": usd(a.total), "Daily loss": usd(a.loss) }), el("p", {}),
+        el("div", { class: "row" }, s.account === "rehearsal" ? [el("span", { class: "tag good" }, "The buttons and the robot use the rehearsal"), btn("Back to practice", { action: "account", to: "practice" })] : btn("Use the rehearsal", { action: "account", to: "rehearsal" }, "primary"), btn("End rehearsal", { action: "rehearse", stop: true }))]
+      : [el("p", {}, "Go through the same steps on a simulated broker. It shows how the limits and the activation feel."), [["order", "Most for one trade", 25], ["day", "Most for all new trades of a day", 50], ["total", "Most in total", 100], ["loss", "Loss in a day that stops new trades", 10]].map(([k, t, v]) => el("label", {}, t + ", in dollars", el("input", { id: "l-" + k, type: "number", min: 1, value: v }))),
+        el("p", {}, el("small", {}, `Highest possible: ${usd(s.live_max[0])} per trade, ${usd(s.live_max[1])} per day, ${usd(s.live_max[2])} in total.`)), el("label", {}, "Type: " + s.phrases.live, el("input", { id: "l-phrase", autocomplete: "off" })),
+        btn("Start the rehearsal", () => ({ action: "rehearse", ...Object.fromEntries(["order", "day", "total", "loss", "phrase"].map((k) => [k, $("#l-" + k).value])) }), "primary")]),
+    a && s.account === "rehearsal" ? pages.Overview() : null]];
+}
+const word = (x) => ({ PENDING: "Pending", PARTIAL: "Partly filled", FILLED: "Filled", REJECTED: "Rejected", UNKNOWN: "No reply yet", EXPIRED: "Not filled" }[x] || x);
+const holdings = () => s.holdings.length ? el("div", { class: "cards" }, s.holdings.map((h) => el("section", { class: "panel" }, el("b", {}, name(h.symbol)), el("div", { class: tone(h.estimate) }, usd(h.estimate, true) + " estimated if sold now"),
+  facts({ "Amount": h.qty, "Bought at": h.entry, "Stop": h.stop, "Planned end": h.due }), h.extended && el("p", {}, `Extended once from ${h.first_due}. ${h.extended}.`), el("p", {}, el("small", {}, "Reason: " + h.why)), btn("Sell", { action: "sell", symbol: h.symbol })))) : el("p", { class: "dim" }, "Nothing right now.");
+const result = (t) => { const up = t.sold > 0 && Number(t.sold) !== Number(t.bought) ? (Number(t.sold) > Number(t.bought) ? "The price rose " : "The price fell ") + pct(Math.abs(t.sold / t.bought - 1), 2) : "The price did not change", n = Number(t.net), a = Math.abs(n) < 0.005;
+  return el("section", { class: "panel" }, el("b", {}, name(t.symbol)), el("p", {}, up + ". ", el("b", { class: tone(n) }, a ? "You broke even" : (n > 0 ? "You gained " : "You lost ") + usd(Math.abs(n))), ` after ${usd(t.fees)} in fees.`), el("small", {}, `Closed ${clock(t.at)}: ${t.reason}. Opened: ${t.opened_because}.`)); };
+
+function order() {
+  const d = $("#order"), o = s.offer;
+  if (!o) { if (d.open) d.close(); d.dataset.id = ""; return; }
+  if (d.dataset.id !== o.id) {
+    d.dataset.id = o.id;
+    const wait = s.paused && o.opens;
+    const go = el("button", { class: "hold primary", disabled: wait }, el("i"), el("span", {}, wait ? "Resume first" : "Hold to approve"));
+    let t = 0;
+    const down = (e) => { if (go.disabled || t || (e.type === "keydown" && (e.repeat || ![" ", "Enter"].includes(e.key)))) return; e.preventDefault(); go.classList.add("on"); t = setTimeout(() => { t = 0; go.disabled = true; act({ action: "approve", id: o.id, digest: o.digest }); }, 1200); };
+    const up = () => { clearTimeout(t); t = 0; go.classList.remove("on"); };
+    for (const x of ["pointerdown", "keydown"]) go.addEventListener(x, down);
+    for (const x of ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"]) go.addEventListener(x, up);
+    d.replaceChildren(el("span", { class: "tag" }, s.account === "rehearsal" ? "Rehearsal, simulated broker" : "Practice, pretend money"), el("h1", { id: "order-title" }, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)),
+      el("p", {}, o.text || o.why), facts({ "Amount": o.qty, "Order": "At market price", "Price now": o.price, "Fee": o.fee, [o.side === "BUY" ? "Total, estimated" : "You get, estimated"]: o.total, ...(o.stop ? { "Protective stop": o.stop } : {}) }),
+      el("p", {}, el("small", { id: "left" })), go, el("p", {}), el("button", { class: "quietbtn", onclick: () => act({ action: "cancel" }) }, "Cancel"));
+    if (!d.open) d.showModal();
+  }
+  $("#left").textContent = `Valid for ${o.left} seconds. Not sent if the price moves more than 0.5%.`;
+}
+$("#order").addEventListener("cancel", (e) => { e.preventDefault(); act({ action: "cancel" }); });
+
+function face(accent) {
+  const f = { shiftforge: [[6, 5, 12, 3], [22, 5, 12, 3]], nightveil: [[8, 6, 9, 2], [10, 5, 5, 1], [23, 6, 9, 2], [25, 5, 5, 1]], tux: [[10, 3, 6, 8], [24, 3, 6, 8], [17, 11, 6, 2]], raster: [[9, 3, 5, 7], [26, 3, 5, 7], [16, 12, 8, 1]],
+    keycap: [[8, 7, 2, 2], [10, 5, 4, 2], [14, 7, 2, 2], [24, 7, 2, 2], [26, 5, 4, 2], [30, 7, 2, 2], [19, 10, 2, 1]], drake: [[8, 4, 9, 6], [23, 4, 9, 6], [4, 1, 4, 3], [32, 1, 4, 3]] }[s.bot.key];
+  return el("svg", { viewBox: "0 -3 40 20" }, f.map(([x, y, width, height]) => el("rect", { x, y, width, height, fill: accent })));
+}
+function draw(force) {
+  document.documentElement.style.setProperty("--accent", matchMedia("(prefers-color-scheme:light)").matches ? { shiftforge: "#c2570c", nightveil: "#7a45e0", tux: "#a87400", raster: "#0f8a3c", keycap: "#7c55c9", drake: "#976300" }[s.bot.key] : s.bot.accent);
+  document.documentElement.style.setProperty("--ink", matchMedia("(prefers-color-scheme:light)").matches ? "#fff" : "#12151b");
+  $("#face").replaceChildren(face(s.bot.accent)); $("#botname").textContent = s.bot.name; $("#botline").textContent = s.bot.line;
+  for (const t of ["practice", "live"]) $("#tab-" + t).setAttribute("aria-selected", String(t === tab));
+  $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : "Ready";
+  $("#pause").textContent = s.paused ? "Resume" : "Pause"; $("#pause").className = s.paused ? "primary" : "";
+  $("#side").hidden = tab === "live"; $(".body").classList.toggle("wide", tab === "live");
+  $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": x === part && tab === "practice" ? "page" : false, onclick: () => { part = x; tab = "practice"; draw(true); $("#main").focus(); scrollTo(0, 0); } }, x)));
+  order();
+  // Leave the page alone while somebody types or when nothing changed.
+  const { offer, ...rest } = s, key = tab + part + JSON.stringify(rest, (k, v) => (k === "age" ? undefined : v)), m = $("#main"), typing = m.contains(document.activeElement) && document.activeElement.matches("input");
+  if (!force && (key === shown || typing)) return;
+  shown = key;
+  const at = [...m.querySelectorAll("button")].indexOf(document.activeElement);
+  const bars = [s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
+  m.replaceChildren(...[bars, tab === "live" ? live() : pages[part]()].flat(9).filter(Boolean));
+  if (at >= 0) m.querySelectorAll("button")[at]?.focus();
+}
+let lost = 0;
+async function load(force) {
+  try {
+    const r = await fetch("/api/state", { headers: { "X-Wick": token } }), a = await r.json();
+    if (a.error) { $("#main").textContent = a.error; return; }
+    s = a; lost = 0; draw(force);
+  } catch (e) { if (e instanceof TypeError && ++lost === 3) note("The companion does not answer. Is it still running?", true); else if (!(e instanceof TypeError)) throw e; }
+}
+$("#pause").addEventListener("click", () => act({ action: s.paused ? "resume" : "pause" }));
+for (const t of ["practice", "live"]) $("#tab-" + t).addEventListener("click", () => { tab = t; draw(true); });
+load(true); setInterval(() => !busy && load(), 1000);

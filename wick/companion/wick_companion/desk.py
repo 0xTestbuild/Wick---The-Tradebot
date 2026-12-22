@@ -34,8 +34,8 @@ def num(x: Decimal, places: int = 6) -> str:
 
 
 def money(x: Decimal) -> str:
-    """A price with at least two places."""
-    s = num(x, 5)
+    """A price with at least two places, and no more than two from 100 up."""
+    s = num(x, 2 if x >= 100 else 5)
     whole, _, part = s.partition(".")
     return f"{whole}.{part:0<2}"
 
