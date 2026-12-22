@@ -262,7 +262,8 @@ def scales(u, v, size, lift=0.7):
         tip = size * 1.15 * np.sqrt(np.maximum(1 - dv * dv, 0))
         inside = (du >= -size * 0.6) & (du < tip)
         ridge = 0.25 * lift * np.exp(-(dv * 4) ** 2)
-        h = np.where(inside, lift * (0.35 + 0.65 * np.clip((du + size * .6) / (size * 1.75), 0, 1)) + ridge, -9.0)
+        edge = np.clip((tip - du) / 0.9, 0, 1) * np.clip((1.02 - np.abs(dv)) / 0.12, 0, 1)        # rounded lip, prints cleanly
+        h = np.where(inside, (lift * (0.3 + 0.7 * np.clip((du + size * .6) / (size * 1.75), 0, 1)) + ridge) * edge * (2 - edge), 0.0)
         out = np.maximum(out, h)
     return np.maximum(out, 0.0).astype(F)
 

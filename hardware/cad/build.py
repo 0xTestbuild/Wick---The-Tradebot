@@ -35,7 +35,9 @@ BED = 220.0
 
 def mesh(shape, tol=0.04, ang=0.18):
     if isinstance(shape, md.Manifold):
-        return trimesh.Trimesh(*S.tris(shape), process=False)
+        m = trimesh.Trimesh(*S.tris(shape), process=False)
+        c = m.split(only_watertight=False)
+        return trimesh.util.concatenate([x for x in c if abs(x.volume) > 0.05]) if len(c) > 1 else m      # drop zero volume slivers
     v, f = shape.tessellate(tol, ang)
     m = trimesh.Trimesh(np.array([p.toTuple() for p in v]), np.array(f), process=False)
     m.merge_vertices(digits_vertex=5)

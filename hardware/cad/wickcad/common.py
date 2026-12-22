@@ -366,3 +366,24 @@ def test_piece():
 def _loc(loc):
     from .geo import _mat
     return _mat(loc)
+
+
+def lift(robot, dz):
+    """Raises a finished robot. Lets the legs grow without touching the upper body numbers."""
+    up = cq.Location(V(0, 0, dz))
+    mv = lambda s: s.translate((0, 0, dz)) if isinstance(s, S.md.Manifold) else s.moved(up)
+    for p in robot.parts:
+        p.shape = mv(p.shape)
+    robot.electronics = [(n, mv(s), c, e) for n, s, c, e in robot.electronics]
+    I = robot.info
+    for k in ("lcd", "dial", "pause", "tray", "usb"):
+        if k in I:
+            I[k] = up * I[k]
+    I["leds"] = [((p[0], p[1], p[2] + dz), d) for p, d in I["leds"]]
+
+
+def clamp_room(loc, g=0.3):
+    """Space for the display clamp, to be cut out of tight shells."""
+    b = lcd_clamp().BoundingBox()
+    here = S.boxm(b.xmin - g, b.xmax + g, b.ymin - g, b.ymax + g, b.zmin - g, b.zmax + 0.1)
+    return S.place(S.loc4(loc * cq.Location(V(0, 0, -PANEL - LCD_TIP - 3.0))), here)

@@ -30,11 +30,11 @@ class Console:
         self.dial = DECK(dial_xy[0], dial_xy[1], DECK_Z)
         self.tray = cq.Location(V(tray_x, Y_BACK - PANEL - 1.6, FLOOR))
         self.half, self.style, self.corner, self.top_in = half, style, corner, top_in
-        q, w = half - 6.5, corner
-        self.screws = [(-q, Y0 + 13), (q - 1, Y0 + 11), (-q, Y_BACK - 9.5), (q, Y_BACK - 9.5)] if style == "round" else [(-q + 5, Y0 + 14), (q - 5, Y0 + 14), (-q + 1, Y_BACK - 14), (q - 1, Y_BACK - 14)]
+        q = half - 6.5
+        self.screws = [(-q, Y0 + 13), (q - 1, Y0 + 11), (-q, Y_BACK - 9.5), (q, Y_BACK - 9.5)] if style == "round" else [(-q + 3, Y0 + 14), (q - 17, Y0 + 15), (-q + 1, Y_BACK - 14), (q - 1, Y_BACK - 14)]
 
     def outer(self, g=0.0, low=0.0):
-        h, t, c = self.half, self.top_in, self.corner
+        h, t = self.half, self.top_in
         if self.style == "round":
             r = 4.0
             yb, zt = Y0 + r, DECK_Z - r
@@ -42,7 +42,8 @@ class Console:
             pts = [(sx * (h - r), y, z) for sx in (-1, 1) for y, z in ((yb, 4.0), (yb, zb), (Y_BACK - r, 4.0))]
             pts += [(sx * (h - r - t), y, DECK_Z - r) for sx in (-1, 1) for y in (yt, Y_BACK - r - 1)]
             return S.rhull(pts, r + g, 48)
-        pts = [(sx * x, y, z) for sx in (-1, 1) for x, y, z in (
+        cl, cr = self.corner if isinstance(self.corner, tuple) else (self.corner, self.corner)
+        pts = [(sx * x, y, z) for sx, c in ((-1, cl), (1, cr)) for x, y, z in (
             (h - c, Y0, 0), (h, Y0 + c, 0), (h, Y_BACK - c, 0), (h - c, Y_BACK, 0), (h - c, Y0, Z1), (h, Y0 + c, Z1), (h, Y_BACK - c, Z1), (h - c, Y_BACK, Z1),
             (h - c - t, Y_EDGE, DECK_Z), (h - t - 2, Y_EDGE + c, DECK_Z), (h - t - 2, Y_BACK - c - 1, DECK_Z), (h - c - t, Y_BACK - 3, DECK_Z))]
         return S.block(pts, 1.6 if g == 0 else 0, g)

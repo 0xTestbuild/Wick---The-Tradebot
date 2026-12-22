@@ -108,12 +108,15 @@ def material(name, color, rough=0.62, metal=0.0, grain=0.0, coat=0.0, clear=Fals
     return m
 
 
-def add_mesh(name, v, f, mat, smooth=True):
+CRISP = dict(shiftforge=7, nightveil=9)      # degrees; hard surface robots keep every facet
+
+
+def add_mesh(name, v, f, mat, smooth=True, sharp=24):
     me = bpy.data.meshes.new(name)
     me.from_pydata(np.asarray(v).tolist(), [], np.asarray(f).tolist())
     if smooth:
         me.shade_smooth()
-        me.set_sharp_from_angle(angle=math.radians(24))
+        me.set_sharp_from_angle(angle=math.radians(sharp))
     me.materials.append(mat)
     o = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(o)
@@ -132,8 +135,9 @@ def put(o, m, off=(0, 0, 0)):
 # lit parts: glow colour, strength, reach in mm, even share; which LEDs feed them
 LIT = dict(
     tux_ice_floe=("#22ffae", 0.5, 16, 0.10, (2, 3)),
-    nightveil_eyes=("#a050ff", 2.2, 9, 0.5, (0, 1)), nightveil_scarf_light=("#b04dff", 2.0, 16, 0.5, (2, 3)),
+    nightveil_eyes=("#a050ff", 2.6, 9, 0.5, (0, 1)), nightveil_scarf_light=("#d050ff", 2.4, 16, 0.5, (2, 3)),
     shiftforge_eye_bar=("#1fe0f0", 1.6, 9, 0.6, (0, 1)), shiftforge_lamp_left=("#1fe0f0", 1.6, 9, 0.5, (2,)), shiftforge_lamp_right=("#1fe0f0", 1.6, 9, 0.5, (3,)),
+    drake_eye_left=("#ff9d08", 0.45, 9, 0.2, (0,)), drake_eye_right=("#ff9d08", 0.45, 9, 0.2, (1,)), drake_crystal=("#ff9c00", 2.9, 9.0, 0.006, (2, 3)),
     cat_tail=("#a45cff", 0.6, 16, 0.1, (2, 3)), cat_face_light=("#2dff86", 1.1, 14, 0.6, (0, 1)),
     raster_slot_diffuser=("#ffa600", 1.3, 30, 0.1, (0, 1)), tux_eye_left=("#fff6e6", 0.35, 14, 0.4, (0,)), tux_eye_right=("#fff6e6", 0.35, 14, 0.4, (1,)),
 )
@@ -145,6 +149,10 @@ def finish(name, color, matname):
         return dict(rough=0.36, metal=0.75, grain=0.03)
     if "gloss" in matname:
         return dict(rough=0.12, coat=0.6)
+    if "stone" in matname:
+        return dict(rough=0.78, grain=0.22)
+    if "dial_knob" in name:
+        return dict(rough=0.34, metal=0.55, grain=0.02)
     if "dial" in name or "key" in name or "cap" in name:
         return dict(rough=0.5, grain=0.02)
     return dict(rough=0.62, grain=0.06)
@@ -163,11 +171,14 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
             g, power, reach, base, which = LIT.get(name, (eye if "eye" in name else glow, 5.0, 9, 0.25, (0, 1, 2, 3)))
             on = lit and not explode
             mt = material(name, col, 0.32, clear=True, glow=g if on else None, power=power if on else 0, leds=[leds[i] for i in which if i < len(leds)], reach=reach, base=base)
+            if name == "drake_crystal":
+                b = mt.node_tree.nodes["Principled BSDF"].inputs
+                b["Subsurface Weight"].default_value, b["Transmission Weight"].default_value, b["Roughness"].default_value = 0.15, 0.55, 0.14
         elif name == "display_glass":
             mt = material(name, "#050608", 0.10)
         else:
             mt = material(name, col, **finish(name, col, matname))
-        o = add_mesh(name, v, f, mt)
+        o = add_mesh(name, v, f, mt, sharp=4 if name == "drake_crystal" else CRISP.get(key, 24))
         o.location = (dx + ismove[0], ismove[1], FOOT + ismove[2])
     # picture on the display
     me = bpy.data.meshes.new("screen")
@@ -197,7 +208,7 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
     put(o, d["loc"]["lcd"], g)
     # paint in the sunk pause bars
     cap = next(x for x in d["view"] if x[0] in ("shared_pause_key", "drake_pause_rune"))
-    light = sum(rgb(cap[3])[:3]) < 0.9
+    light = sum(rgb(cap[3])[:3]) < 0.5
     pm = material("paint", "#ffffff" if light else "#26282d", 0.6)
     for a, b in ((-3.35, -1.25), (1.25, 3.35)):
         o = add_mesh("paint", *box_mesh(a, b, -3.55, 3.55, 5.3, 5.55), pm, smooth=False)
@@ -211,7 +222,7 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
 
 BACK = "#cfc6c2"
 # hero cameras: the angles of DJ's reference pictures (yaw, height)
-HERO = dict(shiftforge=(-22, 5), nightveil=(-8, 5), tux_terminal=(-3, 4), raster=(-24, 7), keycap_cat=(-9, 9), vault_drake=(-20, 10))
+HERO = dict(shiftforge=(-22, 5), nightveil=(-8, 5), tux_terminal=(-3, 4), raster=(-24, 7), keycap_cat=(-9, 9), vault_drake=(4, 8))
 VIEWS = dict( front=(0, 4), side=(90, 4), rear=(180, 8), quarter=(35, 15), back=(150, 22), top=(-15, 50))
 
 
@@ -227,9 +238,9 @@ def sweep(color):
 
 
 def studio_lights():
-    world("#efeef2", 0.42)
-    light((-420, -420, 520), (0, 0, 60), 3.2e6, 330, (1, 0.975, 0.95))        # key, big and soft
-    light((520, -300, 260), (0, 0, 70), 0.85e6, 420, (0.93, 0.96, 1))          # fill
+    world("#efeef2", 0.40)
+    light((-420, -420, 520), (0, 0, 60), 3.4e6, 380, (1, 0.975, 0.95))        # key, big and soft
+    light((520, -300, 260), (0, 0, 70), 0.6e6, 420, (0.93, 0.96, 1))          # fill
     light((360, 380, 420), (0, 0, 80), 1.9e6, 200, (1, 0.98, 0.95))            # rim, right
     light((-420, 330, 330), (0, 0, 80), 1.2e6, 180, (0.92, 0.95, 1))           # rim, left
 
@@ -261,7 +272,7 @@ def studio(key, out, view, path, res=1200, samples=64, lit=True):
     R = np.linalg.norm(hi - lo) / 2
     dist = 520
     p = c + dist * np.array((math.sin(yaw) * math.cos(el), -math.cos(yaw) * math.cos(el), math.sin(el)))
-    camera(tuple(p), tuple(c), 36 * dist / (2 * R * 0.80))
+    camera(tuple(p), tuple(c), 36 * dist / (2 * R * 0.77))
     shoot(path, res, res)
     if lit:
         bloom(path)
