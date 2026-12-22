@@ -141,8 +141,6 @@ def test_every_bot_has_a_situation_to_buy_and_one_to_wait(key):
     i = rules.look(bot, mk(buy), good, .0002, "2026-12-22")
     assert i.buy and i.stop > 0 and not rules.look(bot, mk(wait), good, .0002, "2026-12-22").buy
     assert len(i.why) <= 30
-    if key == "tux":
-        assert not rules.look(bot, mk(buy), forecast.Check(True, "", .01, 1.0, 1.0, .5, 250), .0002, "2026-12-22").buy
 
 
 def walk(n=900, seed=3, drift=.0004):
@@ -153,24 +151,21 @@ def walk(n=900, seed=3, drift=.0004):
 
 @pytest.mark.parametrize("key", MODELS)
 def test_the_record_follows_the_same_rule_as_the_bot(key):
-    bot, b = BOTS[key], walk(1300 if key == "tux" else 700)
+    bot, b = BOTS[key], walk(700)
     buy, leave, stop = record.signals(bot, b, .0002)
     bought = 0
     for i in range(250, len(b.c), 1 if key == "nightveil" else 7):
         cut = rules.Bars(b.day[:i + 1], b.h[:i + 1], b.l[:i + 1], b.c[:i + 1])
         ai, tomorrow = forecast.Check(True, "", .01, .8, 1.0, .6, 250), (datetime.fromisoformat(b.day[i]) + timedelta(days=1)).date().isoformat()
-        if key != "tux":                                             # its past forecasts are recalculated in the record, so only the exit is compared
-            # a month counts as completed one day later in the record, when the next month's first price is there
-            now = b.day[i] if key == "raster" else tomorrow
-            x = rules.look(bot, cut, ai, .0002, now)
-            assert x.buy == bool(buy[i])
-            if x.buy:
-                bought += 1
-                assert x.stop == pytest.approx(stop[i])
-            assert bool(rules.broken(bot, cut, ai, now)) == bool(leave[i])
-        else:
-            assert bool(rules.broken(bot, cut, ai, tomorrow)) == bool(leave[i])
-    assert bought or key in ("tux", "nightveil")
+        # a month counts as completed one day later in the record, when the next month's first price is there
+        now = b.day[i] if bot.rule == "monthly" else tomorrow
+        x = rules.look(bot, cut, ai, .0002, now)
+        assert x.buy == bool(buy[i])
+        if x.buy:
+            bought += 1
+            assert x.stop == pytest.approx(stop[i])
+        assert bool(rules.broken(bot, cut, ai, now)) == bool(leave[i])
+    assert bought or key == "nightveil"
 
 
 def test_how_sure_is_low_unless_the_past_is_clearly_better_than_luck():
@@ -180,14 +175,6 @@ def test_how_sure_is_low_unless_the_past_is_clearly_better_than_luck():
     b = walk(2200, 5)
     cheap, dear = record.past(BOTS["keycap"], b, .0001), record.past(BOTS["shiftforge"], b, .05)
     assert cheap.sure in ("Low", "Medium") and dear.average < record.past(BOTS["shiftforge"], b, 0).average
-
-
-def test_the_ai_record_uses_earlier_days_only():
-    b = walk(1300)
-    later = b.c.copy()
-    later[1100:] *= 2
-    a, z = record.brain(b.c), record.brain(later)
-    assert np.allclose(a[0][:1100], z[0][:1100], equal_nan=True) and (a[1][:1100] == z[1][:1100]).all()
 
 
 def test_the_bottom_line_repeats_what_the_rules_decided():

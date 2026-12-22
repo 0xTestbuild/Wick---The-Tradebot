@@ -131,16 +131,6 @@ def rule(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
         if move < 5 * cost:
             return Idea(False, "Fees would eat the gain", nums)
         return Idea(True, "Simple up trend", nums, stop) if p > z else Idea(False, "No up trend", nums)
-    if bot.rule == "forecast":
-        if not ai.ready:
-            return Idea(False, "AI has too little data", ai.text)
-        mid = c[-20:].mean()
-        nums = f"Price {say(p)}, 20 day average {say(mid)}. AI forecast for the next day {ai.forecast:+.2%}. {ai.text}."
-        if p <= mid:
-            return Idea(False, "Below its 20 day average", nums)
-        if not ai.leads:
-            return Idea(False, "AI has not earned trust", nums)
-        return Idea(True, "Up trend, and the AI agrees", nums, stop) if ai.forecast > 0 else Idea(False, "AI forecast is not up", nums)
     raise KeyError(bot.rule)
 
 
@@ -156,6 +146,4 @@ def broken(bot: Bot, b: Bars, ai: Check, today: str) -> str:
     if bot.rule == "monthly":
         m = months(b, today)
         return "A month closed below the 10 month average" if len(m) >= 10 and m[-1] < m[-10:].mean() else ""
-    if bot.rule == "simple":
-        return "The price fell below its 50 day average" if c[-1] < c[-50:].mean() else ""
-    return "The price fell below its 20 day average" if c[-1] < c[-20:].mean() else ""
+    return "The price fell below its 50 day average" if c[-1] < c[-50:].mean() else ""

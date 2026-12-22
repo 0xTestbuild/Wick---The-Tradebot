@@ -10,7 +10,7 @@ from datetime import date
 
 import numpy as np
 
-from . import forecast, rules
+from . import rules
 from .bots import Bot
 
 ENOUGH = 20                         # fewer trades than this never count as more than "Low"
@@ -59,21 +59,6 @@ def months(b: rules.Bars) -> tuple[np.ndarray, np.ndarray]:
     return buy, leave
 
 
-def brain(c: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The AI forecast on each past day and whether it had earned trust by then. Retrained every 21 days, on earlier days only."""
-    n, first = len(c), 199 + forecast.MIN_TRAIN + 1
-    f, lead = np.full(n, np.nan), np.zeros(n, bool)
-    if n <= first + forecast.TEST + 1:
-        return f, lead
-    x, y = forecast.features(c), np.r_[c[1:] / c[:-1] - 1, np.nan]
-    for a in range(first, n, forecast.REFIT):
-        f[a:a + forecast.REFIT] = forecast.use(forecast.fit(x[199:a], y[199:a]), x[a:a + forecast.REFIT])
-    miss, plain = mean(np.nan_to_num(np.abs(f - y)), forecast.TEST), mean(np.nan_to_num(np.abs(y)), forecast.TEST)
-    k = first + forecast.TEST
-    lead[k + 1:] = miss[k:-1] < 0.995 * plain[k:-1]
-    return f, lead
-
-
 def signals(bot: Bot, b: rules.Bars, cost: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """For every day: would the rule buy, is its reason gone, and how far away is the stop. Equal to rules.look and rules.broken, which a test checks."""
     c, tr = b.c, rules.true_range(b)
@@ -90,13 +75,10 @@ def signals(bot: Bot, b: rules.Bars, cost: float) -> tuple[np.ndarray, np.ndarra
         buy, leave = c > extreme(b.h, 55, np.max), c < extreme(b.l, 20, np.min)
     elif bot.rule == "monthly":
         buy, leave = months(b)
-    elif bot.rule == "simple":
+    else:
         z, usual = mean(c, 50), np.full(len(c), np.nan)
         usual[64:] = mean(np.abs(c[5:] / c[:-5] - 1), 60)[59:]
         buy, leave = (c > z) & (usual >= 5 * cost), c < z
-    else:
-        mid, (ai, lead) = mean(c, 20), brain(c)
-        buy, leave = (c > mid) & lead & (ai > 0), c < mid
     ok = np.arange(len(c)) >= rules.need(bot) - 1
     if bot.above200:
         ok &= c > mean(c, 200)

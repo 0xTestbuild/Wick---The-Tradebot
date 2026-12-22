@@ -21,6 +21,8 @@ from wick_companion import forecast, rules  # noqa: E402
 from wick_companion.bots import BOTS  # noqa: E402
 from wick_companion.risk import LEVELS  # noqa: E402
 
+# The bots as they were when PLAN.md was written. Tux had an AI rule then, which only this file still knows.
+BOTS = {**BOTS, "tux": replace(BOTS["tux"], rule="forecast", days=7, extra_days=2, stop_atr=3, review=False)}
 HERE = Path(__file__).resolve().parent
 CACHE = Path.home() / ".cache" / "wick-research"
 FRENCH = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
