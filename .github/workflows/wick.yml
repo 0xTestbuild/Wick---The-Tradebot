@@ -1,0 +1,37 @@
+# Tests the companion and builds the app on Windows, macOS and Linux. The builds are unsigned.
+name: Wick companion
+on:
+  pull_request:
+    paths: ["wick/**", ".github/workflows/wick.yml"]
+  workflow_dispatch:
+concurrency:
+  group: wick-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e "wick/companion[virtual]" pytest pyinstaller==6.22.3
+      - run: python wick/tools/build_firmware.py
+      - run: python -m pytest -q wick/tests/test_app.py wick/tests/test_bridge.py wick/tests/test_robot_files.py wick/tests/test_cli.py
+      - run: python -m pytest -q wick/tests/test_bench.py
+      - run: python wick/tools/package_app.py
+      - run: python wick/tools/try_app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wick-${{ matrix.os }}
+          path: |
+            wick/dist/app/Wick
+            wick/dist/app/Wick.app
+          retention-days: 14

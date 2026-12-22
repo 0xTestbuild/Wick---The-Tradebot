@@ -19,6 +19,12 @@ The first start downloads the pinned packages into `.venv` (needs internet) and 
 
 On Windows, create a virtual environment, run `pip install --require-hashes -r requirements.txt`, set `PYTHONPATH=src`, then run `python -m horizonlab demo`. This path has not been tested.
 
+## Wick, the desk robot
+
+[wick/](wick/README.md) holds the robot program, the companion for the computer, a virtual robot to try in the browser, and the wiring and parts list. It uses simulated funds only. [hardware/](hardware/README.md) holds the shells to print.
+
+The companion app and the control page (`horizonlab console`, below) are two programs with two sets of rules. The app runs the six robots' bots on daily prices. The control page steers the bot of the studies. Both use the same words (BUY NOW, HOLD, SELL, WAIT, PAUSE) and the same three levels (Safe, Balanced, Aggressive).
+
 ## What was found
 
 **On genuine BTC/USDT prices from 2023 to 2025, buying once and holding did better than the bot, and extensions made no difference.**
@@ -108,6 +114,12 @@ Write a report or the CSV tables:
 .venv/bin/python -m horizonlab export --out exports
 ```
 
+Write one run as a JSON file for a private web page. It refuses a file that seems to hold an account number or a token. For OANDA records keep the file and the page private, because its prices may not be passed on:
+
+```bash
+.venv/bin/python -m horizonlab webdata --db var/paper.sqlite --out var/run.json
+```
+
 Recalculate every stored ledger and list contradictions:
 
 ```bash
@@ -188,9 +200,11 @@ Run the bot for a limited time and number of entries:
 .venv/bin/python -m horizonlab paper oanda --minutes 60 --max-orders 5
 ```
 
+On OANDA each currency pair may use **$100** of sandbox money ($300 for the three pairs), on Alpaca and Binance $10. `--budget` sets another amount. The amount belongs to a run and never changes: the $100 run has its own ledger, `paper-oanda-100`, and the earlier $10 run stays `paper-oanda` (continue it with `--budget 10`). One account serves one of them at a time.
+
 **Protective stops and planned exits work only while this process runs.** Entries happen only at the daily review time, so a run must cover it: 15:30 New York for SPY, 16:30 New York for currencies, 23:30 UTC for crypto.
 
-After a loss halt or an unexplained account change, look at the account, then release it. Your name and reason are recorded:
+After a loss halt or an unexplained account change, look at the account, then release it. Your name and reason are recorded. On OANDA this acts on the $100 run; add `--run-id paper-oanda` for the $10 run:
 
 ```bash
 .venv/bin/python -m horizonlab reset-drawdown alpaca SPY --operator "your name" --why "reason"
@@ -217,6 +231,46 @@ The same bot on live prices, with an account that exists only in this program. N
 `shadow oanda` and `shadow alpaca` read prices with their own entries in `.env` (`OANDA_SHADOW_...`, `ALPACA_SHADOW_...`). They never use the paper keys on their own. The connection refuses every request that is not a read.
 
 A later start continues the same run. As in paper trading, the process must run at the daily review time, and stops are watched only while it runs. Results appear in the dashboard as **Shadow run**. For `reset-drawdown` and `clear-review` on a shadow run, add `--shadow`. Fill rules: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
+
+### Control page
+
+See the bot live in the browser and steer it. It prints a link that holds a password, opens only on this computer (`--lan` adds the devices in your network) and stops with the bot. Try it on invented prices first:
+
+```bash
+.venv/bin/python -m horizonlab console
+```
+
+Live crypto prices with simulated money, no key needed:
+
+```bash
+.venv/bin/python -m horizonlab console binance
+```
+
+Your OANDA practice account, with its entries in `.env`. Run only one bot on an account at a time:
+
+```bash
+.venv/bin/python -m horizonlab console oanda --paper
+```
+
+- **Ask me first** is the default: a new trade waits as a preview with quantity, price limit, costs, planned exit and stop. Hold the button to approve exactly that preview within 60 seconds. If the price or the size moved too far, nothing is sent. **Bot decides** must be switched on separately.
+- The page has two tabs. **Practice** holds everything below. **Live account** is switched off and says what is missing. Under Practice, a side menu leads to Overview, Market, Trades, Risk, Settings, Connections and Help.
+- **The bot's bottom line** stands first on Overview, one word for each market with the reason: BUY NOW (every check passed and a card waits for you), HOLD (the position is open and no exit rule applies), SELL (the position is being closed), WAIT (no trade passed the last daily check) or PAUSE (you paused, a loss stop is active or the price is too old). It repeats what the rules decided and promises no gain. "How sure" counts the bot's own closed trades in this run and never says more than Medium.
+- **Market** shows genuine prices with their source: crypto live from Binance's public data, currencies as the daily reference rates of the European Central Bank. They are for looking only, are not stored and need no key. The bot's own prices stand below them.
+- **Trading style** can only tighten the bot's fixed limits. Balanced is the default.
+
+| Style | Size of a new trade | No new trades after a daily loss of | or a fall from the peak of |
+| --- | --- | --- | --- |
+| Safe | 25% of the bot's size | 2% | 6% |
+| Balanced | 50% | 3% | 10% |
+| Aggressive | 100% | 5% | 15% |
+
+  If a smaller size would be below the smallest order the market takes, that smallest order is used. With $10 for each instrument this is common for crypto.
+- **Pause new entries** also cancels waiting entries. Stops and planned exits keep working. The pause survives a restart.
+- **Close** and **Close all positions** sell through the bot's normal exit. **Stop the bot** ends the program, and then nobody watches the stops kept in this program.
+- **Hide amounts** is for streaming and also locks approvals.
+- The buttons cannot raise a limit, and live money is refused. Each press is recorded in the ledger and counts once.
+
+The Streamlit dashboard stays read only and cannot send anything.
 
 ### Optional wording by a language model
 
@@ -251,5 +305,11 @@ One SQLite file per mode in `var/`. Journal, decisions, forecasts and fills are 
 - [docs/SAMPLE_REPORT.md](docs/SAMPLE_REPORT.md): a monthly report from the demo
 - [docs/HANDOVER.md](docs/HANDOVER.md): current state, open points and what is not in this repository
 - [docs/SPECIFICATION.txt](docs/SPECIFICATION.txt): the original assignment
+
+## Licence
+
+- **Software: open source, [GPL-3.0](LICENSE).** Everything outside `hardware/`. You may use, change and pass it on, also for money, if you pass on the source code under the same licence.
+- **Robot designs: [CC BY-NC-SA 4.0](hardware/LICENSE).** Everything in `hardware/`, including the programs that draw the shells, the print files and the pictures. You may print and change them for yourself and share them with credit under the same licence. Selling them, or robots printed from them, needs permission from the owner of this repository. This is not an open source licence, so please don't call the robots open source.
+- Work of others keeps its own terms: see [the credits](wick/README.md#credits). Price data is not included and has its own terms.
 
 This is research software, not financial advice.

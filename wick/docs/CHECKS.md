@@ -1,0 +1,63 @@
+# What was checked
+
+2026-12-22, Linux, Python 3.13, commit of this file. **No electronics exist yet.** "Virtual robot" means the unchanged robot program running on a computer with simulated parts.
+
+| Check | Result | How |
+| --- | --- | --- |
+| $10.00 trade on all six models: "PRICE UP 0.5%", "YOU LOST $0.15", ledger $9.85 | PASSED | virtual robot |
+| Extra presses and holds after an approval | PASSED, one order | virtual robot |
+| Cable pulled after submission, fill arrives meanwhile, reconnect | PASSED, one order, entries stay paused | virtual robot |
+| Pending, partial, filled, rejected and stale screens differ in words | PASSED, also looked at | virtual robot |
+| Streaming mode shows no money and accepts no approval | PASSED | virtual robot |
+| Dial cable pulled | PASSED, pauses and says so | virtual robot |
+| Lost reply, lost request, restart, price change, expired or altered preview | PASSED, never a second order | companion with simulated broker |
+| Protective stop works while paused and without a robot | PASSED | companion with simulated broker |
+| Horizon Lab with every entry approved gives the same trades as Horizon Lab alone | PASSED, two replay months of invented prices | adapter |
+| Horizon Lab records after use with Wick | PASSED, its audit finds no problem | adapter |
+| Serial driver, and silence before a valid hello | PASSED | Linux pseudo terminal |
+| Lights stay under 120 mA in every state, model and level | PASSED | calculation |
+| Robot program compiles for CircuitPython 11.0.1 | PASSED | mpy-cross 11.0.1 |
+| Horizon Lab's own tests, with the study fingerprint | PASSED | `bash run_tests.sh` |
+
+## The app
+
+| Check | Result | How |
+| --- | --- | --- |
+| Risk levels, limits, stops, planned ends, daily and peak loss stops | PASSED | `test_app.py`, invented prices |
+| Bottom line repeats the rules, the limits and the AI check | PASSED | `test_app.py`, and looked at on the virtual robot |
+| "How sure" counts the same rule as the bot, on earlier days only | PASSED | `test_app.py` |
+| Rules agree with Horizon Lab's formulas | PASSED | `test_app.py` |
+| AI check never uses later prices, and can only stop an entry | PASSED | `test_app.py` |
+| A broker that is not the simulated one is refused, also after activation | PASSED | `test_app.py` |
+| The window refuses other sites and a missing token | PASSED | `test_app.py` |
+| Real prices: ECB rates for three currencies, Alpaca crypto quotes and daily prices | READ on 2026-12-22, about 20:48 | the running app |
+| Every section, a practice purchase and the live rehearsal, light and dark, 1240 and 390 pixels wide | PASSED, no script errors | Chromium |
+| App without Python opens, shows real prices, closes | PASSED on Linux and on GitHub's Windows machine. macOS: see the pull request's checks | `try_app.py` |
+
+## Not checked
+
+- The app on a person's own Windows or Mac, their warnings for unsigned programs, and a real robot on either: UNVERIFIED.
+- Stock prices with an Alpaca key: UNVERIFIED. No key was used.
+- Keys in Windows Credential Manager, macOS Keychain and Secret Service: UNVERIFIED. The tests use a stand in.
+- The app running for days, through sleep and network loss: UNVERIFIED.
+- The Linux rule file and `doctor --reconnect` with a real cable: UNVERIFIED.
+- Any broker: UNVERIFIED. No order was sent to one and no account was opened. There is no broker adapter for Wick.
+- Extensions with their reason on the holding card: checked with the simulator's scripted example. Horizon Lab's own extension did not occur in the replayed months.
+
+## Bench tests before relying on a robot
+
+1. The program starts and has memory to spare on a real Feather RP2040.
+2. Picture position, rotation and colours of the display.
+3. Dial direction, clicks per step, and press travel and force with the knob on. The shells assume 4 N, because the maker gives no value.
+   Also try quick taps: the program reads the keys once per round, so a tap during a slow screen redraw could be missed.
+4. Current at 5 V: idle, all lights at level 10, and brightness 10. Must stay under 330 mA.
+5. Inrush at plug in, compared with the 10 uF that USB allows.
+6. Light data at about 4.3 V supply, with the final cable lengths.
+7. Temperature in a closed shell after two hours at full brightness.
+8. 100 times unplugging and replugging on each operating system, and sleep and wake.
+9. Reading the screen from 60 cm, also by a person with a red and green weakness.
+10. All dimensions marked as assumptions in the shell files.
+
+## Together with the rest of the repository
+
+After merging the control page, the $100 runs and the robot shells on 2026-12-22, all 340 tests of Horizon Lab and all tests in `wick/` passed on Linux. The bottom line words and the three levels were compared by reading both programs. Three differences are intended: the control page also says SELL SHORT and BUY BACK for currencies, it shows PAUSE when the owner has paused, where the app keeps the bot's word and shows the pause beside it, and it needs 30 closed trades for "Medium", the app 20.

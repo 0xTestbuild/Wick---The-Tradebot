@@ -22,7 +22,7 @@ from ..calendars import get_calendar
 from ..config import INSTRUMENTS, Mode, Settings
 from ..costs import compute_fee, executable, financing_amount_quote, offline_rules
 from ..models import BrokerEvent, BrokerReject, OrderReport, OrderRequest, OrderState, Quote
-from ..util import CENT, D, D0, floor_step, parse_iso
+from ..util import CENT, D, D0, ds, floor_step, parse_iso
 from .binance import Binance
 from .common import AccountInfo, Bar, CashActivity, Eligibility, MissingCredentials, Venue, read_only
 from .live_gate import val
@@ -226,8 +226,8 @@ class ShadowRunner(PaperRunner):
         if not isinstance(self.venue, ShadowVenue):
             raise TypeError("shadow mode runs only on a simulated account")
 
-    def _label(self) -> str:
-        return f"Shadow: live {self.venue.name} prices, $10 per instrument"
+    def _label(self, budget: Decimal) -> str:
+        return f"Shadow: live {self.venue.name} prices, ${ds(budget)} per instrument"
 
     def _connected_to(self) -> str:
         return f"live {self.venue.name} prices, read only. All orders and fills are simulated"

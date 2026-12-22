@@ -34,10 +34,18 @@ from .live_gate import val
 VENUE_SYMBOLS = {"alpaca": ("SPY",), "binance": ("BTC/USDT", "ETH/USDT", "SOL/USDT"), "oanda": ("EUR_USD", "USD_JPY", "GBP_USD")}
 CREDENTIALS = {"alpaca": ("ALPACA_PAPER_KEY_ID", "ALPACA_PAPER_SECRET_KEY"), "binance": ("BINANCE_TESTNET_API_KEY", "BINANCE_TESTNET_SECRET"),
                "oanda": ("OANDA_PRACTICE_TOKEN", "OANDA_PRACTICE_ACCOUNT_ID")}
+BASE_BUDGET = RunConfig.model_fields["base_budget_usd"].default
+# Sandbox money each instrument may use when a run is created. The studies keep $10 and $1,000; this does not touch them.
+PAPER_BUDGET = {"alpaca": BASE_BUDGET, "binance": BASE_BUDGET, "oanda": D(100)}
 HISTORY_DAYS = {"alpaca": 3650, "binance": 2600, "oanda": 3650}
 DATA_WAIT = timedelta(seconds=90)          # how long a review waits for its last completed bar
 QUOTE_AGE_S = 120
 STOP_NOTE = "Stops, targets and entry expiry are watched by this process. They do nothing while it is not running."
+
+
+def paper_run_id(venue: str, budget: Decimal) -> str:
+    """Another amount is another experiment with its own ledger, so it never continues the records of the $10 run."""
+    return f"paper-{venue}" + ("" if budget == BASE_BUDGET else f"-{ds(budget)}")
 
 
 class NotReady(RuntimeError):
@@ -214,6 +222,7 @@ class PaperRunner:
     log: Callable[[str], None] = print
     history_days: int | None = None
     lease_clock: Callable[[], float] | None = None
+    budget_usd: Decimal | None = None          # per instrument. None: $10 for a new run, the stored amount for an existing one
 
     # What a runner on another account type changes. Not dataclass fields.
     mode, account_kind, data_dir = Mode.PAPER, "sandbox", "data"
@@ -259,9 +268,10 @@ class PaperRunner:
             data[s] = d
         rules = {s: v.rules(s) for s in syms}
         if old is None:
-            cfg = RunConfig(label=self._label(), mode=self.mode, symbols=syms, synthetic=False,
+            budget = self.budget_usd or BASE_BUDGET
+            cfg = RunConfig(label=self._label(budget), mode=self.mode, symbols=syms, synthetic=False, multiplier=budget / BASE_BUDGET,
                             risk=RiskConfig(max_quote_age_s=QUOTE_AGE_S), forecast=frozen_forecast_config())
-            need = cfg.base_budget_usd * len(syms)
+            need = budget * len(syms)
             if acct.buying_power < need:
                 raise NotReady(f"the {self.account_kind} account has {acct.buying_power} {acct.currency} available, the profile needs {need}")
             held = {s: q for s, q in v.positions().items() if q}
@@ -277,6 +287,9 @@ class PaperRunner:
             begin = now
         else:
             cfg = RunConfig.model_validate_json(old["config"])
+            budget = cfg.base_budget_usd * cfg.multiplier
+            if self.budget_usd is not None and self.budget_usd != budget:
+                raise NotReady(f"run {self.run_id} was created with ${ds(budget)} per instrument, not ${ds(self.budget_usd)}. The amount of a run never changes; use another run id")
             if set(cfg.symbols) - set(syms):
                 raise NotReady(f"this run also holds {sorted(set(cfg.symbols) - set(syms))}, which the venue does not offer now")
             begin = parse_iso(old["started_at"])
@@ -307,14 +320,14 @@ class PaperRunner:
         self._next_check = now + timedelta(minutes=2)
         self._pending = {s: [] for s in cfg.symbols}
         self._retry: dict[str, datetime] = {}
-        self.log(f"{self.run_id}: connected to {self._connected_to()}, {len(cfg.symbols)} instruments, $10 each. {STOP_NOTE}")
+        self.log(f"{self.run_id}: connected to {self._connected_to()}, {len(cfg.symbols)} instruments, ${ds(budget)} each. {STOP_NOTE}")
         for s, why in unavailable.items():
             self.log(f"{s} is not traded: {why}")
         return eng
 
     # --- what the account type decides ---
-    def _label(self) -> str:
-        return f"Paper: {self.venue.name} sandbox, $10 per instrument"
+    def _label(self, budget: Decimal) -> str:
+        return f"Paper: {self.venue.name} sandbox, ${ds(budget)} per instrument"
 
     def _connected_to(self) -> str:
         return f"the {self.venue.name} sandbox"

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wick companion</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="who"><span id="face" aria-hidden="true"></span><div><b id="botname">Wick</b><small id="botline"></small></div></div>
+  <nav class="tabs" role="tablist" aria-label="Account">
+    <button role="tab" id="tab-practice" data-tab="practice">Practice</button>
+    <button role="tab" id="tab-live" data-tab="live">Live account</button>
+  </nav>
+  <div class="run"><span id="runstate"></span><button id="pause"></button></div>
+</header>
+<div class="body">
+  <nav class="side" id="side" aria-label="Sections"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="note" role="status" aria-live="polite"></div>
+<dialog id="order" aria-labelledby="order-title"></dialog>
+<script src="app.js"></script>
+</body>
+</html>

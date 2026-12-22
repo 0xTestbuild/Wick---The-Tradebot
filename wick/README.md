@@ -1,0 +1,81 @@
+# Wick: robot program and companion
+
+Wick is a small desk robot with a screen, a dial, a Pause key and lights. It shows what a trading program on your computer wants to do, and a held dial approves one exact order.
+
+**Pretend money only. Live trading is switched off in the code.** No robot has been built yet. Everything here was tested on a virtual robot that runs the same robot program. What was checked, and what still needs real parts, is in [docs/CHECKS.md](docs/CHECKS.md).
+
+## The companion app
+
+```bash
+python3 -m venv .venv                              # skip this line if setup.sh has made it
+.venv/bin/pip install -e wick/companion
+.venv/bin/wick
+```
+
+It opens a window in your browser that only this computer can reach. The robot is optional.
+
+- **Practice** tab: a pretend account for each of the six bots, on real market prices. You approve each purchase by holding a button or the robot's dial. If the bot has no idea, you can buy your own pick under the same limits.
+- **Live account** tab: switched off. It shows the safeguards and offers a rehearsal on a simulated broker. See [docs/LIVE_USE.md](docs/LIVE_USE.md).
+- **Bottom line** for each market: BUY NOW, HOLD, SELL, WAIT or PAUSE, with the reason, the costs and how sure the bot is. "How sure" counts what the same rule did on that market before: low or medium, never high.
+- **Prices**, named beside each price: the European Central Bank's daily reference rates for currencies, Alpaca's crypto data without an account, and Alpaca's IEX data for stocks with your own free paper key. Nightveil, Tux Terminal, Keycap Cat and Vault Drake show real prices at once. Shiftforge and Raster need the key.
+- **Risk**: Safe, Balanced or Aggressive. They set the loss at a stop (0.5, 1 or 2% of the account), the largest position (25, 50 or 100%), and when new trades stop (2, 3 or 5% lost in a day, or 6, 10 or 15% below the peak). A price can jump over a stop, so a loss can be larger.
+- **AI check**: a small regression model learns from daily prices on your computer. It can stop a bot's purchase, but never start or enlarge one or touch a sale. Its test score over the last 250 days is always shown, also when it is no better than assuming no change. There is no language model.
+
+Stops and planned exits work only while the app runs. The rules act on completed days, so weeks without a trade are normal. No rule here has been shown to make money. [docs/RESULTS.md](docs/RESULTS.md) has the tests, also the ones that failed.
+
+To build an app without Python: `.venv/bin/pip install pyinstaller==6.22.3`, then `.venv/bin/python wick/tools/package_app.py`. The result in `wick/dist/app` fits the system it was built on and is not signed. `wick/tools/try_app.py` opens it and checks the prices.
+
+## Try the robot without hardware
+
+The virtual robot runs the real robot program. This demo uses an invented market:
+
+```bash
+.venv/bin/pip install -e "wick/companion[virtual]"
+.venv/bin/python wick/tools/build_firmware.py      # downloads the pinned robot libraries once
+.venv/bin/wick run --virtual
+```
+
+Open <http://127.0.0.1:7412/>. On Windows use `.venv\Scripts\` instead of `.venv/bin/`.
+
+1. Press the dial (Space) to start the demo.
+2. Hold Pause (P) for one second. Entries always start paused.
+3. The screen shows ACME. Press the dial to see the exact order.
+4. Hold the dial until the bar is full. The first simulated fill appears about a second later.
+5. Turn to the ACME holding, press, and hold again to sell.
+
+The result reads **PRICE UP 0.5%** and **YOU LOST $0.15**. Both are true: the asset rose by $0.05 and two fees cost $0.20.
+
+## Use your trading program
+
+```bash
+bash setup.sh                                      # Horizon Lab's own packages
+.venv/bin/pip install -e "wick/companion[virtual]"
+.venv/bin/wick run --virtual --desk horizonlab
+.venv/bin/python -m horizonlab dashboard --db ~/.config/wick/data/horizonlab.sqlite
+.venv/bin/python -m horizonlab audit --db ~/.config/wick/data/horizonlab.sqlite
+```
+
+This replays Horizon Lab's seeded, invented market with $10 for each of three assets. Its engine, risk rules and records are unchanged. Wick only adds a gate in front of new entries. Stops, planned ends and extensions run without you. The dashboard stays read only. The records folder differs per system, and the companion prints it.
+
+`wick app --virtual` joins the virtual robot to the app and its real prices. With a real robot, leave out `--virtual`. With `wick run`, `--auto` offers automatic entries, still simulated, after you type a phrase. It is off at every start.
+
+## Documents
+
+| | |
+| --- | --- |
+| [docs/HARDWARE.md](docs/HARDWARE.md) | wiring, pins, voltages, power, shopping list |
+| [docs/SETUP.md](docs/SETUP.md) | assembly, flashing, Linux setup, first build |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | the USB messages |
+| [docs/LIVE_USE.md](docs/LIVE_USE.md) | the safeguards for live use. Switched off |
+| [docs/RESULTS.md](docs/RESULTS.md) | what the bots did on past prices |
+| [docs/CHECKS.md](docs/CHECKS.md) | checks that were run, and bench tests still needed |
+
+Tests: `.venv/bin/pip install pytest`, then `bash wick/run_tests.sh`.
+
+## Licence
+
+The software is open source under [GPL-3.0](../LICENSE). The robot shells in [hardware/](../hardware/README.md) are under [CC BY-NC-SA 4.0](../hardware/LICENSE): free to print and change for yourself, not for resale.
+
+## Credits
+
+Tux was drawn by Larry Ewing with The GIMP. The virtual robot uses the Terminus font under the SIL Open Font License 1.1 ([text](emulator/fonts/OFL.txt)). The robot uses CircuitPython and Adafruit's libraries (MIT).
