@@ -91,7 +91,7 @@ def put(o, m, off=(0, 0, 0)):
     o.matrix_world = mathutils.Matrix.Translation(off) @ mathutils.Matrix(np.asarray(m).tolist())
 
 
-def load(key, out, lit, dx=0.0, explode=False, insides=True):
+def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
     """Adds one robot. Returns nothing; everything is linked into the scene."""
     d = pickle.load(open(out / key / "view.pkl", "rb"))
     glow, eye = GLOW[key], EYE.get(key, GLOW[key])
@@ -119,7 +119,7 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True):
     uv = me.uv_layers.new()
     for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
         uv.data[i].uv = c
-    if lit:
+    if lit and picture:
         m = bpy.data.materials.new("screen")
         m.use_nodes = True
         t = m.node_tree.nodes.new("ShaderNodeTexImage")
@@ -270,6 +270,70 @@ def exploded(key, out, path):
     shoot(path, 1400, 1400)
 
 
+def store(key, out, dst, name, height=1200):
+    """Robot alone on a transparent ground, lights on, screen dark, seen from the hero camera.
+
+    Returns the pixel positions of display, dial and Pause key in the picture.
+    """
+    from bpy_extras.object_utils import world_to_camera_view
+
+    s = reset(48)
+    load(key, out, True, insides=False, picture=False)
+    s.render.film_transparent = True
+    world("#f2f4f8", 0.9)
+    light((-300, -320, 480), (0, 0, 40), 1.5e6, 320, (1, 0.98, 0.95))
+    light((380, -120, 260), (0, 0, 60), 7e5, 300)
+    light((60, 420, 360), (0, 0, 80), 1.6e6, 220)
+    camera((-165, -505, 235), (0, 0, 60), 100)
+    d = pickle.load(open(out / key / "view.pkl", "rb"))
+    bpy.context.view_layer.update()
+
+    def frame(w, h):
+        s.render.resolution_x, s.render.resolution_y = w, h
+        bpy.context.view_layer.update()
+
+        def px(pts):
+            q = [world_to_camera_view(s, s.camera, mathutils.Vector(p)) for p in np.asarray(pts, float).tolist()]
+            return np.array([(a.x * w, (1 - a.y) * h) for a in q])
+        return px
+
+    solid = np.vstack([np.asarray(x[1]) for x in d["view"] if x[5] == "part"]) + (0, 0, FOOT)
+    solid = np.vstack([solid, solid * (1, 1, 0)])       # keeps room for the rubber feet
+    cam = s.camera.data
+    cam.sensor_fit = "VERTICAL"
+    cam.sensor_height = 36
+    p = frame(2000, 2000)(solid)
+    lo, hi = p.min(0), p.max(0)
+    size = (hi - lo) * 1.06
+    cam.shift_x += ((lo[0] + hi[0]) / 2 - 1000) / 2000
+    cam.shift_y -= ((lo[1] + hi[1]) / 2 - 1000) / 2000
+    w = int(round(height * size[0] / size[1] / 2) * 2)
+    cam.lens *= 2000 / size[1]
+    # the lens shift counts in units of the frame, which is now smaller
+    cam.shift_x *= 2000 / size[1]
+    cam.shift_y *= 2000 / size[1]
+    if w > height:      # Blender counts the shift along the longer side
+        cam.shift_x *= height / w
+        cam.shift_y *= height / w
+    px = frame(w, height)
+
+    def local(loc, pts):
+        m = np.asarray(d["loc"][loc], float)
+        return (np.c_[pts, np.ones(len(pts))] @ m.T)[:, :3] + (0, 0, FOOT)
+
+    def extent(match):
+        q = px(np.vstack([np.asarray(x[1]) for x in d["view"] if match(x[0])]) + (0, 0, FOOT))
+        a, b = q.min(0), q.max(0)
+        return dict(cx=round(float(a[0] + b[0]) / 2, 1), cy=round(float(a[1] + b[1]) / 2, 1), half_w=round(float(b[0] - a[0]) / 2, 1), half_h=round(float(b[1] - a[1]) / 2, 1))
+
+    corners = px(local("lcd", [(-21.36, 11.35, -2.45), (21.36, 11.35, -2.45), (21.36, -11.35, -2.45), (-21.36, -11.35, -2.45)]))
+    shoot(dst / f"{name}.png", w, height)
+    return dict(file=f"{name}.png", width=w, height=height,
+                screen=dict(zip(("top_left", "top_right", "bottom_right", "bottom_left"), [[round(float(v), 1) for v in c] for c in corners])),
+                dial=extent(lambda n: n.endswith("_dial_knob") or n == "shiftforge_wheel_rim"),
+                pause=extent(lambda n: n in ("shared_pause_key", "drake_pause_rune")))
+
+
 def lineup(out, lit, path):
     reset(48)
     for i, k in enumerate(MODELS):
@@ -292,11 +356,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", action="append", choices=MODELS)
     ap.add_argument("--lineup", action="store_true")
+    ap.add_argument("--store", type=Path, help="folder for cut out pictures and positions.json")
     ap.add_argument("--only", default="hero_on,hero_off,front,side,rear,exploded")
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--out", type=Path, default=HERE / "out")
     a = ap.parse_args()
-    for k in a.model or ([] if a.lineup else MODELS):
+    for k in ([] if a.store else a.model) or ([] if a.lineup or a.store else MODELS):
         d = a.out / k / "img"
         d.mkdir(parents=True, exist_ok=True)
         for v in a.only.split(","):
@@ -307,6 +372,12 @@ if __name__ == "__main__":
                 exploded(k, a.out, p)
             else:
                 ortho(k, a.out, v, p)
+    if a.store:
+        import json
+        a.store.mkdir(parents=True, exist_ok=True)
+        names = ["shiftforge", "nightveil", "tux", "raster", "cat", "drake"]
+        pos = {n: store(k, a.out, a.store, n) for k, n in zip(MODELS, names)}
+        (a.store / "positions.json").write_text(json.dumps(pos, indent=1))
     if a.lineup:
         lineup(a.out, True, a.out / "lineup_on.png")
         lineup(a.out, False, a.out / "lineup_off.png")
