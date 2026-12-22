@@ -67,7 +67,8 @@ This replays Horizon Lab's seeded, invented market with $10 for each of three as
 | [docs/SETUP.md](docs/SETUP.md) | assembly, flashing, Linux setup, first build |
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | the USB messages |
 | [docs/LIVE_USE.md](docs/LIVE_USE.md) | the safeguards for live use. Switched off |
-| [docs/RESULTS.md](docs/RESULTS.md) | what the bots did on past prices |
+| [docs/ACTIVITY.md](docs/ACTIVITY.md) | the active rules and the ones from popular open source bots: how often they trade, what they earned and cost |
+| [docs/RESULTS.md](docs/RESULTS.md) | the older daily rules on past prices |
 | [docs/CHECKS.md](docs/CHECKS.md) | checks that were run, and bench tests still needed |
 
 Tests: `.venv/bin/pip install pytest`, then `bash wick/run_tests.sh`.
