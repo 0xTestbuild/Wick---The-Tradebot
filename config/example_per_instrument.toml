@@ -1,0 +1,12 @@
+# $10 for each instrument. Every key is optional except label and symbols; the defaults are in src/horizonlab/config.py.
+label = "Example: $10 per instrument"
+profile = "per_instrument_10"
+symbols = ["SPY", "BTC/USDT", "ETH/USDT", "SOL/USDT", "EUR_USD", "USD_JPY", "GBP_USD"]
+synthetic = true
+mode = "offline"
+seed = 13
+
+[extension]
+policy = "dynamic"          # dynamic, fixed, always, dynamic_any_pnl
+hurdle_abs = "0.01"         # at least one cent
+hurdle_pct = "0.001"        # or 0.10% of the position, whichever is larger

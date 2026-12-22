@@ -1,0 +1,23 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true
+runOnSave = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme.light]
+primaryColor = "#1b63b8"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f5f7"
+textColor = "#191919"
+borderColor = "#dcdfe4"
+
+[theme.dark]
+primaryColor = "#5ea2f0"
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#242526"
+textColor = "#efefef"
+borderColor = "#3a3b3d"

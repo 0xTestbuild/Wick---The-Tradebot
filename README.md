@@ -1,1 +1,239 @@
-# Wick---The-Tradebot
+# Wick - The Tradebot
+
+The software in this repository is called Horizon Lab in its code and commands. It is a trading research platform and paper trading dashboard that answers two questions in dollars:
+
+1. What happens to a $10 test allocation when a bot may choose a daily trade, a monthly position, a yearly position or cash?
+2. Does it help to extend a trade automatically when it is losing after fees?
+
+It runs offline on invented prices, replays genuine history, or trades on a broker's sandbox. **It cannot trade real money.** Live trading is disabled in code.
+
+## Start
+
+You need Python 3.12 or newer on Linux or macOS.
+
+```bash
+bash run_demo.sh
+```
+
+The first start downloads the pinned packages into `.venv` (needs internet) and builds the demo in about a minute. After that it runs without internet, accounts or keys. Open <http://localhost:8501>. Stop with Ctrl+C.
+
+On Windows, create a virtual environment, run `pip install --require-hashes -r requirements.txt`, set `PYTHONPATH=src`, then run `python -m horizonlab demo`. This path has not been tested.
+
+## What was found
+
+**On genuine BTC/USDT prices from 2023 to 2025, buying once and holding did better than the bot, and extensions made no difference.**
+
+| Started with | Cash | Buy and hold | Bot, always sells on schedule | Bot, automatic extensions |
+| --- | ---: | ---: | ---: | ---: |
+| $10 | $10.00 | $51.88 | $23.25 | $23.25 |
+| $1,000 | $1,000.00 | $5,234.40 | $1,484.56 | $1,484.56 |
+
+- The bot's largest fall was smaller: 19% against 32% for buy and hold.
+- The $10 bot made one trade in three years, held from June 2023 to June 2024. A 15% fall in August 2023 stopped all new entries. Only a person can lift that halt, and the replay never does.
+- The automatic policy never found an extension worth making. Only the research variants without the cost gate and the drawdown halt met any losing trade that qualified. Extending both of them there lost another $1.86 on a $1,000 base.
+- The forecast model did not measurably beat the assumption that prices stay unchanged.
+- This is one asset in one period that mostly rose. It is weak evidence and no prediction.
+
+The first version of this study had two accounting errors. They were fixed and it was run again with the same settings, so 2023 to 2025 has been looked at twice for BTC/USDT. Details, all variants and all tried parameters: [docs/HISTORICAL_RESULTS.md](docs/HISTORICAL_RESULTS.md).
+
+**On genuine EUR/USD prices of the same years, no approach was clearly better than holding cash.** This study has its own frozen settings and looked at the final period once.
+
+| Started with | Cash | Buy and hold | Bot, always sells on schedule | Bot, automatic extensions |
+| --- | ---: | ---: | ---: | ---: |
+| $10 | $10.00 | $10.08 | $10.10 | $10.10 |
+| $1,000 | $1,000.00 | $1,008.59 | $1,011.29 | $1,011.29 |
+
+- The bot made one trade in three years. Its gain is too small to tell from chance.
+- Which of the two is ahead depends on an assumption: holding euros is charged 3% a year here. At the 2.26% that OANDA quoted on 2026-12-22, buy and hold would have ended near $10.30.
+- Without the rule that a trade must first expect to cover its costs, the bot made 38 trades and ended with $9.11.
+- No extension was approved. Details: [docs/HISTORICAL_RESULTS_EURUSD.md](docs/HISTORICAL_RESULTS_EURUSD.md).
+
+SPY is **unverified**: its history needs an Alpaca paper key.
+
+The demo shows different numbers. Its prices are invented and say nothing about real trading.
+
+## Dashboard
+
+![Overview page of the demo](docs/dashboard.png)
+
+| View | Answers |
+| --- | --- |
+| Overview | What happened to my money? Would something simpler have done better? What happens next? |
+| Daily, monthly, yearly | Results by market and holding plan: click an amount to see its trades. Filters, deadlines and skipped opportunities |
+| Trade details | Why was it opened, why is it still held, what would close it, what did it cost? |
+| Extension review | Sell or wait: what was expected then and what happened later |
+| Forecasts | What was predicted, what came true, and where the portfolio could be next |
+| Performance and costs | Bot against cash, buy and hold and other policies; every cost |
+| Calendar and operations | Coming dates, alerts, price age, ledger checks |
+
+Each sentence is marked as recorded, estimate, hypothetical or pending and links to its record. **Look back in time** shows any earlier day as it was known then. Times are shown for Santo Domingo; set `DISPLAY_TIMEZONE` to change that. The dashboard opens the database read only, receives no keys and contains no order code.
+
+Five named cases are in the run list of the offline demo: a right forecast that still lost money, an extension that helped, one that hurt, one that was refused, and a yearly position whose forecast is still pending.
+
+## Commands
+
+Run these in the project folder after the first start, or after `bash setup.sh`, which only installs.
+
+Print the named cases:
+
+```bash
+.venv/bin/python -m horizonlab scenarios
+```
+
+Open the dashboard only:
+
+```bash
+.venv/bin/python -m horizonlab dashboard
+```
+
+Replay a configuration without a dashboard. Results go to `var/my_offline.sqlite` and appear under Records:
+
+```bash
+.venv/bin/python -m horizonlab replay --config config/example_three_markets.toml
+```
+
+Compare all extension policies, cash and buy and hold on the same data:
+
+```bash
+.venv/bin/python -m horizonlab policy-compare --config config/example_per_instrument.toml
+```
+
+Write a report or the CSV tables:
+
+```bash
+.venv/bin/python -m horizonlab report --kind monthly --out report.md
+```
+
+```bash
+.venv/bin/python -m horizonlab export --out exports
+```
+
+Recalculate every stored ledger and list contradictions:
+
+```bash
+.venv/bin/python -m horizonlab audit
+```
+
+Run the tests:
+
+```bash
+bash run_tests.sh
+```
+
+### Genuine history
+
+Download the free Binance archive (about 100 small files), then replay it:
+
+```bash
+.venv/bin/python -m horizonlab fetch-history --venue binance
+```
+
+```bash
+.venv/bin/python -m horizonlab replay --config config/example_scaled_btc_genuine.toml --start 2023-01-01 --end 2025-12-31
+```
+
+Repeat the frozen study. Both steps take a few minutes on four cores:
+
+```bash
+.venv/bin/python -m horizonlab study develop
+```
+
+```bash
+.venv/bin/python -m horizonlab study evaluate
+```
+
+`study evaluate` refuses to run when the data differ from `config/study_manifest.json` or that file was edited. It records the code version and every look at the final period in `var/study/evaluation_access_log.jsonl`; the logs of the shipped results are in `config/`.
+
+EUR_USD and SPY have studies of their own, so the frozen BTC/USDT study never changes. With an OANDA practice token:
+
+```bash
+.venv/bin/python -m horizonlab fetch-history --venue oanda
+```
+
+```bash
+.venv/bin/python -m horizonlab study develop --symbol EUR_USD
+```
+
+```bash
+.venv/bin/python -m horizonlab study evaluate --symbol EUR_USD
+```
+
+For SPY, use `--venue alpaca` and `--symbol SPY`, and run `study freeze --symbol SPY` once between the two study steps.
+
+### Paper trading
+
+Copy `.env.example` to `.env` and fill in the sandbox keys. Use accounts that nothing else uses. On **OANDA Practice**, connection, orders and a short run were checked on 2026-12-22. **Alpaca and Binance** orders have not been tested on a real sandbox, only against simulated servers, because no keys were available. Always start with the read only check:
+
+```bash
+.venv/bin/python -m horizonlab paper alpaca --check
+```
+
+Then place and cancel one small sandbox order, buy and sell back, and record every state the venue reports:
+
+```bash
+.venv/bin/python -m horizonlab paper alpaca --order-check
+```
+
+Run the bot for a limited time and number of entries:
+
+```bash
+.venv/bin/python -m horizonlab paper alpaca --minutes 60 --max-orders 5
+```
+
+```bash
+.venv/bin/python -m horizonlab paper binance --minutes 60 --max-orders 5
+```
+
+```bash
+.venv/bin/python -m horizonlab paper oanda --minutes 60 --max-orders 5
+```
+
+**Protective stops and planned exits work only while this process runs.** Entries happen only at the daily review time, so a run must cover it: 15:30 New York for SPY, 16:30 New York for currencies, 23:30 UTC for crypto.
+
+After a loss halt or an unexplained account change, look at the account, then release it. Your name and reason are recorded:
+
+```bash
+.venv/bin/python -m horizonlab reset-drawdown alpaca SPY --operator "your name" --why "reason"
+```
+
+```bash
+.venv/bin/python -m horizonlab clear-review alpaca RECONCILIATION_MISMATCH --operator "your name" --why "reason"
+```
+
+`python -m horizonlab live alpaca` lists why live trading is refused.
+
+### Optional wording by a language model
+
+The text is complete without one. To see a reworded version beside the original, install `requirements-llm.txt`, set `LLM_PROVIDER`, `LLM_MODEL` and the provider's key in `.env`, and add `--reword` to `report`. The finished sentences of that report, amounts included, are sent to the provider. The model has no access to keys, forecasts, risk limits or orders. If it fails or changes a number, the original stays.
+
+## Your own configuration
+
+Copy a file from `config/`. `profile` is `per_instrument_10` ($10 for each instrument) or `three_markets_30` ($10 for each market, shared). `multiplier = "100"` scales both the money and the limit for research. Unknown keys are rejected.
+
+## How it is built
+
+| Part | Files in `src/horizonlab` |
+| --- | --- |
+| Calendars, holding plans | `calendars.py`, `horizons.py` |
+| Signals, forecasts, extension rule | `strategies.py`, `forecasting.py`, `extension.py` |
+| Money, risk, orders | `ledger.py`, `risk.py`, `orders.py`, `costs.py` |
+| Decision engine, shared by replay and paper | `engine.py` |
+| Simulated broker, replay, demo | `simbroker.py`, `runner.py`, `demo.py`, `scenarios.py` |
+| Broker connections and the live gate | `adapters/` |
+| Study and metrics | `research/` |
+| Text, reports, exports | `reporting/` |
+| Dashboard | `dashboard/` |
+
+One SQLite file per mode in `var/`. Journal, decisions, forecasts and fills are append only; the database itself refuses changes. Back up a database in use with `python -m horizonlab backup --mode paper --to copy.sqlite`.
+
+## More
+
+- [docs/VERIFICATION.md](docs/VERIFICATION.md): what was checked, what was not, and why
+- [docs/STRATEGIES.md](docs/STRATEGIES.md): rules for trades, forecasts, extensions and limits
+- [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md): costs, data and limits of paper accounts
+- [docs/METRICS.md](docs/METRICS.md): formulas
+- [docs/SAMPLE_REPORT.md](docs/SAMPLE_REPORT.md): a monthly report from the demo
+- [docs/HANDOVER.md](docs/HANDOVER.md): current state, open points and what is not in this repository
+- [docs/SPECIFICATION.txt](docs/SPECIFICATION.txt): the original assignment
+
+This is research software, not financial advice.

@@ -1,0 +1,7 @@
+# $10 for equities, $10 for crypto and $10 for currencies. Instruments of one market compete for the same $10.
+label = "Example: $10 per market"
+profile = "three_markets_30"
+symbols = ["SPY", "BTC/USDT", "ETH/USDT", "SOL/USDT", "EUR_USD", "USD_JPY", "GBP_USD"]
+synthetic = true
+mode = "offline"
+seed = 13

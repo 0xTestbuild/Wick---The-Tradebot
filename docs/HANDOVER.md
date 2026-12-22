@@ -1,0 +1,34 @@
+# Handover
+
+State on 2026-12-22. The software was built in a separate Claude session and moved here.
+
+## Done
+
+- The application, its tests, the offline demo and the dashboard. What was checked and how: [VERIFICATION.md](VERIFICATION.md).
+- Two studies on genuine prices from 2023 to 2025: [BTC/USDT](HISTORICAL_RESULTS.md) and [EUR_USD](HISTORICAL_RESULTS_EURUSD.md).
+- OANDA Practice: connection, one cancelled order, one purchase and its sale, and a 90 second run of the bot.
+
+## Open
+
+| Point | What is needed |
+| --- | --- |
+| A trade the bot decides on itself, on a broker's demo account | A run that covers 16:30 New York. One was planned from the earlier session for 2026-12-22. Do not run a second bot on the same account at the same time |
+| SPY history and study, Alpaca orders | An Alpaca paper key |
+| Binance testnet orders | A testnet key and a location that Binance allows. The cloud session was refused with HTTP 451 |
+| Shadow mode | Only its database exists, no runner |
+| Hurst exponent | Not included, no out of sample comparison was made |
+| US regulatory fees | Compare the dated entries in `costs.py` with the official notices before an SPY study |
+| Windows, macOS, browsers other than Chromium | Not tested |
+
+## Not in this repository, and how to get it back
+
+| What | How |
+| --- | --- |
+| Demo database | `bash run_demo.sh` builds it again, identical, in about a minute |
+| Binance prices | `python -m horizonlab fetch-history`. The licence does not allow including them |
+| OANDA prices | `python -m horizonlab fetch-history --venue oanda` with a practice token. They may not be passed on |
+| Study databases for the dashboard | `study develop`, then `study evaluate`. This counts as another look at the final period and is logged, although the same code and data give the same numbers |
+| Records of the paper account | They stay with the session that ran the bot. A new place starts with a new, empty ledger |
+| Broker keys | Never stored here. On a computer: `.env`. In a Claude cloud environment: a network secret for the broker's host |
+
+A network secret is added by the proxy, so the program needs only placeholders: `OANDA_PRACTICE_TOKEN=proxy-injected` and the practice account number in `OANDA_PRACTICE_ACCOUNT_ID`.

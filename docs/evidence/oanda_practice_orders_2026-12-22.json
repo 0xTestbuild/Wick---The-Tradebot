@@ -1,0 +1,50 @@
+{
+ "at": "2026-12-22T14:50:01Z",
+ "ok": true,
+ "position_left": "0",
+ "sequence": [
+  {
+   "at": "2026-12-22T14:49:58Z",
+   "event": "acknowledged",
+   "order": "resting"
+  },
+  {
+   "event": "acknowledged",
+   "filled": "0",
+   "order": "resting"
+  },
+  {
+   "event": "canceled",
+   "filled": "0",
+   "order": "resting"
+  },
+  {
+   "at": "2026-12-22T14:49:59Z",
+   "event": "acknowledged",
+   "order": "buy"
+  },
+  {
+   "event": "filled",
+   "filled": "8",
+   "order": "buy"
+  },
+  {
+   "at": "2026-12-22T14:50:00Z",
+   "event": "acknowledged",
+   "order": "sell"
+  },
+  {
+   "event": "filled",
+   "filled": "8",
+   "order": "sell"
+  }
+ ],
+ "symbol": "EUR_USD",
+ "venue": "oanda",
+ "venue_states_observed": {
+  "CANCELLED (CLIENT_REQUEST)": "2026-12-22T14:49:59Z",
+  "CREATED": "2026-12-22T14:49:58Z",
+  "FILLED": "2026-12-22T14:49:59Z",
+  "PENDING": "2026-12-22T14:49:58Z"
+ }
+}

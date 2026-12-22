@@ -1,0 +1,56 @@
+{
+ "decisions": {},
+ "ended_at": "2026-12-22T14:52:02Z",
+ "endpoint": "https://api-fxpractice.oanda.com/v3",
+ "feeds": {
+  "EUR_USD": {
+   "bars": 124269,
+   "corrections": 0,
+   "duplicates": 0,
+   "errors": 0,
+   "last_error": "",
+   "late": 0,
+   "market_open": true,
+   "missing": 0,
+   "quote_age_s": 66.0,
+   "quote_at": "2026-12-22T14:50:56Z",
+   "reconnects": 0,
+   "status": "OK"
+  },
+  "GBP_USD": {
+   "bars": 124268,
+   "corrections": 0,
+   "duplicates": 0,
+   "errors": 0,
+   "last_error": "",
+   "late": 0,
+   "market_open": true,
+   "missing": 0,
+   "quote_age_s": 9.0,
+   "quote_at": "2026-12-22T14:51:53Z",
+   "reconnects": 0,
+   "status": "OK"
+  },
+  "USD_JPY": {
+   "bars": 124269,
+   "corrections": 0,
+   "duplicates": 0,
+   "errors": 0,
+   "last_error": "",
+   "late": 0,
+   "market_open": true,
+   "missing": 0,
+   "quote_age_s": 48.0,
+   "quote_at": "2026-12-22T14:51:14Z",
+   "reconnects": 0,
+   "status": "OK"
+  }
+ },
+ "ledger_order_states": {},
+ "reconciliations": {
+  "OK": 2
+ },
+ "run_id": "paper-oanda",
+ "venue": "oanda",
+ "venue_order_states_observed": {}
+}

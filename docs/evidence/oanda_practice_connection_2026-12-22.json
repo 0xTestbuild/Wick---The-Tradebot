@@ -1,0 +1,73 @@
+{
+ "at": "2026-12-22T14:49:14Z",
+ "endpoint": "https://api-fxpractice.oanda.com/v3",
+ "ok": true,
+ "steps": {
+  "account": {
+   "ok": true,
+   "result": {
+    "account": "...001",
+    "buying_power": "100000",
+    "currency": "USD",
+    "hedging": false,
+    "nav": "100000.0000",
+    "requirement": "USD home currency and netting (hedging off)",
+    "trading_allowed": true
+   }
+  },
+  "bars EUR_USD": {
+   "ok": true,
+   "result": {
+    "completed_30m_bars": 144
+   }
+  },
+  "bars GBP_USD": {
+   "ok": true,
+   "result": {
+    "completed_30m_bars": 144
+   }
+  },
+  "bars USD_JPY": {
+   "ok": true,
+   "result": {
+    "completed_30m_bars": 144
+   }
+  },
+  "instruments": {
+   "ok": true,
+   "result": {
+    "EUR_USD": "eligible",
+    "GBP_USD": "eligible",
+    "USD_JPY": "eligible"
+   }
+  },
+  "quote EUR_USD": {
+   "ok": true,
+   "result": {
+    "age_s": 2.0,
+    "ask": "1.07071",
+    "bid": "1.07057",
+    "source": "oanda practice pricing"
+   }
+  },
+  "quote GBP_USD": {
+   "ok": true,
+   "result": {
+    "age_s": -2.0,
+    "ask": "1.27956",
+    "bid": "1.27942",
+    "source": "oanda practice pricing"
+   }
+  },
+  "quote USD_JPY": {
+   "ok": true,
+   "result": {
+    "age_s": -2.0,
+    "ask": "161.625",
+    "bid": "161.611",
+    "source": "oanda practice pricing"
+   }
+  }
+ },
+ "venue": "oanda"
+}

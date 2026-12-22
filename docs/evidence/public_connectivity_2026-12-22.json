@@ -1,0 +1,68 @@
+{
+ "at": "2026-12-22T13:49:49Z",
+ "kind": "public, unauthenticated, read only",
+ "checks": [
+  {
+   "check": "assumed trading rules of BTC/USDT",
+   "status": "PASSED",
+   "differences": {},
+   "spread_bps": "0.0022",
+   "assumed_spread_bps": "1.0"
+  },
+  {
+   "check": "assumed trading rules of ETH/USDT",
+   "status": "PASSED",
+   "differences": {},
+   "spread_bps": "0.0682",
+   "assumed_spread_bps": "1.0"
+  },
+  {
+   "check": "assumed trading rules of SOL/USDT",
+   "status": "PASSED",
+   "differences": {},
+   "spread_bps": "1.7476",
+   "assumed_spread_bps": "2"
+  },
+  {
+   "check": "candles through the adapter equal the archive, 2025-12-01 to 12-07",
+   "status": "PASSED",
+   "bars": 336,
+   "different": 0
+  },
+  {
+   "check": "archive month 2018-02 from the official host matches its published SHA-256",
+   "status": "PASSED",
+   "sha256": "e14dc22f1ede6a9a"
+  },
+  {
+   "check": "archive month 2023-03 from the official host matches its published SHA-256",
+   "status": "PASSED",
+   "sha256": "2192f017aeb35af3"
+  },
+  {
+   "check": "archive month 2025-12 from the official host matches its published SHA-256",
+   "status": "PASSED",
+   "sha256": "0c5e3b93fe5c279e"
+  },
+  {
+   "check": "Alpaca paper trading answers",
+   "status": "REACHABLE, KEY NEEDED",
+   "http": 401
+  },
+  {
+   "check": "Alpaca market data answers",
+   "status": "REACHABLE, KEY NEEDED",
+   "http": 401
+  },
+  {
+   "check": "OANDA practice answers",
+   "status": "REACHABLE, KEY NEEDED",
+   "http": 401
+  },
+  {
+   "check": "Binance spot testnet answers",
+   "status": "REFUSED FOR THIS LOCATION",
+   "http": 451
+  }
+ ]
+}

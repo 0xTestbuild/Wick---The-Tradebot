@@ -1,0 +1,46 @@
+{
+ "label": "Synthetic replay: yearly position, outcome pending",
+ "symbol": "SPY",
+ "start": "2024-01-02T20:00:00Z",
+ "end": "2024-06-28T21:00:00Z",
+ "rules": {
+  "half_spread_bps": "0",
+  "slippage_bps": "0",
+  "fee_schedule": "flat",
+  "fee_asset": "quote",
+  "fee_fixed": "0.01",
+  "fee_rate": "0"
+ },
+ "horizons": {
+  "LONG": {
+   "uncertainty_allowance_bps": "100"
+  }
+ },
+ "path": {
+  "calendar": "XNYS",
+  "from": "2024-01-02T14:00:00Z",
+  "to": "2024-06-28T21:00:00Z",
+  "start_price": "100",
+  "step_per_session": "0.05"
+ },
+ "entries": [
+  {
+   "at": "2024-01-02T20:30:00Z",
+   "category": "LONG",
+   "strategy": "monthly_trend",
+   "qty": "0.09",
+   "stop_distance": "20",
+   "thesis": "Fixture: the last completed monthly close is above its ten month average.",
+   "invalidation": "Fixture: a completed monthly close below the ten month average."
+  }
+ ],
+ "forecasts": [
+  {
+   "symbol": "SPY",
+   "horizon": "YEAR_1",
+   "issued_at": "2024-01-02T20:30:00Z",
+   "matures_at": "2025-01-02T20:30:00Z",
+   "predicted": "0.08"
+  }
+ ]
+}

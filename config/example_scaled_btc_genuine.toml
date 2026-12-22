@@ -1,0 +1,18 @@
+# scaled_research: the $10 allocation and its admission limit multiplied by 100, on downloaded Binance history.
+# Use with --genuine after: python -m horizonlab fetch-history
+label = "Example: BTC/USDT, scaled 100 times"
+profile = "per_instrument_10"
+multiplier = "100"
+symbols = ["BTC/USDT"]
+synthetic = false
+mode = "replay"
+
+# ridge penalties chosen on 2021 and 2022 data, see config/study_manifest.json
+[forecast.alphas]
+SESSION_1 = 10.0
+MONTH_1 = 1.0
+YEAR_1 = 10.0
+DIAG_5BAR = 10.0
+CONT_SESSION_1 = 10.0
+CONT_DAY_7 = 1.0
+CONT_MONTH_1 = 1.0

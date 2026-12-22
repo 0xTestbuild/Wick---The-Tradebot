@@ -1,0 +1,390 @@
+{
+ "body": {
+  "alpha_selection": {
+   "criterion": "lowest mean absolute error on validation forecasts maturing inside validation; strongest penalty wins ties",
+   "grid": [
+    0.3,
+    1.0,
+    10.0
+   ],
+   "purged": "forecasts issued in validation with a target after 2022-12-31 are excluded from selection",
+   "selected": {
+    "CONT_DAY_7": 0.3,
+    "CONT_MONTH_1": 1.0,
+    "CONT_SESSION_1": 10.0,
+    "DIAG_5BAR": 1.0,
+    "MONTH_1": 1.0,
+    "SESSION_1": 10.0,
+    "YEAR_1": 10.0
+   }
+  },
+  "bar_size": "30 minute bars; daily and monthly bars aggregated from them",
+  "benchmarks": {
+   "FX passive": "long the base currency with the configured financing convention",
+   "cash": "$10 held in cash, zero interest",
+   "passive": "buy at the first review with the full allocation, same fees, spread and slippage, never sell"
+  },
+  "bootstrap": {
+   "block_days": 21,
+   "method": "moving block",
+   "reps": 2000,
+   "seed": 7
+  },
+  "costs": {
+   "crypto_fee_asset": null,
+   "delay_bars": 0,
+   "fee_mult": "1",
+   "financing_mult": "1",
+   "partial_fill_every": 0,
+   "slippage_mult": "1",
+   "spread_mult": "1",
+   "usd_usdt_cost": "0",
+   "usd_usdt_rate": "1",
+   "usd_usdt_source": "assumption: 1 USDT = 1 USD, no conversion cost (documented in docs/ASSUMPTIONS.md)"
+  },
+  "data": {
+   "available": {
+    "EUR_USD": {
+     "access": "OANDA API agreement, personal use, no redistribution",
+     "bars": 124380,
+     "corporate_actions": 0,
+     "coverage_30m": {
+      "development": {
+       "coverage_pct": 99.8169,
+       "expected_bars": 62256,
+       "first_bar": "2016-01-03T22:30:00Z",
+       "gap_count": 9,
+       "longest_gaps": [
+        {
+         "bars": 50,
+         "from": "2016-12-25T22:00:00Z",
+         "to": "2016-12-26T23:00:00Z"
+        },
+        {
+         "bars": 50,
+         "from": "2017-01-01T22:00:00Z",
+         "to": "2017-01-02T23:00:00Z"
+        },
+        {
+         "bars": 5,
+         "from": "2019-10-20T21:00:00Z",
+         "to": "2019-10-20T23:30:00Z"
+        },
+        {
+         "bars": 3,
+         "from": "2019-12-08T22:00:00Z",
+         "to": "2019-12-08T23:30:00Z"
+        },
+        {
+         "bars": 2,
+         "from": "2020-05-31T21:00:00Z",
+         "to": "2020-05-31T22:00:00Z"
+        }
+       ],
+       "missing_bars": 114,
+       "present_bars": 62142
+      },
+      "evaluation": {
+       "coverage_pct": 99.9946,
+       "expected_bars": 37344,
+       "first_bar": "2016-01-03T22:30:00Z",
+       "gap_count": 1,
+       "longest_gaps": [
+        {
+         "bars": 2,
+         "from": "2023-01-01T22:00:00Z",
+         "to": "2023-01-01T23:00:00Z"
+        }
+       ],
+       "missing_bars": 2,
+       "present_bars": 37342
+      },
+      "validation": {
+       "coverage_pct": 99.7436,
+       "expected_bars": 24960,
+       "first_bar": "2016-01-03T22:30:00Z",
+       "gap_count": 5,
+       "longest_gaps": [
+        {
+         "bars": 48,
+         "from": "2022-12-25T22:00:00Z",
+         "to": "2022-12-26T22:00:00Z"
+        },
+        {
+         "bars": 5,
+         "from": "2022-05-12T05:30:00Z",
+         "to": "2022-05-12T08:00:00Z"
+        },
+        {
+         "bars": 4,
+         "from": "2021-11-21T22:00:00Z",
+         "to": "2021-11-22T00:00:00Z"
+        },
+        {
+         "bars": 4,
+         "from": "2022-08-28T21:00:00Z",
+         "to": "2022-08-28T23:00:00Z"
+        },
+        {
+         "bars": 3,
+         "from": "2022-06-26T21:00:00Z",
+         "to": "2022-06-26T22:30:00Z"
+        }
+       ],
+       "missing_bars": 64,
+       "present_bars": 24896
+      }
+     },
+     "daily_bars": "aggregated from 30 minute bars per venue session",
+     "duplicates_dropped": 0,
+     "fingerprint": "0972188e703306a4f2a1ba6c5fc141cd39e77cfc02b588842ac4f0d07292874c",
+     "first": "2016-01-03T22:30:00Z",
+     "irregular_bars_excluded": 0,
+     "last": "2025-12-31T22:00:00Z",
+     "monthly_bars": "aggregated from completed daily bars",
+     "source": "OANDA v20 REST API, practice endpoint",
+     "synthetic": false
+    }
+   },
+   "unavailable": {}
+  },
+  "drawdown_resets": "No manual reset is performed in the replay. Variants ending in no-drawdown-halt show the effect.",
+  "extension_policy": {
+   "cash_return_annual": "0",
+   "hurdle_abs": "0.01",
+   "hurdle_pct": "0.001",
+   "min_errors": 30,
+   "policy": "dynamic",
+   "quantile": "0.90",
+   "version": "ext-1.0.0"
+  },
+  "forecast": {
+   "alphas": {
+    "CONT_DAY_7": 0.3,
+    "CONT_MONTH_1": 1.0,
+    "CONT_SESSION_1": 10.0,
+    "DIAG_5BAR": 1.0,
+    "MONTH_1": 1.0,
+    "SESSION_1": 10.0,
+    "YEAR_1": 10.0
+   },
+   "direction_tolerance": "0.0001",
+   "max_train_sessions": 1500,
+   "min_nonoverlap": {
+    "CONT_DAY_7": 52,
+    "CONT_MONTH_1": 24,
+    "CONT_SESSION_1": 250,
+    "DIAG_5BAR": 250,
+    "MONTH_1": 24,
+    "SESSION_1": 250,
+    "YEAR_1": 3
+   },
+   "version": "ridge-1.0.0"
+  },
+  "horizons": {
+   "LONG": {
+    "continuation_horizon": "CONT_MONTH_1",
+    "entry_window_bars": 2,
+    "extension_n": 1,
+    "extension_unit": "month",
+    "forecast_horizon": "YEAR_1",
+    "intraday": false,
+    "risk_fraction": "0.15",
+    "scan_offset_bars": 2,
+    "schedule": "month",
+    "stop_atr_mult": "6",
+    "target_n": 12,
+    "target_unit": "month",
+    "uncertainty_allowance_bps": "100"
+   },
+   "MID": {
+    "continuation_horizon": "CONT_DAY_7",
+    "entry_window_bars": 2,
+    "extension_n": 7,
+    "extension_unit": "day",
+    "forecast_horizon": "MONTH_1",
+    "intraday": false,
+    "risk_fraction": "0.06",
+    "scan_offset_bars": 2,
+    "schedule": "month",
+    "stop_atr_mult": "3",
+    "target_n": 1,
+    "target_unit": "month",
+    "uncertainty_allowance_bps": "25"
+   },
+   "SHORT": {
+    "continuation_horizon": "CONT_SESSION_1",
+    "entry_window_bars": 2,
+    "extension_n": 1,
+    "extension_unit": "session",
+    "forecast_horizon": "SESSION_1",
+    "intraday": false,
+    "risk_fraction": "0.02",
+    "scan_offset_bars": 2,
+    "schedule": "session",
+    "stop_atr_mult": "4",
+    "target_n": 1,
+    "target_unit": "session",
+    "uncertainty_allowance_bps": "5"
+   }
+  },
+  "multipliers": [
+   "1",
+   "100"
+  ],
+  "retrieval": {
+   "EUR_USD": "python -m horizonlab fetch-history --venue oanda (practice token)"
+  },
+  "revisions": [
+   {
+    "effect_on_data_reservation": "No EUR_USD result of 2023 to 2025 had been calculated when this manifest was frozen.",
+    "status": "current",
+    "version": 1,
+    "why": "EUR_USD history became available after the BTC/USDT study was frozen. Splits, strategies, thresholds, costs, extension policy and variants are those of the BTC/USDT study, version 2. Only the forecast penalty was chosen again, by the same rule, on EUR_USD validation data of 2021 and 2022."
+   }
+  ],
+  "risk": {
+   "daily_halt_hours": 24,
+   "daily_loss_pct": "0.05",
+   "drawdown_halt_enabled": true,
+   "drawdown_pct": "0.15",
+   "fee_reserve_mult": "1.5",
+   "max_fx_rate_age_s": 345600,
+   "max_quote_age_s": 2100,
+   "max_spread_bps": "50",
+   "slippage_bound_bps": "50"
+  },
+  "splits": {
+   "development": [
+    "2016-01-01T00:00:00Z",
+    "2020-12-31T23:59:00Z"
+   ],
+   "evaluation": [
+    "2023-01-01T00:00:00Z",
+    "2025-12-31T23:59:00Z"
+   ],
+   "validation": [
+    "2021-01-01T00:00:00Z",
+    "2022-12-31T23:59:00Z"
+   ]
+  },
+  "strategy": {
+   "LONG": {
+    "adx_min": 20.0,
+    "adx_n": 14,
+    "atr_long_n": 20,
+    "atr_n": 14,
+    "atr_slow": 100,
+    "bb_k": 2.0,
+    "bb_n": 20,
+    "breakout_vol_ratio": 1.2,
+    "donchian_entry": 55,
+    "donchian_exit": 20,
+    "ema_fast": 20,
+    "ema_slow": 60,
+    "month_sma": 10,
+    "range_vol_ratio": 1.0,
+    "rsi_high": 70.0,
+    "rsi_low": 30.0,
+    "rsi_n": 14
+   },
+   "MID": {
+    "adx_min": 20.0,
+    "adx_n": 14,
+    "atr_long_n": 20,
+    "atr_n": 14,
+    "atr_slow": 100,
+    "bb_k": 2.0,
+    "bb_n": 20,
+    "breakout_vol_ratio": 1.2,
+    "donchian_entry": 55,
+    "donchian_exit": 20,
+    "ema_fast": 20,
+    "ema_slow": 60,
+    "month_sma": 10,
+    "range_vol_ratio": 1.0,
+    "rsi_high": 70.0,
+    "rsi_low": 30.0,
+    "rsi_n": 14
+   },
+   "SHORT": {
+    "adx_min": 20.0,
+    "adx_n": 14,
+    "atr_long_n": 20,
+    "atr_n": 14,
+    "atr_slow": 100,
+    "bb_k": 2.0,
+    "bb_n": 20,
+    "breakout_vol_ratio": 1.2,
+    "donchian_entry": 48,
+    "donchian_exit": 16,
+    "ema_fast": 16,
+    "ema_slow": 48,
+    "month_sma": 10,
+    "range_vol_ratio": 1.0,
+    "rsi_high": 70.0,
+    "rsi_low": 30.0,
+    "rsi_n": 14
+   }
+  },
+  "study": "horizonlab reference study, EUR_USD on its own",
+  "symbols_required": [
+   "EUR_USD"
+  ],
+  "variants": [
+   "cash",
+   "passive",
+   "SHORT-ema_adx",
+   "SHORT-ema_adx-nogate",
+   "SHORT-rsi_bb_reversion",
+   "SHORT-rsi_bb_reversion-nogate",
+   "SHORT-donchian_breakout",
+   "SHORT-donchian_breakout-nogate",
+   "MID-ema_adx",
+   "MID-ema_adx-nogate",
+   "MID-rsi_bb_reversion",
+   "MID-rsi_bb_reversion-nogate",
+   "MID-donchian_breakout",
+   "MID-donchian_breakout-nogate",
+   "LONG-monthly_trend",
+   "LONG-monthly_trend-nogate",
+   "LONG-annual_rebalance",
+   "LONG-annual_rebalance-nogate",
+   "router-dynamic",
+   "router-fixed",
+   "router-always",
+   "router-dynamic_any_pnl",
+   "router-dynamic-only-SHORT",
+   "router-dynamic-only-MID",
+   "router-dynamic-only-LONG",
+   "router-nogate-dynamic",
+   "router-nogate-fixed",
+   "router-nogate-always",
+   "router-nogate-dynamic_any_pnl",
+   "router-nogate-dynamic-only-SHORT",
+   "router-nogate-dynamic-only-MID",
+   "router-nogate-dynamic-only-LONG",
+   "router-dynamic-no-drawdown-halt",
+   "router-nogate-dynamic-no-drawdown-halt",
+   "router-nogate-fixed-no-drawdown-halt",
+   "router-nogate-always-no-drawdown-halt",
+   "intraday-preset-nogate",
+   "router~costs-x2",
+   "router~costs-x3",
+   "router~delay-1bar",
+   "router~zero-costs",
+   "router-nogate~costs-x2",
+   "router-nogate~costs-x3",
+   "router-nogate~delay-1bar",
+   "router-nogate~zero-costs",
+   "passive~costs-x2",
+   "passive~costs-x3",
+   "passive~delay-1bar",
+   "passive~zero-costs"
+  ],
+  "version": 1
+ },
+ "code_fingerprint_at_freeze": "b6f20a8b35723e19",
+ "frozen_at": "2026-12-22T14:52:26Z",
+ "sha256": "177205ffa02ad16a22deeba8b68111046fee67e30abbb6076a0013cd4cecdf12"
+}
