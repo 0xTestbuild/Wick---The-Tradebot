@@ -2,6 +2,7 @@
 
 python wick/research/active_test.py choose   -> every version in the choosing years, and the choice, kept in active_choice.json
 python wick/research/active_test.py final    -> the chosen versions in the testing years, results in active_results.json
+python wick/research/active_test.py built    -> what the app and the practice run really use, results in active_built.json
 """
 import json
 import sys
@@ -34,6 +35,11 @@ QUIET = [("quiet", "1h", False)]
 BOTS = {"raster": (INDEX, ALL + NIGHT), "nightveil": (FX, [v for v in ALL if v[0] in ("rsi2", "ibs", "band")] + NIGHT + QUIET),
         "drake": (COIN, [v for v in ALL if v[0] in ("break20", "break55", "ema", "momentum")]), "keycap": ((*COIN, *FX), ALL + NIGHT + QUIET),
         "shiftforge": (SHARE, [v for v in ALL if v[1] == "1d" and v[0] != "ibs"]), "tux": ((*COIN, *FX, *INDEX), ALL + NIGHT + QUIET)}
+
+# What was built. Raster, Tux and Keycap Cat differ from the test's own pick, because the app gets no four hour prices of indices and no
+# highs and lows of currencies: see wick/docs/ACTIVITY.md.
+BUILT = {"raster": (INDEX, ("ibs", "1d", False)), "nightveil": (FX, ("rsi2", "1d", True)), "drake": (COIN, ("momentum", "4h", False)), "keycap": (COIN, ("break55", "4h", False)),
+         "shiftforge": (SHARE, ("rsi2", "1d", False)), "tux": ((*COIN, *INDEX), ("ibs", "1d", True))}
 
 
 def stamp(d: str) -> float:
@@ -237,6 +243,18 @@ def show(res: dict[str, dict]) -> None:
 def main() -> None:
     lab, step = Lab(), sys.argv[1]
     f = HERE / "active_choice.json"
+    if step == "built":
+        out = {}
+        for bot, (ms, v) in BUILT.items():
+            BOTS[bot] = (ms, [v])
+            same = len({KIND[m] for m in ms}) == 1
+            out[bot] = {"version": name(v), "markets": ms} | {w: study(lab, bot, w, [v])[name(v)] | ({"hold": holding(ms, lab.closes, *span(bot, w)[::2])} if same or w == "new" else {}) for w in ("choose", "test", "new")}
+            print(bot, name(v))
+            for w in ("choose", "test", "new"):
+                print("  " + w, out[bot][w].get("hold", ""))
+                show({name(v): out[bot][w]})
+        (HERE / "active_built.json").write_text(json.dumps(out, indent=1) + "\n")
+        return
     if step == "choose":
         out = {}
         for bot, (ms, vs) in BOTS.items():

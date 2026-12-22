@@ -49,7 +49,7 @@ class Robot:
     size: str
     up: bool
     text: str
-    week: float                 # trades a week in 2026, from wick/research/active_results.json
+    week: float                 # trades a week in 2026, from wick/research/active_built.json
     tested: dict[str, Any]
 
 
@@ -62,12 +62,12 @@ ROBOTS = {
                         tested("2010 to 2022", 0.038, 0.22, 0.117, 0.059, True, "Tested on ten US industries. Holding shares grew more.")),
     "nightveil": Robot("Nightveil", "Currencies", PAIRS, "rsi2", "1d", True, "Buys a currency after a short, sharp dip (2 day RSI below 10) while it is above its 200 day average, and sells the bounce (above 65).", 0.8,
                        tested("2015 to 2022", -0.009, 0.09, -0.010, -0.023, False, "No currency rule earned its costs in the test. This one lost least of the active ones. Demo money only.")),
-    "tux": Robot("Tux Terminal", "Crypto, currencies and US indices", (*CRYPTO, *PAIRS, *INDICES), "ibs", "1d", True, "Buys when a day closes near its low while the price is above its 200 day average, and sells when a day closes near its high.", 4.1,
-                 tested("2015 to 2022", 0.009, 0.19, None, -0.164, True, "Barely ahead in the test and a clear loss in 2026.")),
-    "raster": Robot("Raster", "US share indices", tuple(INDICES), "band", "4h", False, "Buys a US index when it falls below its usual range (lower Bollinger Band on four hour bars) and sells when it is back at its average.", 3.0,
-                    tested("2015 to 2022", 0.020, 0.16, 0.087, 0.129, True, "Holding the indices grew more and fell about twice as deep.")),
-    "keycap": Robot("Keycap Cat", "Crypto and currencies", (*CRYPTO, *PAIRS), "break55", "4h", False, "Buys when a price reaches its highest point in 55 four hour bars, about nine days, and sells when it falls below its lowest of the last 20 bars.", 2.6,
-                    tested("2015 to 2022", 0.034, 0.26, None, -0.144, True, "Gained in the test, lost in 2026.")),
+    "tux": Robot("Tux Terminal", "Crypto and US indices", (*CRYPTO, *INDICES), "ibs", "1d", True, "Buys when a day closes near its low while the price is above its 200 day average, and sells when a day closes near its high.", 3.0,
+                 tested("2015 to 2022", 0.029, 0.15, None, -0.077, True, "Gained on the indices. On crypto it lost in 2026.")),
+    "raster": Robot("Raster", "US share indices", tuple(INDICES), "ibs", "1d", False, "Buys a US index when a day closes near its low, and sells when a day closes near its high.", 2.3,
+                    tested("2015 to 2022", 0.053, 0.15, 0.087, 0.047, True, "The steadiest of the six in the test. Holding the indices grew more and fell about twice as deep.")),
+    "keycap": Robot("Keycap Cat", "Crypto", CRYPTO, "break55", "4h", False, "Buys when a price reaches its highest point in 55 four hour bars, about nine days, and sells when it falls below its lowest of the last 20 bars.", 1.9,
+                    tested("2021 to 2022", 0.361, 0.38, 0.737, -0.022, True, "A large gain in 2021 and 2022, a small loss in 2026. The loss limits, which the test left out, stop it earlier.")),
     "drake": Robot("Vault Drake", "Crypto", CRYPTO, "momentum", "4h", True, "Owns a coin while its price is higher than four days ago and above its average of the last 200 four hour bars, and sells when it is lower than four days ago.", 8.1,
                    tested("2021 to 2022", 0.489, 0.39, 0.737, -0.269, True, "A large gain in 2021 and 2022, a large loss in 2026. The loss limits, which the test left out, stop it earlier.")),
 }

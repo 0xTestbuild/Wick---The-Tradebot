@@ -1,0 +1,521 @@
+{
+ "raster": {
+  "version": "ibs 1d",
+  "markets": [
+   "SPX500_USD",
+   "NAS100_USD",
+   "US30_USD",
+   "US2000_USD"
+  ],
+  "choose": {
+   "trades": 1156,
+   "per_year": 128.5,
+   "won": 0.706,
+   "average": 0.004222,
+   "growth": 0.0788,
+   "end": 1979.01,
+   "fall": 0.0851,
+   "costs": 126.69,
+   "invested": 0.264,
+   "t": 5.51,
+   "halves": [
+    0.073,
+    0.0847
+   ],
+   "hold": {
+    "growth": 0.0743,
+    "fall": 0.5521,
+    "end": 1906.53
+   }
+  },
+  "test": {
+   "trades": 1021,
+   "per_year": 127.6,
+   "won": 0.695,
+   "average": 0.003574,
+   "growth": 0.0527,
+   "end": 1507.98,
+   "fall": 0.1482,
+   "costs": 75.56,
+   "invested": 0.245,
+   "t": 5.24,
+   "hold": {
+    "growth": 0.0873,
+    "fall": 0.3415,
+    "end": 1952.76
+   }
+  },
+  "new": {
+   "trades": 115,
+   "per_year": 118.3,
+   "won": 0.687,
+   "average": 0.00241,
+   "growth": 0.0471,
+   "end": 1045.72,
+   "fall": 0.0535,
+   "costs": 4.54,
+   "invested": 0.306,
+   "t": 1.17,
+   "hold": {
+    "growth": 0.0684,
+    "fall": 0.1328,
+    "end": 1066.42
+   }
+  }
+ },
+ "nightveil": {
+  "version": "rsi2 1d up",
+  "markets": [
+   "EUR_USD",
+   "GBP_USD",
+   "AUD_USD",
+   "NZD_USD",
+   "USD_JPY",
+   "USD_CHF",
+   "USD_CAD"
+  ],
+  "choose": {
+   "trades": 515,
+   "per_year": 57.2,
+   "won": 0.633,
+   "average": 0.000636,
+   "growth": 0.0079,
+   "end": 1073.66,
+   "fall": 0.0527,
+   "costs": 66.36,
+   "invested": 0.189,
+   "t": 1.26,
+   "halves": [
+    0.0028,
+    0.0131
+   ],
+   "hold": {
+    "growth": -0.002,
+    "fall": 0.1907,
+    "end": 982.45
+   }
+  },
+  "test": {
+   "trades": 275,
+   "per_year": 34.4,
+   "won": 0.615,
+   "average": -0.001087,
+   "growth": -0.0094,
+   "end": 927.07,
+   "fall": 0.089,
+   "costs": 57.1,
+   "invested": 0.146,
+   "t": -1.7,
+   "hold": {
+    "growth": -0.0097,
+    "fall": 0.1216,
+    "end": 925.2
+   }
+  },
+  "new": {
+   "trades": 39,
+   "per_year": 40.1,
+   "won": 0.564,
+   "average": -0.00232,
+   "growth": -0.023,
+   "end": 977.63,
+   "fall": 0.0311,
+   "costs": 9.55,
+   "invested": 0.173,
+   "t": -1.56,
+   "hold": {
+    "growth": -0.0119,
+    "fall": 0.0334,
+    "end": 988.47
+   }
+  }
+ },
+ "drake": {
+  "version": "momentum 4h",
+  "markets": [
+   "BTC",
+   "ETH",
+   "SOL",
+   "LTC",
+   "LINK",
+   "DOGE",
+   "AVAX",
+   "BCH",
+   "UNI",
+   "AAVE"
+  ],
+  "choose": {
+   "trades": 810,
+   "per_year": 269.9,
+   "won": 0.275,
+   "average": 0.008737,
+   "growth": 0.3556,
+   "end": 2491.44,
+   "fall": 0.245,
+   "costs": 785.74,
+   "invested": 0.21,
+   "t": 2.69,
+   "halves": [
+    0.1881,
+    0.5451
+   ],
+   "hold": {
+    "growth": 0.0596,
+    "fall": 0.8888,
+    "end": 1189.87
+   }
+  },
+  "test": {
+   "trades": 983,
+   "per_year": 491.8,
+   "won": 0.29,
+   "average": 0.017173,
+   "growth": 0.4895,
+   "end": 2217.44,
+   "fall": 0.3919,
+   "costs": 1117.78,
+   "invested": 0.275,
+   "t": 2.28,
+   "hold": {
+    "growth": 0.7371,
+    "fall": 0.8916,
+    "end": 3015.37
+   }
+  },
+  "new": {
+   "trades": 411,
+   "per_year": 422.9,
+   "won": 0.219,
+   "average": -0.004194,
+   "growth": -0.2686,
+   "end": 737.81,
+   "fall": 0.4526,
+   "costs": 245.47,
+   "invested": 0.328,
+   "t": -1.28,
+   "hold": {
+    "growth": -0.4032,
+    "fall": 0.5328,
+    "end": 605.51
+   }
+  }
+ },
+ "keycap": {
+  "version": "break55 4h",
+  "markets": [
+   "BTC",
+   "ETH",
+   "SOL",
+   "LTC",
+   "LINK",
+   "DOGE",
+   "AVAX",
+   "BCH",
+   "UNI",
+   "AAVE"
+  ],
+  "choose": {
+   "trades": 187,
+   "per_year": 62.3,
+   "won": 0.406,
+   "average": 0.037668,
+   "growth": 0.3726,
+   "end": 2586.41,
+   "fall": 0.1865,
+   "costs": 204.23,
+   "invested": 0.197,
+   "t": 2.91,
+   "halves": [
+    0.3007,
+    0.4479
+   ],
+   "hold": {
+    "growth": 0.0596,
+    "fall": 0.8888,
+    "end": 1189.87
+   }
+  },
+  "test": {
+   "trades": 276,
+   "per_year": 138.1,
+   "won": 0.355,
+   "average": 0.059902,
+   "growth": 0.3611,
+   "end": 1851.89,
+   "fall": 0.3779,
+   "costs": 298.8,
+   "invested": 0.265,
+   "t": 2.28,
+   "hold": {
+    "growth": 0.7371,
+    "fall": 0.8916,
+    "end": 3015.37
+   }
+  },
+  "new": {
+   "trades": 97,
+   "per_year": 99.8,
+   "won": 0.299,
+   "average": -0.005565,
+   "growth": -0.0217,
+   "end": 978.86,
+   "fall": 0.2844,
+   "costs": 64.96,
+   "invested": 0.3,
+   "t": -0.53,
+   "hold": {
+    "growth": -0.4032,
+    "fall": 0.5328,
+    "end": 605.51
+   }
+  }
+ },
+ "shiftforge": {
+  "version": "rsi2 1d",
+  "markets": [
+   "NoDur",
+   "Durbl",
+   "Manuf",
+   "Enrgy",
+   "HiTec",
+   "Telcm",
+   "Shops",
+   "Hlth",
+   "Utils",
+   "Other"
+  ],
+  "choose": {
+   "trades": 1979,
+   "per_year": 99.0,
+   "won": 0.635,
+   "average": 0.002196,
+   "growth": 0.0507,
+   "end": 2687.84,
+   "fall": 0.3988,
+   "costs": 364.2,
+   "invested": 0.347,
+   "t": 3.12,
+   "halves": [
+    0.077,
+    0.025
+   ],
+   "hold": {
+    "growth": 0.0912,
+    "fall": 0.5007,
+    "end": 5726.32
+   }
+  },
+  "test": {
+   "trades": 1196,
+   "per_year": 92.0,
+   "won": 0.628,
+   "average": 0.002585,
+   "growth": 0.0381,
+   "end": 1625.83,
+   "fall": 0.2179,
+   "costs": 173.36,
+   "invested": 0.302,
+   "t": 3.06,
+   "hold": {
+    "growth": 0.1168,
+    "fall": 0.3417,
+    "end": 4204.19
+   }
+  },
+  "new": {
+   "trades": 104,
+   "per_year": 107.0,
+   "won": 0.577,
+   "average": 0.001672,
+   "growth": 0.0595,
+   "end": 1057.78,
+   "fall": 0.0664,
+   "costs": 9.91,
+   "invested": 0.375,
+   "t": 0.61,
+   "hold": {
+    "growth": 0.1186,
+    "fall": 0.0524,
+    "end": 1115.04
+   }
+  }
+ },
+ "tux": {
+  "version": "ibs 1d up",
+  "markets": [
+   "BTC",
+   "ETH",
+   "SOL",
+   "LTC",
+   "LINK",
+   "DOGE",
+   "AVAX",
+   "BCH",
+   "UNI",
+   "AAVE",
+   "SPX500_USD",
+   "NAS100_USD",
+   "US30_USD",
+   "US2000_USD"
+  ],
+  "choose": {
+   "trades": 850,
+   "per_year": 56.7,
+   "won": 0.694,
+   "average": 0.001507,
+   "growth": 0.025,
+   "end": 1448.45,
+   "fall": 0.0669,
+   "costs": 130.63,
+   "invested": 0.12,
+   "t": 1.0,
+   "halves": [
+    0.0461,
+    0.0044
+   ],
+   "with_ai": {
+    "trades": 624,
+    "per_year": 41.6,
+    "won": 0.705,
+    "average": 0.002583,
+    "growth": 0.0261,
+    "end": 1471.48,
+    "fall": 0.0484,
+    "costs": 106.46,
+    "invested": 0.086,
+    "t": 1.34
+   },
+   "by_kind": {
+    "crypto": {
+     "trades": 130,
+     "per_year": 8.7,
+     "won": 0.608,
+     "average": -0.002612,
+     "growth": -0.0002,
+     "end": 996.97,
+     "fall": 0.0591,
+     "costs": 35.16,
+     "invested": 0.004,
+     "t": -0.28
+    },
+    "index": {
+     "trades": 720,
+     "per_year": 48.0,
+     "won": 0.71,
+     "average": 0.00225,
+     "growth": 0.0252,
+     "end": 1452.86,
+     "fall": 0.0669,
+     "costs": 79.54,
+     "invested": 0.116,
+     "t": 3.73
+    }
+   }
+  },
+  "test": {
+   "trades": 884,
+   "per_year": 110.5,
+   "won": 0.665,
+   "average": 0.002663,
+   "growth": 0.0289,
+   "end": 1256.14,
+   "fall": 0.1501,
+   "costs": 111.14,
+   "invested": 0.194,
+   "t": 0.6,
+   "with_ai": {
+    "trades": 651,
+    "per_year": 81.4,
+    "won": 0.644,
+    "average": 0.002221,
+    "growth": 0.0129,
+    "end": 1107.89,
+    "fall": 0.1678,
+    "costs": 88.12,
+    "invested": 0.13,
+    "t": 0.37
+   },
+   "by_kind": {
+    "crypto": {
+     "trades": 207,
+     "per_year": 25.9,
+     "won": 0.541,
+     "average": 0.00265,
+     "growth": -0.0079,
+     "end": 938.24,
+     "fall": 0.174,
+     "costs": 46.18,
+     "invested": 0.01,
+     "t": 0.14
+    },
+    "index": {
+     "trades": 680,
+     "per_year": 85.0,
+     "won": 0.701,
+     "average": 0.002561,
+     "growth": 0.0374,
+     "end": 1341.94,
+     "fall": 0.0814,
+     "costs": 51.23,
+     "invested": 0.184,
+     "t": 4.18
+    }
+   }
+  },
+  "new": {
+   "trades": 154,
+   "per_year": 158.4,
+   "won": 0.578,
+   "average": -0.010524,
+   "growth": -0.0771,
+   "end": 924.97,
+   "fall": 0.1335,
+   "costs": 24.27,
+   "invested": 0.332,
+   "t": -2.3,
+   "with_ai": {
+    "trades": 121,
+    "per_year": 124.5,
+    "won": 0.554,
+    "average": -0.012789,
+    "growth": -0.079,
+    "end": 923.08,
+    "fall": 0.1183,
+    "costs": 22.21,
+    "invested": 0.261,
+    "t": -2.33
+   },
+   "by_kind": {
+    "crypto": {
+     "trades": 63,
+     "per_year": 64.8,
+     "won": 0.413,
+     "average": -0.02819,
+     "growth": -0.0992,
+     "end": 903.46,
+     "fall": 0.098,
+     "costs": 21.74,
+     "invested": 0.061,
+     "t": -2.72
+    },
+    "index": {
+     "trades": 94,
+     "per_year": 96.7,
+     "won": 0.691,
+     "average": 0.001764,
+     "growth": 0.0321,
+     "end": 1031.23,
+     "fall": 0.0426,
+     "costs": 3.76,
+     "invested": 0.275,
+     "t": 0.83
+    }
+   },
+   "hold": {
+    "growth": -0.2693,
+    "fall": 0.3712,
+    "end": 737.2
+   }
+  }
+ }
+}
