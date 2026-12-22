@@ -21,7 +21,9 @@ On Windows, create a virtual environment, run `pip install --require-hashes -r r
 
 ## Wick, the desk robot
 
-[wick/](wick/README.md) holds the robot program, the companion for the computer, a virtual robot to try in the browser, and the wiring and parts list. It uses simulated funds only.
+[wick/](wick/README.md) holds the robot program, the companion for the computer, a virtual robot to try in the browser, and the wiring and parts list. It uses simulated funds only. [hardware/](hardware/README.md) holds the shells to print.
+
+The companion app and the control page (`horizonlab console`, below) are two programs with two sets of rules. The app runs the six robots' bots on daily prices. The control page steers the bot of the studies. Both use the same words (BUY NOW, HOLD, SELL, WAIT, PAUSE) and the same three levels (Safe, Balanced, Aggressive).
 
 ## What was found
 
@@ -303,5 +305,11 @@ One SQLite file per mode in `var/`. Journal, decisions, forecasts and fills are 
 - [docs/SAMPLE_REPORT.md](docs/SAMPLE_REPORT.md): a monthly report from the demo
 - [docs/HANDOVER.md](docs/HANDOVER.md): current state, open points and what is not in this repository
 - [docs/SPECIFICATION.txt](docs/SPECIFICATION.txt): the original assignment
+
+## Licence
+
+- **Software: open source, [GPL-3.0](LICENSE).** Everything outside `hardware/`. You may use, change and pass it on, also for money, if you pass on the source code under the same licence.
+- **Robot designs: [CC BY-NC-SA 4.0](hardware/LICENSE).** Everything in `hardware/`, including the programs that draw the shells, the print files and the pictures. You may print and change them for yourself and share them with credit under the same licence. Selling them, or robots printed from them, needs permission from the owner of this repository. This is not an open source licence, so please don't call the robots open source.
+- Work of others keeps its own terms: see [the credits](wick/README.md#credits). Price data is not included and has its own terms.
 
 This is research software, not financial advice.

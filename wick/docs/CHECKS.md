@@ -57,3 +57,7 @@
 8. 100 times unplugging and replugging on each operating system, and sleep and wake.
 9. Reading the screen from 60 cm, also by a person with a red and green weakness.
 10. All dimensions marked as assumptions in the shell files.
+
+## Together with the rest of the repository
+
+After merging the control page, the $100 runs and the robot shells on 2026-12-22, all 340 tests of Horizon Lab and all tests in `wick/` passed on Linux. The bottom line words and the three levels were compared by reading both programs. Three differences are intended: the control page also says SELL SHORT and BUY BACK for currencies, it shows PAUSE when the owner has paused, where the app keeps the bot's word and shows the pause beside it, and it needs 30 closed trades for "Medium", the app 20.

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,7 @@ name = "horizonlab"
 version = "1.0.0"
 description = "Multi horizon trading research platform and paper trading dashboard. Offline and paper by default."
 requires-python = ">=3.12"
+license = "GPL-3.0-only"
 dynamic = ["dependencies"]
 
 [project.scripts]

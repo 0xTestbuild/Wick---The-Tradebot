@@ -11,6 +11,9 @@ State on 2026-12-22. The software was built in a separate Claude session and mov
 - OANDA Practice: connection, one cancelled order, one purchase and its sale, and two runs of the bot. The second covered the decision time of 2026-12-22: three reviews, no trade, $30.00 still in cash.
 - OANDA Practice runs use $100 for each currency pair by default, in a ledger of their own (`paper-oanda-100`). Tested against simulated servers only.
 
+- Wick: the companion app, the robot program and the virtual robot are in [wick/](../wick/README.md), the shells in [hardware/](../hardware/README.md). What was checked: [wick/docs/CHECKS.md](../wick/docs/CHECKS.md). No robot has been built, and no real broker is connected to the app.
+- Licence chosen by the owner on 2026-12-22: GPL-3.0 for the software, CC BY-NC-SA 4.0 for the robot designs.
+
 ## Open
 
 | Point | What is needed |

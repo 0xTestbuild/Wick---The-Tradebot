@@ -112,7 +112,7 @@ const pages = {
       ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
       ["What happens when the companion is closed?", "Nothing is bought, and no stop is watched. After the next start it checks all open trades first."],
       ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
-      ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, buying and holding shares grew more than the bots did, and fell about twice as deep. On currencies every rule lost money. The results are public in wick/docs/RESULTS.md."], ["Is Wick open source?", "Its code is public, so anyone can read what it does: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
+      ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, buying and holding shares grew more than the bots did, and fell about twice as deep. On currencies every rule lost money. The results are public in wick/docs/RESULTS.md."], ["Is Wick open source?", "The software is: GPL-3.0, so anyone can read, change and share it. The robot designs are public too, but not for resale: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
     el("section", { class: "panel" }, el("h2", {}, "Close Wick"), el("p", {}, "Closing this tab leaves Wick running, so stops stay watched. This button ends it."), btn("Close Wick", { action: "quit" })),
     el("p", { class: "dim" }, `Wick companion ${s.version}. This is not investment advice.`)],
 };

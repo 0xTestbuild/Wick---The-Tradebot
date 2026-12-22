@@ -105,5 +105,5 @@ Two robots differ from the first targets. Tux is 112 mm deep instead of 100, bec
 - Replace screws into plastic with brass heat inserts at the service cover, because buyers will open it more than once.
 - One custom board can replace the controller, dial board, light discs and soldered wires. This saves the most assembly work.
 - Glued small pieces such as horns, dummy keys and pupils can come loose. Say "14 and over, not a toy" and test it. Electronics approval such as FCC and CE needs a test lab.
-- Get Larry Ewing's consent before selling Tux.
+- Selling needs the permission of the owner of this repository ([licence](../README.md#licence)). Name Larry Ewing and The GIMP with every Tux.
 - No retail box insert has been drawn yet. All six fit an inner space of 125 x 125 x 150 mm, measured on the models. A shared insert must still be designed and drop tested.

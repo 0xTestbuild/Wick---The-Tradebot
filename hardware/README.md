@@ -37,6 +37,10 @@ Exports take about 2 minutes, all pictures about half an hour on 4 cores. The te
 
 Bought parts, walls and gaps are numbers at the top of `cad/wickcad/common.py`. Change a gap there and every robot follows. Each shell is one file in `cad/wickcad/models/`.
 
+## Licence
+
+Everything in this folder is under [CC BY-NC-SA 4.0](LICENSE): print and change it for yourself, share it with credit under the same licence. Nobody but the owner of this repository may sell the shells or robots made from them. The software outside this folder is open source under [GPL-3.0](../LICENSE).
+
 ## Tux
 
-Tux was drawn by Larry Ewing (lewing@isc.tamu.edu) with The GIMP. Use and change of the image are allowed if he and The GIMP are named when someone asks ([terms as quoted on Wikipedia](https://en.wikipedia.org/wiki/Tux_(mascot))). This robot is a new 3D interpretation and keeps the credit. Ask him before selling it. Shiftforge and the other four are original shapes.
+Tux was drawn by Larry Ewing (lewing@isc.tamu.edu) with The GIMP. Use and change of the image are allowed if he and The GIMP are named when someone asks ([terms as quoted on Wikipedia](https://en.wikipedia.org/wiki/Tux_(mascot))). This robot is a new 3D interpretation and keeps the credit. Shiftforge and the other four are original shapes.

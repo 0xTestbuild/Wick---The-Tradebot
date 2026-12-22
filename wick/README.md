@@ -72,6 +72,10 @@ This replays Horizon Lab's seeded, invented market with $10 for each of three as
 
 Tests: `.venv/bin/pip install pytest`, then `bash wick/run_tests.sh`.
 
+## Licence
+
+The software is open source under [GPL-3.0](../LICENSE). The robot shells in [hardware/](../hardware/README.md) are under [CC BY-NC-SA 4.0](../hardware/LICENSE): free to print and change for yourself, not for resale.
+
 ## Credits
 
 Tux was drawn by Larry Ewing with The GIMP. The virtual robot uses the Terminus font under the SIL Open Font License 1.1 ([text](emulator/fonts/OFL.txt)). The robot uses CircuitPython and Adafruit's libraries (MIT).
