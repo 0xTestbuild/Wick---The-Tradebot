@@ -55,3 +55,7 @@ Here the change made Keycap Cat slightly worse on currencies and better on Bitco
 - Industries are calmer than single companies. Shiftforge was not tested on its five companies, because choosing today's winners would be unfair.
 - Trades use closing prices. The loss limits that need the owner, taxes, and interest on currencies were left out.
 - "How sure" in the app counts trades on the prices that the app downloads, 2023 to 2025 included. It is shown to the owner and was not used to change a rule.
+
+## Sources
+
+[ECB euro reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), [Kenneth R. French data library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html), and the [Binance public archive](https://github.com/binance/binance-public-data), licensed for personal and research use (CC BY-NC-SA 4.0). The prices are not in this repository.
