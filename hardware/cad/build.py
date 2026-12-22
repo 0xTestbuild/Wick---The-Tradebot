@@ -26,6 +26,7 @@ import trimesh
 
 sys.path.insert(0, str(Path(__file__).parent))
 from wickcad import common as C  # noqa: E402
+from wickcad import sculpt as S  # noqa: E402
 
 MODELS = ["shiftforge", "nightveil", "tux_terminal", "raster", "keycap_cat", "vault_drake"]
 TOUCH_MM3 = 1.0     # tessellation noise between touching curved faces
@@ -33,6 +34,8 @@ BED = 220.0
 
 
 def mesh(shape, tol=0.04, ang=0.18):
+    if isinstance(shape, md.Manifold):
+        return trimesh.Trimesh(*S.tris(shape), process=False)
     v, f = shape.tessellate(tol, ang)
     m = trimesh.Trimesh(np.array([p.toTuple() for p in v]), np.array(f), process=False)
     m.merge_vertices(digits_vertex=5)
@@ -83,7 +86,7 @@ def build(key, out, check_only):
         m = mesh(p.shape)
         posed = print_pose(m, p.down)
         row = dict(name=p.name, shared=p.shared, color=p.color, material=p.material, support=p.support, note=p.note, **check_mesh(p.name, m, errors))
-        if not p.shape.isValid():
+        if not isinstance(p.shape, md.Manifold) and not p.shape.isValid():
             errors.append(f"{p.name}: CAD solid not valid")
         row["print_size_mm"] = [round(float(x), 1) for x in posed.extents]
         rows.append(row)
@@ -124,7 +127,7 @@ def build(key, out, check_only):
     (out / key).mkdir(parents=True, exist_ok=True)
     (out / key / "check.json").write_text(json.dumps(info, indent=1))
     m44 = {k: np.array(C._loc(I[k])) for k in ("lcd", "dial", "pause", "tray")}
-    pickle.dump(dict(view=view, loc=m44, leds=[(tuple(map(float, p)), tuple(map(float, q))) for p, q in I["leds"]], title=robot.title), open(out / key / "view.pkl", "wb"))
+    pickle.dump(dict(view=view, loc=m44, leds=[(tuple(map(float, p)), tuple(map(float, q))) for p, q in I["leds"]], title=robot.title, feet=I.get("feet")), open(out / key / "view.pkl", "wb"))
     print(f"{key}: {len(rows)} parts, {pairs} pairs, {size.round(0)} mm, {len(errors)} problems, {time.time() - t:.0f} s")
     for e in errors:
         print("  PROBLEM", e)

@@ -43,30 +43,68 @@ def reset(samples):
     return s
 
 
-def material(name, color, rough=0.55, emit=None, power=0.0, trans=0.0, lines=False):
+def material(name, color, rough=0.62, metal=0.0, grain=0.0, coat=0.0, clear=False, glow=None, power=0.0, leds=(), reach=14.0, base=0.12):
+    """Print material. grain = fine matte texture in mm; clear = translucent filament.
+
+    A lit part is brightest at its LEDs and fades with the distance to them.
+    """
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    n = m.node_tree
-    b = n.nodes.get("Principled BSDF")
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    b = n.get("Principled BSDF")
     b.inputs["Base Color"].default_value = rgb(color)
     b.inputs["Roughness"].default_value = rough
-    if trans:
-        b.inputs["Transmission Weight"].default_value = trans
-        b.inputs["Roughness"].default_value = 0.5
-    if emit:
-        b.inputs["Emission Color"].default_value = rgb(emit)
-        b.inputs["Emission Strength"].default_value = power
-    if lines:       # 0.2 mm print layers, very faint
-        t = n.nodes.new("ShaderNodeTexCoord")
-        w = n.nodes.new("ShaderNodeTexWave")
-        w.bands_direction = "Z"
-        w.inputs["Scale"].default_value = 0.8
-        p = n.nodes.new("ShaderNodeBump")
-        p.inputs["Strength"].default_value = 0.05
-        p.inputs["Distance"].default_value = 0.05
-        n.links.new(t.outputs["Object"], w.inputs["Vector"])
-        n.links.new(w.outputs["Color"], p.inputs["Height"])
-        n.links.new(p.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Coat Weight"].default_value = coat
+    b.inputs["Coat Roughness"].default_value = 0.12
+    if clear:
+        b.inputs["Subsurface Weight"].default_value = 0.6
+        b.inputs["Subsurface Radius"].default_value = (6, 6, 6)
+        b.inputs["Subsurface Scale"].default_value = 1.0
+        b.inputs["Transmission Weight"].default_value = 0.35
+    if grain:
+        t = n.new("ShaderNodeTexCoord")
+        w = n.new("ShaderNodeTexNoise")
+        w.inputs["Scale"].default_value = 1.5
+        w.inputs["Detail"].default_value = 3
+        p = n.new("ShaderNodeBump")
+        p.inputs["Strength"].default_value = 0.55
+        p.inputs["Distance"].default_value = grain
+        link(t.outputs["Object"], w.inputs["Vector"])
+        link(w.outputs["Fac"], p.inputs["Height"])
+        link(p.outputs["Normal"], b.inputs["Normal"])
+    if glow and power:
+        b.inputs["Emission Color"].default_value = rgb(glow)
+        g = n.new("ShaderNodeNewGeometry")
+        total = None
+        for q in leds:
+            d = n.new("ShaderNodeVectorMath")
+            d.operation = "DISTANCE"
+            link(g.outputs["Position"], d.inputs[0])
+            d.inputs[1].default_value = q
+            e = n.new("ShaderNodeMath")
+            e.operation = "MULTIPLY_ADD"
+            link(d.outputs["Value"], e.inputs[0])
+            e.inputs[1].default_value, e.inputs[2].default_value = -1 / reach, 0
+            x = n.new("ShaderNodeMath")
+            x.operation = "EXPONENT"
+            link(e.outputs[0], x.inputs[0])
+            if total:
+                a = n.new("ShaderNodeMath")
+                a.operation = "ADD"
+                link(total, a.inputs[0])
+                link(x.outputs[0], a.inputs[1])
+                total = a.outputs[0]
+            else:
+                total = x.outputs[0]
+        if total:
+            k = n.new("ShaderNodeMath")
+            k.operation = "MULTIPLY_ADD"
+            link(total, k.inputs[0])
+            k.inputs[1].default_value, k.inputs[2].default_value = power, power * base
+            link(k.outputs[0], b.inputs["Emission Strength"])
+        else:
+            b.inputs["Emission Strength"].default_value = power
     return m
 
 
@@ -91,25 +129,44 @@ def put(o, m, off=(0, 0, 0)):
     o.matrix_world = mathutils.Matrix.Translation(off) @ mathutils.Matrix(np.asarray(m).tolist())
 
 
+# lit parts: glow colour, strength, reach in mm, even share; which LEDs feed them
+LIT = dict(
+    tux_ice_floe=("#22ffae", 0.5, 16, 0.10, (2, 3)),
+    nightveil_eyes=("#a050ff", 2.2, 9, 0.5, (0, 1)), nightveil_scarf_light=("#b04dff", 2.0, 16, 0.5, (2, 3)),
+    shiftforge_eye_bar=("#1fe0f0", 1.6, 9, 0.6, (0, 1)), shiftforge_lamp_left=("#1fe0f0", 1.6, 9, 0.5, (2,)), shiftforge_lamp_right=("#1fe0f0", 1.6, 9, 0.5, (3,)),
+    cat_tail=("#a45cff", 0.6, 16, 0.1, (2, 3)), cat_face_light=("#2dff86", 1.1, 14, 0.6, (0, 1)),
+    raster_slot_diffuser=("#ffa600", 1.3, 30, 0.1, (0, 1)), tux_eye_left=("#fff6e6", 0.35, 14, 0.4, (0,)), tux_eye_right=("#fff6e6", 0.35, 14, 0.4, (1,)),
+)
+
+
+def finish(name, color, matname):
+    """How a filament looks: matte, silk (metallic sheen), gloss or soft touch."""
+    if "silk" in matname:
+        return dict(rough=0.36, metal=0.75, grain=0.03)
+    if "gloss" in matname:
+        return dict(rough=0.12, coat=0.6)
+    if "dial" in name or "key" in name or "cap" in name:
+        return dict(rough=0.5, grain=0.02)
+    return dict(rough=0.62, grain=0.06)
+
+
 def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
     """Adds one robot. Returns nothing; everything is linked into the scene."""
     d = pickle.load(open(out / key / "view.pkl", "rb"))
     glow, eye = GLOW[key], EYE.get(key, GLOW[key])
+    leds = [tuple(np.array(p) + (dx, 0, FOOT)) for p, _ in d["leds"]]
     for name, v, f, col, ex, kind, matname in d["view"]:
         if kind == "elec" and not insides and name not in ("display_glass",):
             continue
         ismove = np.array(ex if explode else (0, 0, 0), float)
-        clear = "translucent" in matname
-        if clear and lit:
-            e = eye if "eye" in name else glow
-            strong = {"drake_crystal": 0.85, "cat_tail": 0.9, "tux_ice_floe": 0.4, "drake_eye_left": 2, "drake_eye_right": 2, "tux_eye_left": 0.9, "tux_eye_right": 0.9, "raster_slot_diffuser": 1.1}.get(name, 2.2)
-            mt = material(name, col, 0.35, e, strong)
-        elif clear:
-            mt = material(name, col, 0.4, trans=0.25)
+        if "translucent" in matname:
+            g, power, reach, base, which = LIT.get(name, (eye if "eye" in name else glow, 5.0, 9, 0.25, (0, 1, 2, 3)))
+            on = lit and not explode
+            mt = material(name, col, 0.32, clear=True, glow=g if on else None, power=power if on else 0, leds=[leds[i] for i in which if i < len(leds)], reach=reach, base=base)
         elif name == "display_glass":
-            mt = material(name, "#050608", 0.12)
+            mt = material(name, "#050608", 0.10)
         else:
-            mt = material(name, col, 0.6 if kind == "part" else 0.4, lines=kind == "part")
+            mt = material(name, col, **finish(name, col, matname))
         o = add_mesh(name, v, f, mt)
         o.location = (dx + ismove[0], ismove[1], FOOT + ismove[2])
     # picture on the display
@@ -124,12 +181,12 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
         m.use_nodes = True
         t = m.node_tree.nodes.new("ShaderNodeTexImage")
         t.image = bpy.data.images.load(str(HERE / "screens" / f"{key}.png"))
-        t.interpolation = "Closest"
+        t.interpolation = "Cubic"
         b = m.node_tree.nodes.get("Principled BSDF")
         b.inputs["Base Color"].default_value = (0, 0, 0, 1)
         b.inputs["Roughness"].default_value = 0.2
         m.node_tree.links.new(t.outputs["Color"], b.inputs["Emission Color"])
-        b.inputs["Emission Strength"].default_value = 1.6
+        b.inputs["Emission Strength"].default_value = 1.3
     else:
         m = material("screen", "#07080b", 0.1)
     me.materials.append(m)
@@ -141,30 +198,73 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
     # paint in the sunk pause bars
     cap = next(x for x in d["view"] if x[0] in ("shared_pause_key", "drake_pause_rune"))
     light = sum(rgb(cap[3])[:3]) < 0.9
-    pm = material("paint", "#ffffff" if light else "#33363d", 0.6)
-    for a, b in ((-3.55, -1.35), (1.35, 3.55)):
-        o = add_mesh("paint", *box_mesh(a, b, -3.55, 3.55, 7.7, 7.95), pm, smooth=False)
+    pm = material("paint", "#ffffff" if light else "#26282d", 0.6)
+    for a, b in ((-3.35, -1.25), (1.25, 3.35)):
+        o = add_mesh("paint", *box_mesh(a, b, -3.55, 3.55, 5.3, 5.55), pm, smooth=False)
         put(o, d["loc"]["pause"], np.array(cap[4] if explode else (0, 0, 0), float) + (dx, 0, FOOT))
     if not explode:
         rubber = material("rubber", "#101012", 0.9)
-        lo = min(np.asarray(x[1])[:, 2].min() for x in d["view"])
-        for x, y in ((-34, -30), (34, -30), (-34, 32), (34, 32)) if key != "raster" else ((-21, -24), (21, -24), (-21, 30), (21, 30)):
+        for x, y in d.get("feet") or ((-34, -30), (34, -30), (-34, 32), (34, 32)):
             bpy.ops.mesh.primitive_cylinder_add(radius=4, depth=FOOT, location=(dx + x, y, FOOT / 2))
             bpy.context.object.data.materials.append(rubber)
-    if lit and not explode:
-        for i, (p, back) in enumerate(d["leds"]):
-            q = np.array(p) - np.array(back) * (16 if i < 2 else 9)
-            if key == "vault_drake" and i > 1:
-                q = np.array((p[0] * 2.0, -24, 62))
-            if key == "keycap_cat" and i > 1:
-                q = np.array((p[0] - 14, p[1] - 12, 52))
-            if key == "tux_terminal" and i > 1:
-                q = np.array((p[0] * 4.2, -60, 3))
-            l = bpy.data.lights.new("led", "POINT")
-            l.energy, l.color, l.shadow_soft_size = 900 if i > 1 else 350, rgb(glow if i > 1 else eye)[:3], 5
-            o = bpy.data.objects.new("led", l)
-            o.location = tuple(q + (dx, 0, FOOT))
-            bpy.context.scene.collection.objects.link(o)
+
+
+BACK = "#cfc6c2"
+# hero cameras: the angles of DJ's reference pictures (yaw, height)
+HERO = dict(shiftforge=(-22, 5), nightveil=(-8, 5), tux_terminal=(-3, 4), raster=(-24, 7), keycap_cat=(-9, 9), vault_drake=(-20, 10))
+VIEWS = dict( front=(0, 4), side=(90, 4), rear=(180, 8), quarter=(35, 15), back=(150, 22), top=(-15, 50))
+
+
+def sweep(color):
+    """Seamless studio backdrop."""
+    v, f = [], []
+    prof = [(-2500, 0), (260, 0)] + [(260 + 340 * math.sin(a), 340 - 340 * math.cos(a)) for a in np.radians(np.arange(8, 91, 8))] + [(600, 2600)]
+    for y, z in prof:
+        v += [(-3500, y, z), (3500, y, z)]
+    f = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(prof) - 1)]
+    o = add_mesh("sweep", v, f, material("sweep", color, 0.95))
+    return o
+
+
+def studio_lights():
+    world("#efeef2", 0.42)
+    light((-420, -420, 520), (0, 0, 60), 3.2e6, 330, (1, 0.975, 0.95))        # key, big and soft
+    light((520, -300, 260), (0, 0, 70), 0.85e6, 420, (0.93, 0.96, 1))          # fill
+    light((360, 380, 420), (0, 0, 80), 1.9e6, 200, (1, 0.98, 0.95))            # rim, right
+    light((-420, 330, 330), (0, 0, 80), 1.2e6, 180, (0.92, 0.95, 1))           # rim, left
+
+
+def bounds(key, out):
+    d = pickle.load(open(out / key / "view.pkl", "rb"))
+    v = np.vstack([x[1] for x in d["view"] if x[5] == "part"])
+    return v.min(0), v.max(0) + (0, 0, FOOT)
+
+
+def studio(key, out, view, path, res=1200, samples=64, lit=True):
+    """Product picture on a seamless warm grey backdrop, like DJ's reference pictures."""
+    reset(samples)
+    load(key, out, lit, insides=view in ("rear", "back"))
+    yaw, el = np.radians(HERO[key] if view == "hero" else VIEWS[view])
+    if view not in ("rear", "back", "side"):
+        sweep(BACK)
+        studio_lights()
+    else:
+        lo, hi = bounds(key, out)
+        add_mesh("floor", [(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)], [(0, 1, 2, 3)], material("floor", BACK, 0.95), False)
+        world("#e9e4e2", 0.9)
+        k = np.array((math.sin(yaw), -math.cos(yaw), 0))
+        s = np.array((math.cos(yaw), math.sin(yaw), 0))
+        light(tuple(k * 500 - s * 400 + (0, 0, 520)), (0, 0, 60), 3.0e6, 330)
+        light(tuple(k * 300 + s * 500 + (0, 0, 260)), (0, 0, 60), 0.8e6, 400)
+    lo, hi = bounds(key, out)
+    c = (lo + hi) / 2
+    R = np.linalg.norm(hi - lo) / 2
+    dist = 520
+    p = c + dist * np.array((math.sin(yaw) * math.cos(el), -math.cos(yaw) * math.cos(el), math.sin(el)))
+    camera(tuple(p), tuple(c), 36 * dist / (2 * R * 0.80))
+    shoot(path, res, res)
+    if lit:
+        bloom(path)
 
 
 def light(p, target, energy, size, color=(1, 1, 1)):
@@ -212,6 +312,23 @@ def keyboard(x0, y0, dark, cols=9):
 def world(color, k):
     b = bpy.context.scene.world.node_tree.nodes["Background"]
     b.inputs[0].default_value, b.inputs[1].default_value = rgb(color), k
+
+
+def bloom(path, strength=0.55):
+    """Soft halo around lit parts, as a camera lens gives it. Only saturated bright pixels take part."""
+    from PIL import Image, ImageFilter
+    im = Image.open(path)
+    a = np.asarray(im.convert("RGB"), np.float32) / 255
+    mx, mn = a.max(2), a.min(2)
+    m = np.clip((mx - 0.72) / 0.2, 0, 1) * np.clip((mx - mn - 0.30) / 0.2, 0, 1)
+    src = Image.fromarray((a * m[..., None] * 255).astype(np.uint8))
+    k = im.width / 1000
+    halo = sum(np.asarray(src.filter(ImageFilter.GaussianBlur(r * k)), np.float32) / 255 * w for r, w in ((5, 0.5), (16, 0.5), (40, 0.35)))
+    out = 1 - (1 - a) * (1 - np.clip(halo * strength, 0, 1))
+    res = Image.fromarray((out * 255 + 0.5).astype(np.uint8))
+    if im.mode == "RGBA":
+        res.putalpha(im.getchannel("A"))
+    res.save(path)
 
 
 def shoot(path, w, h):
