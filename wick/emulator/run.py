@@ -100,9 +100,8 @@ def main():
     server.RequestHandlerClass = handler(world, server.server_port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     if a.quit_with_parent:
-        def watch(parent=os.getppid()):
-            while os.getppid() == parent:
-                time.sleep(0.5)
+        def watch():
+            sys.stdin.buffer.read()     # ends when the parent does, however it ended, also on Windows
             os._exit(0)
         threading.Thread(target=watch, daemon=True).start()
     runpy.run_path(str(FIRMWARE / "boot.py"))

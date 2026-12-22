@@ -74,7 +74,7 @@ class Robot:
     """The unchanged firmware on simulated electronics, in its own process."""
 
     def __init__(self, model: str):
-        self.p = subprocess.Popen([sys.executable, str(WICK / "emulator" / "run.py"), "--port", "0", "--web", "0", "--model", model, "--quit-with-parent"], stdout=subprocess.PIPE, text=True)
+        self.p = subprocess.Popen([sys.executable, str(WICK / "emulator" / "run.py"), "--port", "0", "--web", "0", "--model", model, "--quit-with-parent"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.info = json.loads(self.p.stdout.readline())
 
     def get(self, path: str) -> bytes:

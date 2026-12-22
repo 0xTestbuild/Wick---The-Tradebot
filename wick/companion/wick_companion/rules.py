@@ -26,6 +26,11 @@ class Idea:
     stop: float = 0.0               # distance of the protective stop from the entry price
 
 
+def say(p: float) -> str:
+    """A price as people write it."""
+    return f"{p:,.2f}" if p >= 100 else f"{p:.4f}"
+
+
 def smooth(x: np.ndarray, alpha: float, n: int) -> np.ndarray:
     out, v, seen = np.full(len(x), np.nan), np.nan, 0
     for i, a in enumerate(x):
@@ -86,7 +91,7 @@ def look(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
     p = c[-1]
     if bot.rule == "trend":
         f, s, x = ema(c, 20)[-1], ema(c, 60)[-1], adx(b)[-1]
-        nums = f"20 day average {f:.4g}, 60 day average {s:.4g}, trend strength {x:.0f}."
+        nums = f"20 day average {say(f)}, 60 day average {say(s)}, trend strength {x:.0f}."
         if x < 20:
             return Idea(False, "Trend is too weak", "Trend strength is below 20. " + nums)
         if not (f > s and p > f):
@@ -94,22 +99,22 @@ def look(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
         return Idea(True, "Strong up trend", nums, stop)
     if bot.rule == "stretched":
         mid, sd, r = c[-20:].mean(), c[-20:].std(), rsi(c)[-1]
-        nums = f"RSI {r:.0f}, price {p:.4g}, lower band {mid - 2 * sd:.4g}."
+        nums = f"RSI {r:.0f}, price {say(p)}, lower band {say(mid - 2 * sd)}."
         return Idea(True, "Price is stretched down", nums, stop) if r <= 30 and p < mid - 2 * sd else Idea(False, "Price is not stretched", nums)
     if bot.rule == "breakout":
         top = b.h[-56:-1].max()
-        nums = f"Price {p:.6g}, highest price of the 55 days before {top:.6g}."
+        nums = f"Price {say(p)}, highest price of the 55 days before {say(top)}."
         return Idea(True, "New 55 day high", nums, stop) if p > top else Idea(False, "No new high", nums)
     if bot.rule == "monthly":
         m = months(b, today)
         if len(m) < 10:
             return Idea(False, "Not enough history", "The rule needs 10 completed months.")
-        nums = f"Last month {m[-1]:.6g}, 10 month average {m[-10:].mean():.6g}."
+        nums = f"Last month {say(m[-1])}, 10 month average {say(m[-10:].mean())}."
         return Idea(True, "Above its 10 month average", nums, stop) if m[-1] > m[-10:].mean() else Idea(False, "Below its 10 month average", nums)
     if bot.rule == "simple":
         z = c[-50:].mean()
         move = float(np.abs(c[5:] / c[:-5] - 1)[-60:].mean())
-        nums = f"Price {p:.4g}, 50 day average {z:.4g}. A usual five day move is {move:.2%}, buying and selling costs {cost:.2%}."
+        nums = f"Price {say(p)}, 50 day average {say(z)}. A usual five day move is {move:.2%}, buying and selling costs {cost:.2%}."
         if move < 5 * cost:
             return Idea(False, "Fees would eat the gain", nums)
         return Idea(True, "Simple up trend", nums, stop) if p > z else Idea(False, "No up trend", nums)
@@ -117,7 +122,7 @@ def look(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
         if not ai.ready:
             return Idea(False, "AI has too little data", ai.text)
         mid = c[-20:].mean()
-        nums = f"Price {p:.4g}, 20 day average {mid:.4g}. AI forecast for the next day {ai.forecast:+.2%}. {ai.text}."
+        nums = f"Price {say(p)}, 20 day average {say(mid)}. AI forecast for the next day {ai.forecast:+.2%}. {ai.text}."
         if p <= mid:
             return Idea(False, "Below its 20 day average", nums)
         if not ai.leads:

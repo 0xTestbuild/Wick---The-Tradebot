@@ -41,8 +41,10 @@ To change shells, unplug the four leads: display, dial, Pause, lights. Nothing i
 python3 -m venv .venv
 .venv/bin/pip install -e wick/companion
 .venv/bin/wick doctor
-.venv/bin/wick run
+.venv/bin/wick
 ```
+
+`wick` opens the app with real prices and pretend money. `wick run` uses only the robot and an invented market.
 
 Windows: `py -m venv .venv`, then `.venv\Scripts\pip` and `.venv\Scripts\wick`. No driver should be needed on Windows 10 or later, macOS or Linux.
 

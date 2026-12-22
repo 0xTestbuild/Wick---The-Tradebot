@@ -19,11 +19,27 @@
 | Robot program compiles for CircuitPython 11.0.1 | PASSED | mpy-cross 11.0.1 |
 | Horizon Lab's own tests, with the study fingerprint | PASSED | `bash run_tests.sh` |
 
+## The app
+
+| Check | Result | How |
+| --- | --- | --- |
+| Risk levels, limits, stops, planned ends, daily and peak loss stops | PASSED | `test_app.py`, invented prices |
+| Rules agree with Horizon Lab's formulas | PASSED | `test_app.py` |
+| AI check never uses later prices, and can only stop an entry | PASSED | `test_app.py` |
+| A broker that is not the simulated one is refused, also after activation | PASSED | `test_app.py` |
+| The window refuses other sites and a missing token | PASSED | `test_app.py` |
+| Real prices: ECB rates for three currencies, Alpaca crypto quotes and daily prices | READ on 2026-12-22, about 20:48 | the running app |
+| Every section, a practice purchase and the live rehearsal, light and dark, 1240 and 390 pixels wide | PASSED, no script errors | Chromium |
+| App without Python opens, shows real prices, closes | PASSED on Linux. Windows and macOS: see the pull request's checks | `try_app.py` |
+
 ## Not checked
 
-- Windows and macOS: UNVERIFIED. The code uses only what Python and pyserial offer on all three.
+- The app on a person's own Windows or Mac, their warnings for unsigned programs, and a real robot on either: UNVERIFIED.
+- Stock prices with an Alpaca key: UNVERIFIED. No key was used.
+- Keys in Windows Credential Manager, macOS Keychain and Secret Service: UNVERIFIED. The tests use a stand in.
+- The app running for days, through sleep and network loss: UNVERIFIED.
 - The Linux rule file and `doctor --reconnect` with a real cable: UNVERIFIED.
-- Any broker: UNVERIFIED. No broker was contacted. There is no broker adapter for Wick.
+- Any broker: UNVERIFIED. No order was sent to one and no account was opened. There is no broker adapter for Wick.
 - Extensions with their reason on the holding card: checked with the simulator's scripted example. Horizon Lab's own extension did not occur in the replayed months.
 
 ## Bench tests before relying on a robot

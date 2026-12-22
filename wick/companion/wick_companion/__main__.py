@@ -60,7 +60,7 @@ def start_virtual(a: argparse.Namespace) -> tuple[subprocess.Popen, str]:
     if not (WICK / "emulator" / "run.py").exists():
         raise SystemExit("The virtual robot comes with the source code, not with the installed app")
     cmd = [sys.executable, str(WICK / "emulator" / "run.py"), "--port", "0", "--web", str(a.web), "--model", a.model or Settings().v.get("model", "shiftforge"), "--quit-with-parent"]
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     line = p.stdout.readline()
     if not line:
         raise SystemExit("The virtual robot did not start")
