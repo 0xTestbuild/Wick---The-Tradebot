@@ -55,7 +55,7 @@ def handler(world, web):
             elif path == "/state":
                 raw = world.screen.tobytes() if world.screen else b""
                 self.reply(json.dumps({"lights": world.lights, "duty": world.duty, "usb": world.usb, "frame": hashlib.md5(raw).hexdigest(), "words": world.words, "setup": world.usb_setup,
-                                       "display": world.display_args, "sent": len(world.link.log)}).encode())
+                                       "display": world.display_args, "sent": len(world.link.log), "looks": world.looks}).encode())
             elif path == "/sent":
                 self.reply(b"".join(world.link.log[-200:]), "text/plain")
             else:

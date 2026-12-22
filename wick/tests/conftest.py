@@ -138,14 +138,22 @@ class Bench:
         self.link = Link(f"socket://127.0.0.1:{self.robot.info['port']}")
         self.until(lambda: self.b.linked)
 
+    def noticed(self, rounds: int = 2) -> None:
+        """Wait until the robot has gone through its loop this often, however slow this computer is."""
+        n = self.robot.state()["looks"]
+        self.until(lambda: self.robot.state()["looks"] >= n + rounds)
+
     def key(self, name: str, seconds: float) -> None:
         self.robot.do(**{name: True})
+        self.noticed()
         self.wait(seconds)
         self.robot.do(**{name: False})
+        self.noticed()
         self.wait(0.08)
 
     def turn(self, n: int) -> None:
         self.robot.do(turn=n)
+        self.noticed(5)                 # see the turn, tell the companion, get the answer, draw it
         self.wait(0.15)
 
     def close(self) -> None:

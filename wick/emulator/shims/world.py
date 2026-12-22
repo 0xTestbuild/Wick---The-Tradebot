@@ -6,6 +6,7 @@ import threading
 dial_position = 0              # as the dial board counts it
 dial_pressed = False
 pause_pressed = False
+looks = 0                      # how often the program has read the Pause key, once per round of its loop
 dial_present = True
 usb = True
 lights = [(0, 0, 0)] * 5

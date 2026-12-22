@@ -27,6 +27,7 @@ class DigitalInOut:
     @property
     def value(self):
         assert self.pin.name == "D5" and self.pull == Pull.UP, "only Pause is read, and it needs its pull up"
+        world.looks += 1
         return not world.pause_pressed
 
     def deinit(self):

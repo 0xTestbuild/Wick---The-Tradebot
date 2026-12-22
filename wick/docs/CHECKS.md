@@ -46,7 +46,8 @@
 
 1. The program starts and has memory to spare on a real Feather RP2040.
 2. Picture position, rotation and colours of the display.
-3. Dial direction, clicks per step, and press travel with the knob on.
+3. Dial direction, clicks per step, and press travel and force with the knob on. The shells assume 4 N, because the maker gives no value.
+   Also try quick taps: the program reads the keys once per round, so a tap during a slow screen redraw could be missed.
 4. Current at 5 V: idle, all lights at level 10, and brightness 10. Must stay under 330 mA.
 5. Inrush at plug in, compared with the 10 uF that USB allows.
 6. Light data at about 4.3 V supply, with the final cable lengths.

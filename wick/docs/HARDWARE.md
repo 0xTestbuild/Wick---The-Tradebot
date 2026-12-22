@@ -40,7 +40,7 @@ That leaves about $9 of the $60 target for filament and screws when the cable is
 - The diode is there for the lights' data input. It needs 0.7 times its supply: 3.5 V at 5 V, but about 3.0 V at 4.3 V, which 3.3 V data reaches.
 - The Pause plug and the light plug have the same shape. With GND on pin 1, signal on pin 2 and light power on pin 3 of the light plug only, swapping them connects no supply to a signal.
 - Cover the Feather's battery socket. It is not used.
-- Light order: 0 and 1 are the eyes, 2 and 3 the signature detail. Raster uses all four as its amber slot. A fifth light sits on the dial board.
+- Light order: 0 and 1 are the eyes, 2 and 3 the signature detail. In Raster, 0 and 1 sit behind the amber slot and 2 and 3 behind the side vents. In Tux, 2 and 3 shine down into the ice floe. A fifth light sits on the dial board.
 
 ## Power
 
@@ -64,7 +64,7 @@ All lights white at full value would need 5 x 55.5 = 278 mA and bring the total 
 
 ![Screens](img/screens-actual-size.svg)
 
-[This sheet](img/screens-actual-size.svg) prints at true size at 100%. The picture area is 42.72 x 22.70 mm. By calculation, small text has capitals about 2.4 mm high. Dial and Pause positions differ per shell and come with the shell drawings.
+[This sheet](img/screens-actual-size.svg) prints at true size at 100%. The picture area is 42.72 x 22.70 mm. By calculation, small text has capitals about 2.4 mm high. Dial and Pause positions differ per shell and come with the shell drawings in `hardware/`.
 
 | Critical dimension | mm | Source |
 | --- | --- | --- |

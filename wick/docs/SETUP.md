@@ -2,7 +2,7 @@
 
 ## Simplest first build
 
-Build the electronics open on the desk first, without a shell. Plug in only the Feather, the display and the dial, and test them. Then add Pause and the lights. Print the small fit test pieces for the display window, the Pause cutout and the dial hole before any shell. They come with the shell files.
+Build the electronics open on the desk first, without a shell. Plug in only the Feather, the display and the dial, and test them. Then add Pause and the lights. Print the small fit test pieces for the display window, the Pause cutout and the dial hole before any shell. They come with the shell files: see `hardware/docs/PRINT_AND_BUILD.md`, and `hardware/docs/PARTS.md` for plastic, hours and cost.
 
 ## 1. Put the robot program on the Feather
 
