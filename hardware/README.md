@@ -1,0 +1,42 @@
+# Wick robots: shells and print files
+
+Six desk robots for the same electronics. Each one shows a trade, lets you approve it with the dial and stops new entries with the Pause key.
+
+![All six at the same scale](docs/img/comparison.jpg)
+
+**Status: designed and checked on the computer. Nothing has been printed yet.** All pictures are renders of the real CAD parts.
+
+| Robot | Personality | For | Hardest part to print | One hand |
+| --- | --- | --- | --- | --- |
+| [Shiftforge](docs/img/shiftforge.jpg) | Loud pit crew chief | Racing and mech fans | Back with spine, about 15 g of support | Thumb on the wheel hub, fingers behind the spine |
+| [Nightveil](docs/img/nightveil.jpg) | Patient night watch | Stealth and RPG players | Scarf, a thin ring on supports | Thumb on the sash knot, then up to the slate for Pause |
+| [Tux Terminal](docs/img/tux_terminal.jpg) | Cheerful scientist | Linux users, tinkerers | Body, a tall hollow print | Thumb on the gold dial, fingers on the flipper |
+| [Raster](docs/img/raster.jpg) | Dry floor veteran of 1987 | Retro PC fans | Case, printed face down | Hand over the top, thumb on the coral wheel |
+| [Keycap Cat](docs/img/keycap_cat.jpg) | Kind, sleepy coach | Beginners, cosy desks | Head, thin dome with ears | Turn and press the big keycap from above |
+| [Vault Drake](docs/img/vault_drake.jpg) | Proud, grumpy hoarder | Fantasy and tabletop players | Head, small spikes | Turn and press the bronze collar from above |
+
+- [How to print and build](docs/PRINT_AND_BUILD.md): start here
+- [Every part with grams, hours and cost](docs/PARTS.md)
+- [Cut views with walls, boards and USB room](docs/img/sections.png)
+- [Electronics, wiring and parts list](../wick/docs/HARDWARE.md)
+
+## Make the files yourself
+
+```bash
+cd hardware/cad
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python build.py                    # STEP and STL into out/, stops with an error if a check fails
+.venv/bin/python build.py --model raster     # one robot only
+sudo apt install prusa-slicer && .venv/bin/python slice_estimate.py
+.venv/bin/python stability.py && .venv/bin/python make_docs.py
+.venv/bin/python sections.py --out out
+.venv/bin/python render.py && .venv/bin/python render.py --lineup && .venv/bin/python sheets.py
+```
+
+Exports take about 2 minutes, all pictures about half an hour on 4 cores. The tested setup is Python 3.13 on Linux with the versions in `requirements.txt`.
+
+Bought parts, walls and gaps are numbers at the top of `cad/wickcad/common.py`. Change a gap there and every robot follows. Each shell is one file in `cad/wickcad/models/`.
+
+## Tux
+
+Tux was drawn by Larry Ewing (lewing@isc.tamu.edu) with The GIMP. Use and change of the image are allowed if he and The GIMP are named when someone asks ([terms as quoted on Wikipedia](https://en.wikipedia.org/wiki/Tux_(mascot))). This robot is a new 3D interpretation and keeps the credit. Ask him before selling it. Shiftforge and the other four are original shapes.
