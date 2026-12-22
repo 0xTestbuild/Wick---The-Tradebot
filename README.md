@@ -246,7 +246,7 @@ Live crypto prices with simulated money, no key needed:
 .venv/bin/python -m horizonlab console binance
 ```
 
-Your OANDA practice account, with its entries in `.env`. Run only one bot on an account at a time:
+Your OANDA practice account, with its entries in `.env` and $100 for each currency pair, the same run as `paper oanda`. `--budget` changes the amount and starts a run of its own. Run only one bot on an account at a time:
 
 ```bash
 .venv/bin/python -m horizonlab console oanda --paper

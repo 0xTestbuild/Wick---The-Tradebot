@@ -90,7 +90,7 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 
 **Added at 22:20: the bot's bottom line on the control page.** All 329 tests passed, 1 of them new. Same fingerprint. The words BUY NOW, HOLD, SELL, WAIT and PAUSE were each seen in the practice market with invented prices. On live prices UNVERIFIED, because no decision time fell in a run of the control page yet.
 
-**Added at 22:45: everything merged.** The $100 default, the control page, the Wick app and robot program, and the robot shells in one tree: all 340 tests passed, same fingerprint, so section 2 still holds. The tests in `wick/` passed on the same tree. Known difference: `console oanda --paper` still uses $10 for each pair, while `paper oanda` uses $100.
+**Added at 22:45: everything merged.** The $100 default, the control page, the Wick app and robot program, and the robot shells in one tree: all 340 tests passed, same fingerprint, so section 2 still holds. The tests in `wick/` passed on the same tree. One gap was found and closed at 22:50: `console oanda --paper` used $10 for each pair. It now continues the same $100 run as `paper oanda`. After that change all 341 tests passed.
 
 **Added at 19:30: $100 for each currency pair on OANDA Practice.** The full run of 325 tests at 19:29 had 9 failures in `test_shadow_runner.py`, caused by a missing import. After the fix that file passed; the other tests had passed and were not repeated. New tests cover a position above $10 and within $100, its exit, the separate ledger, a refused change of amount and an account that is too small. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds.
 

@@ -309,3 +309,19 @@ def test_the_bottom_line_repeats_what_was_decided(sim):
     assert word(s)["word"] == "SELL"
     until(sim, lambda: not eng.open)
     assert word(s)["record"]["n"] == 1
+
+
+def test_the_console_continues_the_same_paper_run_as_the_paper_command(monkeypatch, tmp_path):
+    from horizonlab import cli
+    from horizonlab.adapters import paper
+    made = []
+
+    class Fake:
+        def __init__(self, venue, home, **kw):
+            made.append(kw)
+            raise paper.MissingCredentials("no key")
+    monkeypatch.setattr(paper, "PaperRunner", Fake)
+    monkeypatch.setattr(paper, "connect", lambda *a: None)
+    assert cli.main(["--home", str(tmp_path), "console", "oanda", "--paper"]) == 2
+    assert cli.main(["--home", str(tmp_path), "console", "oanda", "--paper", "--budget", "10"]) == 2
+    assert [(m["run_id"], m["budget_usd"]) for m in made] == [("paper-oanda-100", 100), ("paper-oanda", 10)]
