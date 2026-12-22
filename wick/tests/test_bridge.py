@@ -6,7 +6,7 @@ from conftest import Rig
 
 from wick_companion import wick_proto as proto
 from wick_companion.bridge import AUTO_PHRASE, closed_card
-from wick_companion.desk import Closed, LiveRefused, Refused
+from wick_companion.desk import Closed, LiveRefused, Refused, usd
 from wick_companion.simulator import SimDesk
 
 
@@ -206,3 +206,17 @@ def test_noise_on_the_wire_is_dropped():
     bad = good.replace(b"press", b"pause")
     assert [m["t"] for m in lines.feed(b"\xff\x00junk\n" + bad + good[:5])] == [] and [m["t"] for m in lines.feed(good[5:])] == ["press"]
     assert list(lines.feed(b"x" * 5000 + b"\n" + good)) == [{"t": "press"}]
+
+
+def test_home_shows_the_open_result(rig):
+    rig.plug()
+    c = rig.last("card")
+    assert (c["label"], c["amount"], c["tone"], c["foot"]) == ("OPEN P&L USD", "$0.00", "", "No open trade")
+    rig.approve(rig.look("plan", "ACME"))
+    rig.go(5)
+    rig.b.pinned, rig.b.view = None, 0
+    c = rig.b.card()
+    assert c["amount"] == usd(sum(h.estimate for h in rig.desk.holdings()), True) != "$0.00"
+    assert c["tone"] == "bad" and c["amount"].startswith("-")       # the fees come first
+    rig.b.set("streaming", True)
+    assert "amount" not in rig.b.card()

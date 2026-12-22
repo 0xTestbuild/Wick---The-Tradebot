@@ -17,14 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = {   # name on PyPI, version, sha256 of the wheel
     "adafruit-circuitpython-busdevice": ("5.2.17", "5a834fbe0b88b07d20494bec566815da154aa4b1b668e2e665277b34b3578e44"),
-    "adafruit-circuitpython-display-text": ("5.0.7", "17394da89379fb7b190a6527c161f5b45f8c4e8748095bde6864ace10cb02dfc"),
     "adafruit-circuitpython-neopixel": ("6.4.2", "1a471557e7b82c98894ec27c23910149c5ef76ce39420f054773943dfe56970e"),
     "adafruit-circuitpython-pixelbuf": ("2.1.0", "6ac47751fea2e64c8f7c4e93980ee560debad40dda5f646fdcb90a7ff44a12c3"),
     "adafruit-circuitpython-seesaw": ("1.18.2", "d1b39e8b1144403c468a6995dab38ac36757f9ce485513b18b0a52a1292c2f32"),
     "adafruit-circuitpython-st7789": ("2.1.6", "be280692b3d368f09e6979c56484662b6583b218e3e8db7d8e101734215bd0a1"),
 }
-SKIP = ("adafruit_seesaw/crickit", "adafruit_seesaw/robohat", "adafruit_seesaw/tftshield18", "adafruit_display_text/bitmap_label", "adafruit_display_text/scrolling_label",
-        "adafruit_display_text/outlined_label", "adafruit_display_text/text_box", "adafruit_seesaw/analoginput", "adafruit_seesaw/keypad", "adafruit_seesaw/pwmout")
+SKIP = ("adafruit_seesaw/crickit", "adafruit_seesaw/robohat", "adafruit_seesaw/tftshield18", "adafruit_seesaw/analoginput",
+        "adafruit_seesaw/keypad", "adafruit_seesaw/pwmout")
 
 
 def get(url):
@@ -63,6 +62,7 @@ def main():
     for f in sorted((ROOT / "firmware").iterdir()):
         if f.suffix in (".py", ".toml"):
             shutil.copy(f, out / f.name)
+    shutil.copytree(ROOT / "firmware" / "fonts", out / "fonts")
     print(f"{out}: {sum(f.stat().st_size for f in out.rglob('*') if f.is_file()):,} bytes")
     if a.mpy:
         small = ROOT / "dist" / "CIRCUITPY_mpy"

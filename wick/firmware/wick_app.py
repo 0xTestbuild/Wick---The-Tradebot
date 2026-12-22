@@ -17,7 +17,7 @@ import wick_proto
 from wick_hw import Hardware
 from wick_ui import UI
 
-FIRMWARE = "1.0.0"
+FIRMWARE = "1.1.0"
 HOLD_S = 1.2            # length of the approval hold
 SETTLE_S = 0.4          # a preview must have been visible this long before the press that approves it
 RESUME_S = 1.0          # length of the Pause hold that resumes
@@ -177,9 +177,12 @@ class App:
         elif self.card and self.card.get("kind") != "idle":
             self.ui.card(mode, state, tone, self.card)
         else:
-            idle = self.model["idle"]
-            line = "New entries are paused" if s.get("paused") else idle[int((now - self.t0) / 20) % len(idle)]
-            self.ui.idle(mode, state, tone, line, (self.card or {}).get("foot", "Turn the dial"))
+            idle, c = self.model["idle"], self.card or {}
+            line = idle[int((now - self.t0) / 20) % len(idle)]
+            if "amount" in c:
+                self.ui.home(mode, state, tone, c, c.get("foot") or line)
+            else:
+                self.ui.idle(mode, state, tone, "New entries are paused" if s.get("paused") else line, c.get("foot", "Turn the dial"))
         return s.get("light", "")
 
     def tick(self):

@@ -25,7 +25,7 @@ def buy_acme(b, name="", approve=True):
     b.see("ACME SHORT TERM", "BUY 1", "$9.90")
     shot(b, name + "2-plan")
     b.key("dial", 0.1)
-    b.see("PAPER", "BUY ACME", "1 @ 9.90", "MARKET", "FEE $0.10", "TOTAL $10.00", "HOLD DIAL TO APPROVE")
+    b.see("SIM", "BUY ACME", "1 @ 9.90", "MARKET", "FEE $0.10", "TOTAL $10.00", "HOLD DIAL TO APPROVE")
     b.wait(0.5)
     shot(b, name + "3-preview")
     if approve:
@@ -41,7 +41,7 @@ def test_ten_dollar_trade_on_every_model(bench, model):
     b = bench(model)
     b.plug()
     buy_acme(b, f"{model}-")
-    b.see("PAPER", "BUY ACME", "FILLED", "FEE $0.10")
+    b.see("SIM", "BUY ACME", "FILLED", "FEE $0.10")
     shot(b, f"{model}-4-filled")
     b.until(lambda: b.desk.market.price("ACME") == D("9.95"))
     b.turn(1)
@@ -55,7 +55,7 @@ def test_ten_dollar_trade_on_every_model(bench, model):
     b.see("SELL ACME", "1 @ 9.95", "FEE $0.10", "TOTAL $9.85")
     b.wait(0.5)
     b.key("dial", 1.4)
-    b.see("PAPER", "PRICE UP 0.5%", "YOU LOST $0.15", "IN 9.90 OUT 9.95", "FEES $0.20", "ACME CASH $9.85")
+    b.see("SIM", "PRICE UP 0.5%", "YOU LOST $0.15", "IN 9.90 OUT 9.95", "FEES $0.20", "ACME CASH $9.85")
     shot(b, f"{model}-6-result")
     assert b.desk.balance("ACME") == D("9.85")
     assert [(o["side"], o["state"]) for o in orders(b)] == [("BUY", "FILLED"), ("SELL", "FILLED")]
@@ -102,7 +102,7 @@ def test_streaming_hides_money_and_locks(bench):
     b.b.set("streaming", True)
     b.b.status()
     b.b.show(force=True)
-    w = b.see("ON STREAM", "Approvals are locked", "PAPER")
+    w = b.see("ON STREAM", "Approvals are locked", "SIM")
     assert "$" not in w and "ACME" not in w
     shot(b, "streaming")
     b.key("dial", 1.4)

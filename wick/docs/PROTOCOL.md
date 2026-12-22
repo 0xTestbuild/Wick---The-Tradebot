@@ -18,7 +18,7 @@ The computer sends nothing until the port has said a valid `hello`.
 | --- | --- | --- |
 | `welcome` | v | the version. Another version ends the conversation |
 | `status` | mode, state, tone, light, paused, streaming, level, quiet, model | twice a second. `mode` is on every linked screen |
-| `card` | title, big, lines, foot, and tones | a screen for reading |
+| `card` | title, big, lines, foot, and tones. The home card (`kind` idle) has label, amount and tone | a screen for reading |
 | `preview` | id, mode, side, symbol, qty, type, price, fee, total, ttl, opens | one exact order |
 
 ## A purchase
