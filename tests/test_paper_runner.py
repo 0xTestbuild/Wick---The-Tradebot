@@ -12,7 +12,7 @@ from horizonlab.adapters.common import Bar
 from horizonlab.adapters.feed import PollingFeed
 from horizonlab.adapters.lease import LeaseHeld, LeaseLost, LeaseStore
 from horizonlab.adapters.live_gate import GateFacts, LiveRefused, require_live
-from horizonlab.adapters.paper import NotReady, PaperRunner, check_connection, connect
+from horizonlab.adapters.paper import NotReady, PaperRunner, check_connection, connect, paper_run_id
 from horizonlab.config import Category, Settings
 from horizonlab.data.cache import ParquetCache
 from horizonlab.models import BrokerTimeout, Quote
@@ -94,6 +94,40 @@ def test_entry_restart_and_scheduled_exit(venue, tmp_path):
     assert eng.store.one("SELECT status FROM runs")[0].startswith("stopped at")
     rep = r2.report()
     assert rep["ledger_order_states"]["FILLED"] == 2 and "MISMATCH" not in rep["reconciliations"]
+
+
+def test_oanda_run_with_100_dollars_uses_them_and_keeps_its_own_ledger(tmp_path):
+    sym, px, review = CASES["oanda"]
+    clock = SteppingClock(review - timedelta(minutes=20))
+    ex, script, end = FakeExchange(clock, px), Script(px), review + timedelta(days=3)
+    r = runner("oanda", tmp_path, ex, clock, budget_usd=D(100), run_id=paper_run_id("oanda", D(100)))
+    eng = begin(r, script, end)
+    drive(r, clock, review + timedelta(minutes=3), step=60)
+    tr = next(iter(eng.trades.values()))
+    used = eng.value(next(iter(eng.ledger.sleeves)))["exposure"]
+    assert tr.status == "OPEN" and 10 < used <= 100
+    row = eng.store.one("SELECT run_id, label, multiplier FROM runs")
+    assert tuple(row) == ("paper-oanda-100", "Paper: oanda sandbox, $100 per instrument", "10")
+    r.stop("test")
+    with pytest.raises(NotReady, match=r"created with \$100 per instrument, not \$10"):
+        runner("oanda", tmp_path, ex, clock, budget_usd=D(10), run_id="paper-oanda-100").start(end)
+    with pytest.raises(NotReady, match="One account serves one profile"):
+        runner("oanda", tmp_path, ex, clock).start(end)                 # the $10 run may not start while this one holds a position
+    r2 = runner("oanda", tmp_path, ex, clock, run_id="paper-oanda-100")  # without an amount, as the admin commands do: the stored one stays
+    eng = begin(r2, script, end)
+    assert next(iter(eng.ledger.sleeves.values())).cap_usd == 100
+    drive(r2, clock, tr.original_deadline + timedelta(minutes=5))
+    assert eng.trades[tr.trade_id].status == "CLOSED" and ex.pos.get(sym, 0) == 0
+    r2.stop("test")
+    assert "MISMATCH" not in r2.report()["reconciliations"]
+
+
+def test_account_must_cover_the_whole_amount(tmp_path):
+    clock = SteppingClock(CASES["oanda"][2] - timedelta(minutes=20))
+    ex = FakeExchange(clock, CASES["oanda"][1])
+    with pytest.raises(NotReady, match="the profile needs 100000000"):
+        runner("oanda", tmp_path, ex, clock, budget_usd=D(100_000_000)).start(clock.now())
+    assert not ex.orders
 
 
 def test_lost_reply_keeps_funds_reserved_and_is_reconciled(tmp_path):

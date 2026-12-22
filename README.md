@@ -188,9 +188,11 @@ Run the bot for a limited time and number of entries:
 .venv/bin/python -m horizonlab paper oanda --minutes 60 --max-orders 5
 ```
 
+On OANDA each currency pair may use **$100** of sandbox money ($300 for the three pairs), on Alpaca and Binance $10. `--budget` sets another amount. The amount belongs to a run and never changes: the $100 run has its own ledger, `paper-oanda-100`, and the earlier $10 run stays `paper-oanda` (continue it with `--budget 10`). One account serves one of them at a time.
+
 **Protective stops and planned exits work only while this process runs.** Entries happen only at the daily review time, so a run must cover it: 15:30 New York for SPY, 16:30 New York for currencies, 23:30 UTC for crypto.
 
-After a loss halt or an unexplained account change, look at the account, then release it. Your name and reason are recorded:
+After a loss halt or an unexplained account change, look at the account, then release it. Your name and reason are recorded. On OANDA this acts on the $100 run; add `--run-id paper-oanda` for the $10 run:
 
 ```bash
 .venv/bin/python -m horizonlab reset-drawdown alpaca SPY --operator "your name" --why "reason"
