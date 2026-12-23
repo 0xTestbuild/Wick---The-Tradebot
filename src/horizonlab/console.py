@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .config import Mode
-from .control import Control
+from .control import DEMO_LIFE_S, Control
 from .realmarket import RealMarket
 from .util import dumps
 
@@ -137,7 +137,7 @@ def run_bot(desk: Desk, runner: Any, hours: float, poll_s: float = 5) -> dict[st
     if runner.mode not in (Mode.PAPER, Mode.SHADOW):
         raise ValueError("the control page works with paper and shadow runs only")
     until = runner.clock.now() + timedelta(hours=hours)
-    control = Control(runner.start(until))
+    control = Control(runner.start(until), start_auto=True, life_s=DEMO_LIFE_S)               # demo money only, so nothing waits for an approval unless the owner asks for it
     why = f"the requested {hours:g} hours are over"
     show = lambda: desk.publish(control.state() | {"venue": runner.venue.name})      # noqa: E731
     try:

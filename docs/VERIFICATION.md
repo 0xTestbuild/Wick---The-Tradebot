@@ -67,6 +67,7 @@ Run `bash run_tests.sh`. Broker behaviour is tested against simulated servers (`
 | Shadow mode on real Binance prices, simulated account | connection PASSED, trades UNVERIFIED | run through the control page: prices kept changing, records matched twice, no trade because no decision time fell in that period | 19:54 |
 | Daily decision on live Binance prices, simulated account, $10 per coin | PASSED, no trade | control page across 23:30: BTC, ETH and SOL reviewed, each had a signal and was refused as BELOW_VENUE_MINIMUM. Records matched, no order sent | 23:30 |
 | Same with $1,000 per coin, now the default of the control page | start PASSED, decision and trade UNVERIFIED | the run started on live prices, records matched. The next decision is 2026-12-23 23:30 | 23:45 |
+| Control page trades by itself unless the owner chooses Ask me first; the choice stays after a reload and a restart; a waiting trade is entered when Trade for me is pressed | PASSED, practice market and simulated OANDA server | `test_console.py`, and the page in Chromium. All 354 tests passed | 2026-12-23 04:00 |
 | Shadow mode on real OANDA or Alpaca prices | UNVERIFIED | no key here | |
 
 **Added at 19:32: the `webdata` command.** It writes one run as JSON for a private web page. All 315 tests passed. The trading engine and the study code are unchanged (same fingerprint), so section 2 still holds. The page itself is not in this repository. It was opened in Chromium with the demo records, in light and dark mode and at phone width. With OANDA paper records it is UNVERIFIED.
