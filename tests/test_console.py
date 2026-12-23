@@ -324,7 +324,7 @@ def test_the_console_continues_the_same_paper_run_as_the_paper_command(monkeypat
     monkeypatch.setattr(paper, "connect", lambda *a: None)
     assert cli.main(["--home", str(tmp_path), "console", "oanda", "--paper"]) == 2
     assert cli.main(["--home", str(tmp_path), "console", "oanda", "--paper", "--budget", "10"]) == 2
-    assert [(m["run_id"], m["budget_usd"]) for m in made] == [("paper-oanda-100", 100), ("paper-oanda", 10)]
+    assert [(m["run_id"], m["budget_usd"]) for m in made] == [("paper-oanda-1000", 1000), ("paper-oanda", 10)]
 
 
 def test_the_console_gives_each_coin_a_thousand_simulated_dollars(monkeypatch, tmp_path):

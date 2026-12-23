@@ -137,7 +137,7 @@ def test_review_and_drawdown_are_released_only_by_an_audited_action(tmp_path):
 
 
 @pytest.mark.parametrize("venue,args,run_id,budget", [
-    ("oanda", (), "paper-oanda-100", 100), ("oanda", ("--budget", "10"), "paper-oanda", 10), ("alpaca", (), "paper-alpaca", 10), ("binance", (), "paper-binance", 10)])
+    ("oanda", (), "paper-oanda-1000", 1000), ("oanda", ("--budget", "10"), "paper-oanda", 10), ("alpaca", (), "paper-alpaca", 10), ("binance", (), "paper-binance", 10)])
 def test_amount_per_instrument_of_a_paper_run(tmp_path, monkeypatch, venue, args, run_id, budget):
     from horizonlab.adapters import paper
     seen = {}
