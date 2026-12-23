@@ -420,7 +420,7 @@ def cmd_console(a: argparse.Namespace) -> int:
         from .simulator import Simulator
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
-            sim = Simulator(Path(tmp) / "practice.sqlite", start_auto=True)
+            sim = Simulator(Path(tmp) / "practice.sqlite", start_auto=True, life_s=3600)
             try:
                 open_console(lambda desk: run_practice(desk, sim), a.port, a.lan)
             except KeyboardInterrupt:

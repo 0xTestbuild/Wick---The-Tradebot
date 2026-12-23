@@ -23,6 +23,7 @@ from .engine import PORTFOLIO, Candidate, Engine, Scan
 from .models import OrderState
 from .util import D, D0, ceil_step, ds, floor_step, iso, money
 
+DEMO_LIFE_S = 3600                               # with demo money a card stays open as long as its entry window. The price limit and every check still apply
 PREVIEW_LIFE_S = 60                              # how long a preview may be approved before it must be read again
 KEY = "owner:control"
 # Each level: share of the size the bot itself would take, and the losses of the whole account at which new entries stop.
