@@ -88,6 +88,27 @@ def test_decline_and_no_answer_send_nothing(sim):
     assert {r[0] for r in rows(sim, "SELECT reason_code FROM decisions WHERE reason_code LIKE '%OWNER' OR reason_code='NOT_APPROVED_IN_TIME'")} == {"DECLINED_BY_OWNER", "NOT_APPROVED_IN_TIME"}
 
 
+def test_trade_for_me_enters_what_waits_and_never_asks_again(sim, tmp_path):
+    c = sim.control
+    first(sim)
+    sim.t.t = 500                                                            # also a card that is too old to approve
+    assert c.command("press-1", "auto")["ok"] and not c.previews
+    assert sim.eng.trades
+    seen = len(sim.eng.trades)
+    for _ in range(3000):
+        sim.step()
+        assert not c.previews
+        if len(sim.eng.trades) > seen + 2:
+            break
+    assert len(sim.eng.trades) > seen + 2
+    clean(sim, tmp_path)
+
+
+def test_a_choice_that_nobody_made_does_not_switch_automatic_trading_off(sim):
+    sim.control.command("press-1", "level", "safe")                          # saved while the bot was asking, but the owner never chose that
+    assert Control(sim.eng, start_auto=True).auto
+
+
 def test_an_old_preview_must_be_read_again(sim):
     pid, c = first(sim), sim.control
     sim.t.t = 61
@@ -141,8 +162,10 @@ def test_choice_and_pause_survive_a_restart_and_unknown_buttons_are_refused(sim)
     assert not c.auto and c.command("press-1", "auto")["ok"] and c.command("press-2", "pause")["ok"]
     again = Control(sim.eng)
     assert again.auto and again.pause_flag
+    assert c.command("press-5", "ask")["ok"] and not Control(sim.eng, start_auto=True).auto      # a chosen Ask me first stays too
+    assert c.command("press-6", "auto")["ok"] and not c.pause_flag                               # trade for me also ends a pause
     assert not c.command("press-3", "go_live")["ok"] and not c.command("press-4", "reset_halt", "BTC/USDT")["ok"]
-    assert len(rows(sim, "SELECT 1 FROM journal WHERE event_type='OWNER_COMMAND'")) == 4
+    assert len(rows(sim, "SELECT 1 FROM journal WHERE event_type='OWNER_COMMAND'")) == 6
 
 
 def call(s, path, body=None, key="right-key"):
@@ -154,8 +177,9 @@ def call(s, path, body=None, key="right-key"):
         return e.code, e.read()
 
 
-def test_page_on_the_practice_account_runner(tmp_path):
-    """The whole path on a simulated broker: page, approval, order at the broker, fill, close, stop."""
+@pytest.mark.parametrize("asks", [True, False])
+def test_page_on_the_practice_account_runner(tmp_path, asks):
+    """The whole path on a simulated broker: page, approval or the bot by itself, order at the broker, fill, close, stop."""
     sym, px, review = CASES["oanda"]
     clock = SteppingClock(review - timedelta(minutes=1))
     ex = FakeExchange(clock, px)
@@ -174,7 +198,9 @@ def test_page_on_the_practice_account_runner(tmp_path):
     def later(seconds, publish):                                             # the clock only moves when the round is over
         st = json.loads(desk.text)
         todo = None
-        if st["previews"] and "approve" not in seen:
+        if asks and "ask" not in seen:
+            todo = ("ask", "")
+        elif st["previews"] and "approve" not in seen:
             todo = ("approve", st["previews"][0]["id"])
         elif any(t["status"] == "OPEN" for t in st["trades"]) and "close" not in seen:
             todo = ("close", st["trades"][0]["id"])
@@ -194,7 +220,7 @@ def test_page_on_the_practice_account_runner(tmp_path):
     finally:
         s.shutdown()
         s.server_close()
-    assert set(seen) == {"approve", "close", "stop"} and all(x["ok"] for x in seen.values()), seen
+    assert set(seen) == ({"ask", "approve"} if asks else set()) | {"close", "stop"} and all(x["ok"] for x in seen.values()), seen
     assert [o.state for o in ex.orders.values()] == ["FILLED", "FILLED"] and not ex.pos.get(sym)
     c = sqlite3.connect(tmp_path / "paper.sqlite")
     assert not [k.name for k in audit(c, "paper-oanda") if k.problems]

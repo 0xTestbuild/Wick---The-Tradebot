@@ -53,7 +53,8 @@ class Control:
         self.stop_requested = False
         kv = eng.kv(KEY) or {}
         self.pause_flag = bool(kv.get("paused", False))
-        self.auto = bool(kv.get("auto", start_auto))
+        self.chosen = bool(kv.get("chosen", False))                        # the owner pressed one of the two buttons, so a restart keeps that choice
+        self.auto = bool(kv["auto"]) if self.chosen else start_auto or bool(kv.get("auto", False))
         self.level = kv["level"] if kv.get("level") in LEVELS else start_level
         self._admit = eng._admit
         eng._admit = self._gate                                            # type: ignore[method-assign]
@@ -121,11 +122,25 @@ class Control:
 
     def expire(self) -> None:
         """An unanswered preview ends with its entry window. The refusal is recorded."""
+        self._enter_waiting()
         for p in list(self.previews.values()):
             if self.eng.now() >= p.sc.expires:
                 del self.previews[p.id]
                 self._skip(p.c, p.sc, "NOT_APPROVED_IN_TIME", "You did not approve it before its entry window ended.")
                 self._say(f"{p.c.symbol}: not approved in time, so no order was sent.")
+
+    def _enter_waiting(self) -> int:
+        """When the bot decides, nothing may keep waiting for an answer. Every check runs again at this moment, as for a press of the owner."""
+        if not self.auto or self.pause_flag or self.eng.om.uncertain():
+            return 0
+        n = len(self.eng.trades)
+        for p in [p for p in self.previews.values() if self.eng.now() < p.sc.expires]:
+            del self.previews[p.id]
+            if why := self.level_stop():
+                self._skip(p.c, p.sc, "RISK_LEVEL_STOP", why)
+            elif c := self._again(p):
+                self._admit(c, p.sc)
+        return len(self.eng.trades) - n
 
     # --- commands ----------------------------------------------------------------------------------------------------------
     def _say(self, text: str) -> None:
@@ -133,7 +148,7 @@ class Control:
 
     def _save(self) -> None:
         with self.eng.store.tx():
-            self.eng.put(KEY, {"paused": self.pause_flag, "auto": self.auto, "level": self.level})
+            self.eng.put(KEY, {"paused": self.pause_flag, "auto": self.auto, "chosen": self.chosen, "level": self.level})
 
     def command(self, cid: str, name: str, arg: str = "") -> dict[str, Any]:
         """Carry out one press of a button. The same press sent twice is answered from memory and never done twice."""
@@ -179,12 +194,16 @@ class Control:
         return "New entries are allowed again."
 
     def _auto(self, _: str) -> str:
-        self.auto = True
+        self.auto = self.chosen = True
+        if self.pause_flag and not self.eng.blocked and not self.eng.om.uncertain():
+            self.pause_flag = False                                         # who asks the bot to trade does not want it to stand still
         self._save()
-        return "The bot now enters trades by itself, inside its fixed limits." + (" New entries are still paused." if self.pause_flag else "")
+        n = self._enter_waiting()
+        return "The bot now trades for you and does not ask, inside its fixed limits. This stays on after a restart." + (f" {n} waiting trade{'s' if n != 1 else ''} entered." if n else "") + (
+            " New entries are still paused until the records are checked." if self.pause_flag else "")
 
     def _ask(self, _: str) -> str:
-        self.auto = False
+        self.auto, self.chosen = False, True
         self._save()
         return "The bot now asks you before every new trade."
 
@@ -317,7 +336,7 @@ class Control:
             return say("SELL" if going[0].direction > 0 else "BUY BACK", "The bot is closing this position.", iso(going[0].exit_requested_at))
         if new := [p for p in offers if self.fresh(p)]:
             c = new[0].c
-            return say("BUY NOW" if c.signal.direction > 0 else "SELL SHORT", f"{c.signal.thesis} Every check passed. Read the card before you approve.", iso(new[0].at))
+            return say("BUY NOW" if c.signal.direction > 0 else "SELL SHORT", f"{c.signal.thesis} Every check passed. " + ("The bot enters it by itself." if self.auto else "Read the card before you approve."), iso(new[0].at))
         if held:
             return say("HOLD", "The position is open and no exit rule applies.", iso(held[0].opened_at) if held[0].opened_at else None)
         if self.pause_flag:
