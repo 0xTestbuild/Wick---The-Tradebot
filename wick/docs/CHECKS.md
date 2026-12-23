@@ -36,6 +36,7 @@
 | Real money path: purchase, resting stop, sale, fees in coins, lost answers, crash, partial fills, coins sold elsewhere, limits, first trade | PASSED against a simulated exchange only. No real order was made | `test_live.py` |
 | OANDA and Alpaca: orders, resting stops, lost answers, refusals, interest, foreign trades, two platforms for one bot | PASSED against simulated platforms only | `test_platforms.py` |
 | OANDA practice account: rules, prices, balance, 2,499 finished days and hours, one finished order of another bot looked up | READ on 2026-12-23 at 04:34 UTC. Nothing was sent | by hand |
+| Sign in with Alpaca, paper account: the whole way, a stolen code, late and silent answers | PASSED against a simulated Alpaca only. Switched off. With the real one UNVERIFIED: there is no id yet | `test_signin.py` |
 | Refusal of a wrong key at OANDA's real address and at Alpaca paper | PASSED on 2026-12-23 at 04:34 UTC | by hand |
 | The page in a browser: connect both platforms, trade, first real trade and limits, computer and phone width | PASSED with simulated platforms | by hand |
 | Rules, prices and the refusal of a wrong key at the real Binance.US | PASSED on 2026-12-23 at 04:05 UTC, without an account | by hand |
