@@ -16,7 +16,7 @@ import numpy as np
 from scipy.spatial import ConvexHull, HalfspaceIntersection
 from skimage.measure import marching_cubes
 
-QUALITY = dict(h=0.45, tol=0.012)       # build.py sets a coarser grid for drafts
+QUALITY = dict(h=0.35, tol=0.010)       # build.py sets a coarser grid for drafts
 F = np.float32
 
 

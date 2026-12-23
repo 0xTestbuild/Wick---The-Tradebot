@@ -5,7 +5,7 @@ from ..common import FLOOR, FIT, M3_CLR, M3_TAP, PANEL, Robot, knob, neg, nrm
 from ..geo import V, cq, inset_poly, math, np, ring, tilt_loc, wpt
 from ..sculpt import exact
 
-INDIGO, SLATE, PLUM, VIOLET, MASK, DARK = "#554f5a", "#504e56", "#7a3a52", "#c69bff", "#3e3a44", "#26242a"
+INDIGO, SLATE, PLUM, VIOLET, MASK, DARK = "#554f5a", "#504e56", "#814a5a", "#c69bff", "#3e3a44", "#26242a"
 
 
 def hexlimb(p1, r1, p2, r2, n=6, sq=1.0, turn=0.0, r=1.0):
@@ -163,6 +163,8 @@ def build():
         d = -57 + 2.2 * i
         fg += [B(pp(*sh([(x0, 690, d), (x1, 688, d), (x0 + 6, 735, d - 1), (x1 + 6, 735, d - 1), (x0, 690, d + 7), (x1, 688, d + 7), (x0 + 6, 735, d + 7), (x1 + 6, 735, d + 7)])), .9),
                B(pp(*sh([(x0 + 6, 733, d - 1), (x1 + 6, 733, d - 1), (x0 + 12, y1, d + 1), (x1 + 6, y1 - 3, d + 1), (x0 + 6, 733, d + 7), (x1 + 6, 733, d + 7), (x0 + 12, y1, d + 7), (x1 + 6, y1 - 3, d + 7)])), .9)]
+    al = al[:1] + [m.translate((0, 0, -3.0)) for m in al[1:]]
+    fg = [m.translate((0, 0, -3.0)) for m in fg]
     core_arm = [B(pp((455, 560, -56), (520, 560, -56), (455, 630, -57), (520, 640, -57), (455, 560, -40), (520, 560, -40), (455, 625, -40), (520, 630, -40)), 0), B(pp((1070, 1030, -28), (1105, 1030, -28), (1075, 1080, -30), (1125, 1075, -30), (1070, 1030, -10), (1105, 1030, -10), (1080, 1075, -12), (1120, 1070, -12)), 0), B(ring((-24, 6, 104), (-1, 0, 0), 9, 8) + ring((-52, -8, 95), (-1, -.6, -.2), 8, 8), 0), B(ring((-52, -10, 95), (1, -.8, 0), 7, 8) + ring((-22, -38, 92), (1, -.8, 0), 7, 8), 0)]
     topm = S.add(chest, *ar, *fr, *al, *fg, *core_arm)
     topm = S.sub(topm, *[S.md.Manifold.batch_hull([S.sm(p(*a), .5, 10), S.sm(p(*b), .5, 10)]) for a, b in lines])
@@ -180,27 +182,27 @@ def build():
     hf[:3, :3] *= 1.08
     H = lambda M: S.place(hf, M)
     mir = lambda pts: [(s * x, y, z) for s in (-1, 1) for x, y, z in pts]
-    rimp = [(0, -26, 14.5), (29.5, -19, 0.5), (16.5, -21, -17), (0, -23, -23)]
-    hood_b = [B(mir([(0, -26, 14.5), (29.5, -19, 0.5), (0, -20, 27.5), (17.5, -9, 25), (29, -2, 13), (29.5, 6, 0), (26, 20, 0), (0, 24, 26), (12, 14, 29), (0, 30, 12), (0, -4, 34), (22, 18, -12)]), 1.3),
-              B(mir([(0, -13, 27), (17, -6, 25), (0, -3, 37), (6, 0, 35.5), (0, 20, 30), (14, 12, 29), (28, 4, 14), (10, 0, 16)]), 1.3),
-              B(mir([(29.5, -19, 0.5), (16.5, -21, -17), (0, -23, -23), (28, 4, 4), (24, 16, -14), (12, 8, -23), (0, 26, -18), (26, 18, 4), (0, 28, 6)]), 1.3)]
+    rimp = [(0, -25.5, 18.5), (29.5, -19, 0.5), (18.5, -20.5, -13), (0, -24.5, -27)]
+    hood_b = [B(mir([(0, -25.5, 18.5), (29.5, -19, 0.5), (0, -9, 36), (19, 2, 24), (29.5, 6, 0), (25, 20, 0), (0, 20, 33), (0, 30, 10), (22, 18, -12)]), 1.6),
+              B(mir([(0, -9, 36), (0, 3, 41), (19, 2, 24), (0, 20, 33), (15, 14, 22), (8, 0, 14)]), 1.4),
+              B(mir([(29.5, -19, 0.5), (18.5, -20.5, -13), (0, -24.5, -27), (28, 4, 4), (24, 16, -14), (12, 8, -23), (0, 26, -18), (26, 18, 4), (0, 28, 6)]), 1.3)]
     kx = lambda q, k, y, dz=-4: [(x * k, y, (z - dz) * k + dz) for x, _, z in q]
     hollow_h = [S.hullm(mir([(x * .83, y0, (z + 4) * .83 - 4) for x, y, z in rimp for y0 in (-50, y + 4)])), S.hullm(mir(kx(rimp, .83, -17) + kx(rimp, .80, 4) + kx(rimp, .5, 18))), S.hullm(mir([(15, -14, 11), (15, 9, 12), (17, -14, -14), (16, 9, -14), (0, -13, 17), (0, 9, 18)]))]
-    seams = [S.md.Manifold.batch_hull([S.sm(a, .42, 8), S.sm(b, .42, 8)]) for s in (-1, 1) for a, b in (((s * 0.0, -21.2, 27.0), (s * 17.8, -10.0, 24.6)), ((s * 13.5, -13.5, 25.5), (s * 25.5, -20.5, 3.0)), ((0, -20.5, 27.8), (0, -4, 37.2)))]
+    seams = [S.md.Manifold.batch_hull([S.sm(a, .42, 8), S.sm(b, .42, 8)]) for s in (-1, 1) for a, b in (((s * 21.5, -5.5, 19.5), (s * 26.0, -20.5, 4.0)),)]
     hood = S.sub(S.add(*hood_b), *hollow_h, *seams)
     hood_w = H(S.add(*[S.hullm(np.asarray(h.to_mesh().vert_properties)[:, :3]) for h in hood_b]))
     hood = S.sub(H(hood), lay(0.1), S.cylm((9, 13, 92), (0, 0, 1), 9.5, 22))
     r.parts[torso_at].shape = topm = S.keep(S.sub(topm, hood))
     r.add("nightveil_hood", S.keep(hood), INDIGO, explode=(0, 14, 96), support="tree", note="Print standing.")
     # face: wrapped mask, dark eye band, brow cloth
-    lowmask = [B(mir([(0, -21.0, 1.0), (0, -21.5, -4.5), (12.4, -12.5, 3.0), (13.2, -10, -4), (0, -18.0, -8), (13.0, 2, 3), (13, 2, -6)]), .7),
+    lowmask = [B(mir([(0, -21.0, -1.6), (0, -21.5, -5.5), (12.4, -12.5, .4), (13.2, -10, -4), (0, -18.0, -8), (13.0, 2, 3), (13, 2, -6)]), .7),
                B(mir([(0, -20.0, -3.6), (0, -14.5, -16.5), (12.4, -10.5, -3.0), (6.5, -11.5, -12.5), (0, 2, -17), (12, 2, -4), (8, 2, -13)]), .7)]
-    brow = B(mir([(0, -17.6, 6.0), (0, -16.6, 15), (13.2, -11.0, 9.0), (13.0, -8, 14), (0, 2, 17), (14, 2, 9), (14, 2, 14)]), .7)
-    band_f = B(mir([(0, -17.0, -1), (0, -16.6, 8), (13.4, -10.0, 0), (13.4, -10.0, 11), (15.4, 2, -2), (15.4, 2, 12)]), .4)
-    leds_l = [((s * 6.9, -7.2, 4.6), (0, 1, 0)) for s in (-1, 1)]
-    slit = lambda s, w=0.0: S.hullm([(s * x, y, z) for y in (-32, -8.6) for x, z in ((2.6 - w, 2.6), (4.4, .7 - w), (8.8, 1.6 - w), (11.6 + w, 7.0 + w), (7.0, 5.7 + w))])
-    bar = S.boxm(-11.7, 11.7, -8.9, -7.4, -.8, 9.2)
-    bar_c = S.boxm(-11.9, 11.9, -9.0, -5, -1.0, 9.4) + S.boxm(-13.6, 13.6, -7.6, 6, -2.2, 11.4)
+    brow = B(mir([(0, -17.4, 9.0), (0, -16.6, 15), (13.2, -10.8, 11.6), (13.0, -8, 14), (0, 2, 17), (14, 2, 9), (14, 2, 14)]), .7)
+    band_f = B(mir([(0, -17.2, -3), (0, -16.8, 8), (13.4, -10.0, -2), (13.4, -10.0, 11), (15.4, 2, -2), (15.4, 2, 12)]), .4)
+    leds_l = [((s * 6.9, -7.2, 2.6), (0, 1, 0)) for s in (-1, 1)]
+    slit = lambda s, w=0.0: S.hullm([(s * x, y, z) for y in (-32, -8.6) for x, z in ((2.4 - w, .8), (4.2, -1.2 - w), (8.8, -.2 - w), (11.8 + w, 5.6 + w), (7.0, 3.9 + w))])
+    bar = S.boxm(-11.7, 11.7, -8.9, -7.4, -2.6, 7.4)
+    bar_c = S.boxm(-11.9, 11.9, -9.0, -5, -2.8, 7.6) + S.boxm(-13.6, 13.6, -7.6, 6, -4.2, 9.4)
     allf = S.add(*lowmask, brow, band_f)
     mask = S.sub(allf, slit(1), slit(-1), bar_c)
     r.add("nightveil_mask", S.keep(S.sub(H(mask), lay(.1), hood)), MASK, down=(0, 1, 0), explode=(0, -44, 92), support="tree", note="Print with the back on the plate.")
@@ -211,8 +213,8 @@ def build():
     # ---- scarf: soft swaths laid over each other, one lit hem
     T = lambda q, n=6, **k: S.Tube([p(a, b, c) for a, b, c, _ in q], [t[3] for t in q], n=n, **k)
     sw = [T([(500, 470, 0, 4), (545, 560, -16, 6.5), (640, 618, -23, 7.5), (780, 592, -26, 8.2), (920, 545, -23, 8.8), (1022, 535, -10, 9), (1040, 520, 8, 8), (960, 470, 24, 6)]),
-          T([(505, 470, -2, 4), (575, 535, -19, 5.2), (680, 552, -26, 5.8), (800, 512, -26, 6.4), (930, 462, -19, 7), (1010, 452, -4, 7), (1000, 440, 14, 6)]),
-          T([(535, 490, -10, 3), (640, 512, -24, 4.4), (760, 470, -25, 5), (880, 420, -17, 6), (965, 392, 0, 7), (930, 380, 18, 6.5), (700, 380, 27, 6), (500, 410, 14, 5), (500, 450, 0, 4)]),
+          T([(505, 470, 4, 4), (575, 530, -15, 5.2), (680, 552, -26, 5.8), (800, 512, -26, 6.4), (930, 462, -19, 7), (1010, 452, -4, 7), (1000, 440, 14, 6)]),
+          T([(535, 490, -2, 3), (640, 508, -20, 4.4), (760, 470, -25, 5), (880, 420, -17, 6), (965, 392, 0, 7), (930, 380, 18, 6.5), (700, 380, 27, 6), (500, 410, 14, 5), (500, 450, 0, 4)]),
           T([(610, 640, -21, 2), (700, 655, -25, 3.8), (820, 622, -28, 5.4), (930, 585, -26, 6.4), (1020, 580, -15, 7), (1062, 600, 0, 6.6), (1040, 600, 14, 5)])]
     cloth = lambda t: S.bump(t, lambda P: (lambda u, a, q: (.30 * q * (1 - np.abs(np.sin(1.5 * a + .035 * u + .5))) - .10 * q) * S.step(3, 14, u) * S.step(0, 10, t.s[-1] - u))(*t.uv(P)))       # sharp folds along the cloth
     sc = S.U(*[cloth(t) for t in sw], k=0.35)
@@ -227,7 +229,10 @@ def build():
     lit = S.keep(S.sub(S.add(band_m, *[w ^ S.carve(S.off(sc, .3), *sbx, h=.8) for w in well]), torso_c))
     lit_c = S.add(S.carve(S.off(band, 0.12), *sbx, h=hq), *[S.md.Manifold.batch_hull([S.cylm(np.array(q) + np.array(d) * .5, -np.array(d), 5.8, .1), S.sm(e, 1.8, 20)]) for (q, d), e in zip(fold_led, (p(800, 620, -31.5), p(985, 556, -24.5)))])
     face_c = H(S.hullm(mir([(14.5, 3, 16), (14.5, 3, -18), (14, -13, 12), (13.6, -13, -5), (7, -13, -13), (0, -23, 8), (0, -23, -5), (0, -16, -18)])))
-    scarf = S.sub(scarf, torso_c, hood_w, lit_c, sl(0.4, 1.6), face_c, S.cylm((9, 13, 90), (0, 0, 1), 9, 40), *[S.cylm(np.array(q) - .2 * np.array(d), d, C.LED_POCKET / 2, 8) for q, d in fold_led])
+    scarf = S.sub(scarf, torso_c, hood_w, lit_c, sl(0.4, 1.6), face_c, S.cylm((9, 13, 90), (0, 0, 1), 9, 40), *[S.cylm(np.array(q) - .2 * np.array(d), d, C.LED_POCKET / 2, 8) for q, d in fold_led], lit)
+    collar = H(B(mir([(15.5, -18.5, -9.5), (0, -23.0, -22.5), (0, -19.5, -11.5), (15.5, -6, -9.5), (0, -6, -23), (0, -6, -11.5), (9, -20.0, -12)]), 1.0))
+    collar = S.sub(collar, topm, hood, H(allf), scarf, S.cylm((9, 13, 92), (0, 0, 1), 9.5, 22))
+    r.add("nightveil_collar", S.keep(collar), PLUM, explode=(0, -40, 66), support="tree", note="Glue inside the lower edge of the hood.")
     r.add("nightveil_scarf", S.keep(scarf), PLUM, explode=(0, -8, 66), support="tree", note="Accent panel. Print standing.")
     r.add("nightveil_scarf_light", lit, VIOLET, "translucent PETG or PLA", down=(0, 1, 0), explode=(0, -44, 66), support="tree", note="Lit fold, press in from the front.")
 
@@ -245,7 +250,7 @@ def build():
     sash = S.sub(sash, lay(0.12), lowb.translate((0, -.12, 0)), solid, solid_c, hipc, S.place(LD, S.cylm((0, 0, 0), (0, 0, 1), 13.4, 60)), sl(0.35, 1.6), topm)
     r.add("nightveil_sash", S.keep(sash), PLUM, explode=(12, -34, 0), support="tree", note="Swappable accent panel.")
     leds = leds + fold_led
-    C.fit_core(r, lcd, dial, pause, tray, leds, sash_dial(), DARK, "#26262c",
+    C.fit_core(r, lcd, dial, pause, tray, leds, sash_dial(), "#66636a", "#26262c", knob_mat="silk PLA",
                ex=dict(lcd=(-14, -18, 12), clamp=(-14, -4, 12), dial=(12, -14, 0), pause=(-14, -56, 12), cap=(-14, -74, 12), knob=(12, -58, 0), tray=(0, 0, -30), led0=(0, 0, 92), led1=(0, 0, 92), led2=(0, -20, 66), led3=(0, -20, 66)))
     rg = S.place(LD, S.sub(S.cylm((0, 0, 12.25), (0, 0, 1), 11.0, 1.6), S.cylm((0, 0, 0), (0, 0, 1), 9.65, 30)))
     r.add("nightveil_dial_ring", rg, "#8a4fd0", down=neg(nd), explode=(12, -70, 0), note="Press onto the dial.")

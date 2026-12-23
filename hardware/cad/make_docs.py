@@ -34,7 +34,7 @@ def main():
         body = []
         for p in c["parts"]:
             r = sl["shared" if p["shared"] else k][p["name"]]
-            sup = r["support"]["g"] - r["plain"]["g"] > 0.3
+            sup = "g" not in r["plain"] or r["support"]["g"] - r["plain"]["g"] > 0.3
             u = r["support"] if sup else r["plain"]
             g += u["g"]
             t += u["s"]

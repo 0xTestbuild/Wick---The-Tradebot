@@ -168,7 +168,7 @@ def build():
         r.add(f"cat_ear_{nm}", H(e), CREAM, down=(0, 1, 0), explode=(s * 6, 10, 128), support="tree", note="Peg and glue.")
         r.add(f"cat_inner_ear_{nm}", H(S.keep(i)), PINK, down=(0, 1, 0), explode=(s * 8, -26, 128), note="Print flat, glue in.")
     for s, k, w, _ in whisk:
-        r.add(f"cat_whisker_{'left' if s < 0 else 'right'}_{k + 1}", H(w), WHISK, down=(0, 1, 0), explode=(s * 6, -30, 72), note="Or draw it with a brown marker.")
+        r.add(f"cat_whisker_{'left' if s < 0 else 'right'}_{k + 1}", H(w), WHISK, down=(-s * .5, .8, 0), explode=(s * 6, -30, 72), support="flat", note="Or draw it with a brown marker.")
     r.add("cat_leg_left", S.keep(lm), CREAM, explode=(0, -34, 46), support="tree", note="Print flat side down.")
     r.add("cat_leg_right", S.keep(rm), CREAM, explode=(30, -4, 46), support="tree", note="The paw hovers 1.2 mm over the dial and never touches it.")
     r.add("cat_tail", S.keep(tm), LILAC, "translucent PETG or PLA, 100 % infill", explode=(-34, -10, 30), note="Print flat side down. Light pipe for the two status LEDs.")

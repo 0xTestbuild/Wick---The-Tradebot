@@ -3,9 +3,10 @@
 
   python build.py && python render.py --model raster
   python render.py --lineup
+  python render.py --store FOLDER       cut out robots for the store, with positions of screen, dial and Pause
 
 The screens are the real 320 x 170 pixel pictures of the firmware emulator,
-put into screens/<model>.png. They show the fictional $10.00 paper trade.
+put into screens/<model>.png. All amounts are examples with simulated money.
 """
 import argparse
 import math
@@ -209,7 +210,7 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
     g = np.array(pose.get("display_glass", (0, 0, 0)), float) + (dx, 0, FOOT)
     put(o, d["loc"]["lcd"], g)
     # paint in the sunk pause bars
-    cap = next(x for x in d["view"] if x[0] in ("shared_pause_key", "drake_pause_rune"))
+    cap = next(x for x in d["view"] if x[0] == "shared_pause_key")
     light = sum(rgb(cap[3])[:3]) < 0.5
     pm = material("paint", "#ffffff" if light else "#26282d", 0.6)
     for a, b in ((-3.35, -1.25), (1.25, 3.35)):
@@ -225,7 +226,8 @@ def load(key, out, lit, dx=0.0, explode=False, insides=True, picture=True):
 BACK = "#cfc6c2"
 # hero cameras: the angles of DJ's reference pictures (yaw, height)
 HERO = dict(shiftforge=(-22, 5), nightveil=(-8, 5), tux_terminal=(-3, 4), raster=(-25, 6), keycap_cat=(-9, 9), vault_drake=(4, 8))
-VIEWS = dict( front=(0, 4), side=(90, 4), rear=(180, 8), quarter=(35, 15), back=(150, 22), top=(-15, 50))
+NEAR = dict(raster=330, keycap_cat=420)             # mm from the robot; closer means stronger perspective
+VIEWS = dict(front=(0, 4), side=(90, 4), rear=(180, 8), quarter=(35, 15), back=(150, 22), top=(-15, 50))
 
 
 def sweep(color):
@@ -257,7 +259,7 @@ def studio(key, out, view, path, res=1200, samples=64, lit=True):
     """Product picture on a seamless warm grey backdrop, like DJ's reference pictures."""
     reset(samples)
     load(key, out, lit, insides=view in ("rear", "back"))
-    yaw, el = np.radians(HERO[key] if view == "hero" else VIEWS[view])
+    yaw, el = np.radians(HERO[key] if view.startswith("hero") else VIEWS[view])
     if view not in ("rear", "back", "side"):
         sweep(BACK)
         studio_lights()
@@ -272,7 +274,7 @@ def studio(key, out, view, path, res=1200, samples=64, lit=True):
     lo, hi = bounds(key, out)
     c = (lo + hi) / 2
     R = np.linalg.norm(hi - lo) / 2
-    dist = dict(raster=330, keycap_cat=420).get(key, 520)
+    dist = NEAR.get(key, 520)
     p = c + dist * np.array((math.sin(yaw) * math.cos(el), -math.cos(yaw) * math.cos(el), math.sin(el)))
     camera(tuple(p), tuple(c), 36 * dist / (2 * R * 0.77))
     shoot(path, res, res)
@@ -301,25 +303,6 @@ def camera(p, target, lens=85, ortho=None):
     o.rotation_euler = (mathutils.Vector(target) - mathutils.Vector(p)).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(o)
     bpy.context.scene.camera = o
-
-
-def desk(dark):
-    add_mesh("desk", [(-3000, -1500, 0), (3000, -1500, 0), (3000, 900, 0), (-3000, 900, 0)], [(0, 1, 2, 3)], material("desk", "#3a3d45" if dark else "#c9c1b6", 0.75), False)
-    add_mesh("wall", [(-3000, 900, 0), (3000, 900, 0), (3000, 900, 2500), (-3000, 900, 2500)], [(0, 1, 2, 3)], material("wall", "#23252c" if dark else "#d9d4cc", 0.9), False)
-
-
-def keyboard(x0, y0, dark, cols=9):
-    """Mechanical keyboard at true size: 19.05 mm pitch, 18 mm caps."""
-    body = material("kb", "#1d1f24" if dark else "#ece8e0", 0.6)
-    k1 = material("k1", "#3b3e46" if dark else "#f7f4ee", 0.6)
-    k2 = material("k2", "#5a5e69" if dark else "#c9cbd0", 0.6)
-    p = 19.05
-    add_mesh("kb", *box_mesh(x0 - 8, x0 + cols * p + 8, y0 - 5 * p - 8, y0 + 8, 0, 20, 2), body, False)
-    for r in range(5):
-        for c in range(cols):
-            x, y = x0 + c * p, y0 - (r + 1) * p
-            h = 33 - r * 0.8
-            add_mesh("key", *box_mesh(x + .5, x + p - .5, y + .5, y + p - .5, 21, h, 3.0), k2 if (r == 0 or c == 0) else k1, False)
 
 
 def world(color, k):
@@ -351,53 +334,20 @@ def shoot(path, w, h):
     bpy.ops.render.render(write_still=True)
 
 
-def hero(key, out, lit, path, scale=1.0):
-    reset(40)
-    load(key, out, lit, insides=False)
-    desk(lit)
-    keyboard(74, 30, lit)
-    if lit:
-        world("#7a86a3", 0.8)
-        light((-260, -320, 420), (0, 0, 50), 1.9e6, 260, (1, 0.94, 0.86))
-        light((330, 180, 330), (0, 0, 60), 9e5, 160, (0.62, 0.74, 1))
-        light((-330, 160, 260), (0, 0, 60), 6e5, 160, (1, 0.72, 0.6))
-    else:
-        world("#e8eef8", 0.55)
-        light((-300, -260, 480), (0, 0, 40), 1.25e6, 260, (1, 0.97, 0.92))
-        light((380, -60, 300), (0, 0, 60), 3.0e5, 260)
-    camera((-165, -505, 235), (26, -4, 56), 78)
-    shoot(path, int(1600 * scale), int(1200 * scale))
-
-
-def ortho(key, out, side, path):
-    reset(32)
-    load(key, out, side != "rear" and side != "side", insides=side == "rear")
-    world("#eef0f3", 0.75)
-    add_mesh("floor", [(-900, -900, 0), (900, -900, 0), (900, 900, 0), (-900, 900, 0)], [(0, 1, 2, 3)], material("floor", "#d7d8da", 0.9), False)
-    p = dict(front=(0, -700, 66), side=(700, 0, 66), rear=(0, 700, 66))[side]
-    s = dict(front=(-1, -1), side=(1, -1), rear=(1, 1))[side]
-    add_mesh("back", *box_mesh(-900 if side != "side" else -160, 900 if side != "side" else -150, (150 if side == "front" else -160) if side != "side" else -900, (160 if side == "front" else -150) if side != "side" else 900, 0, 900), material("bk", "#e6e7e9", 0.95), False)
-    light((s[0] * 260, s[1] * 420, 460), (0, 0, 50), 8e5, 260)
-    light((-s[0] * 380 if side != "side" else 420, s[1] * 260 if side != "side" else 300, 200), (0, 0, 60), 2.6e5, 260)
-    camera(p, (0, 0, 66), ortho=160)
-    shoot(path, 900, 900)
-
-
-def exploded(key, out, path):
-    reset(40)
+def exploded(key, out, path, res=1500):
+    reset(48)
     load(key, out, False, explode=True)
-    world("#eef0f3", 0.9)
-    light((-500, -600, 700), (0, 0, 60), 2.4e6, 400)
-    light((600, -300, 300), (0, 0, 60), 9e5, 400)
+    world("#efeef2", 0.75)
+    light((-500, -600, 700), (0, 0, 60), 4.0e6, 400)
+    light((600, -300, 300), (0, 0, 60), 1.2e6, 400)
     d = pickle.load(open(out / key / "view.pkl", "rb"))
     lo = np.min([np.asarray(x[1]).min(0) + x[4] for x in d["view"]], axis=0)
     hi = np.max([np.asarray(x[1]).max(0) + x[4] for x in d["view"]], axis=0)
     c = (lo + hi) / 2
-    v = mathutils.Vector((-0.62, -0.72, 0.36)).normalized()
-    camera(tuple(mathutils.Vector(c.tolist()) + v * 1200), tuple(c.tolist()), ortho=float(np.linalg.norm(hi - lo)) * 0.86)
-    s = bpy.context.scene
-    s.render.film_transparent = True
-    shoot(path, 1400, 1400)
+    v = mathutils.Vector((-0.45, -0.85, 0.30)).normalized()
+    camera(tuple(mathutils.Vector(c.tolist()) + v * 1200), tuple(c.tolist()), ortho=float(np.linalg.norm(hi - lo)) * 0.9)
+    bpy.context.scene.render.film_transparent = True
+    shoot(path, res, res)
 
 
 def store(key, out, dst, name, height=1200):
@@ -410,11 +360,12 @@ def store(key, out, dst, name, height=1200):
     s = reset(48)
     load(key, out, True, insides=False, picture=False)
     s.render.film_transparent = True
-    world("#f2f4f8", 0.9)
-    light((-300, -320, 480), (0, 0, 40), 1.5e6, 320, (1, 0.98, 0.95))
-    light((380, -120, 260), (0, 0, 60), 7e5, 300)
-    light((60, 420, 360), (0, 0, 80), 1.6e6, 220)
-    camera((-165, -505, 235), (0, 0, 60), 100)
+    studio_lights()
+    add_mesh("floor", [(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)], [(0, 1, 2, 3)], material("floor", BACK, 0.95), False).visible_camera = False
+    yaw, el = np.radians(HERO[key])
+    lo, hi = bounds(key, out)
+    c, dist = (lo + hi) / 2, NEAR.get(key, 520)
+    camera(tuple(c + dist * np.array((math.sin(yaw) * math.cos(el), -math.cos(yaw) * math.cos(el), math.sin(el)))), tuple(c), 100)
     d = pickle.load(open(out / key / "view.pkl", "rb"))
     bpy.context.view_layer.update()
 
@@ -458,28 +409,34 @@ def store(key, out, dst, name, height=1200):
 
     corners = px(local("lcd", [(-21.36, 11.35, -2.45), (21.36, 11.35, -2.45), (21.36, -11.35, -2.45), (-21.36, -11.35, -2.45)]))
     shoot(dst / f"{name}.png", w, height)
+    bloom(dst / f"{name}.png")
     return dict(file=f"{name}.png", width=w, height=height,
                 screen=dict(zip(("top_left", "top_right", "bottom_right", "bottom_left"), [[round(float(v), 1) for v in c] for c in corners])),
-                dial=extent(lambda n: n.endswith("_dial_knob") or n == "shiftforge_wheel_rim"),
-                pause=extent(lambda n: n in ("shared_pause_key", "drake_pause_rune")))
+                dial=extent(lambda n: n.endswith("_dial_knob") or n.endswith("_dial_ring")),
+                pause=extent(lambda n: n == "shared_pause_key"))
 
 
 def lineup(out, lit, path):
-    reset(48)
-    for i, k in enumerate(MODELS):
-        load(k, out, lit, dx=(i - 2.5) * 128, insides=False)
-    desk(lit)
+    """The family in one studio picture, all at the same scale."""
+    reset(64)
+    order = ["raster", "shiftforge", "tux_terminal", "nightveil", "vault_drake", "keycap_cat"]
+    gap, x, xs = 14, 0.0, {}
+    for k in order:
+        lo, hi = bounds(k, out)
+        xs[k] = x - lo[0]
+        x += hi[0] - lo[0] + gap
+    for k in order:
+        load(k, out, lit, dx=xs[k] - x / 2, insides=False)
+    sweep(BACK)
+    world("#efeef2", 0.45)
+    light((-600, -700, 700), (0, 0, 60), 9e6, 700, (1, 0.975, 0.95))
+    light((800, -500, 350), (0, 0, 70), 2.0e6, 600, (0.93, 0.96, 1))
+    light((500, 420, 520), (0, 0, 80), 3.5e6, 300)
+    light((-560, 380, 420), (0, 0, 80), 2.4e6, 300)
+    camera((0, -2300, 330), (0, 0, 78), 36 * 2300 / (x * 1.06))
+    shoot(path, 2800, 760)
     if lit:
-        world("#7a86a3", 0.8)
-        light((-500, -500, 600), (0, 0, 50), 4.2e6, 500, (1, 0.94, 0.86))
-        light((600, 200, 420), (0, 0, 60), 2.4e6, 300, (0.62, 0.74, 1))
-        light((-600, 200, 380), (0, 0, 60), 8e5, 300, (1, 0.72, 0.6))
-    else:
-        world("#e8eef8", 0.6)
-        light((-450, -500, 800), (0, 0, 40), 3.6e6, 500, (1, 0.97, 0.92))
-        light((600, -300, 500), (0, 0, 40), 1.2e6, 400)
-    camera((0, -1900, 330), (0, 0, 62), ortho=805)
-    shoot(path, 2600, 640)
+        bloom(path)
 
 
 if __name__ == "__main__":
@@ -487,8 +444,9 @@ if __name__ == "__main__":
     ap.add_argument("--model", action="append", choices=MODELS)
     ap.add_argument("--lineup", action="store_true")
     ap.add_argument("--store", type=Path, help="folder for cut out pictures and positions.json")
-    ap.add_argument("--only", default="hero_on,hero_off,front,side,rear,exploded")
-    ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--only", default="hero,hero_off,front,side,back,exploded")
+    ap.add_argument("--res", type=int, default=1600)
+    ap.add_argument("--samples", type=int, default=96)
     ap.add_argument("--out", type=Path, default=HERE / "out")
     a = ap.parse_args()
     for k in ([] if a.store else a.model) or ([] if a.lineup or a.store else MODELS):
@@ -496,12 +454,11 @@ if __name__ == "__main__":
         d.mkdir(parents=True, exist_ok=True)
         for v in a.only.split(","):
             p = d / f"{v}.png"
-            if v.startswith("hero"):
-                hero(k, a.out, v == "hero_on", p, a.scale)
-            elif v == "exploded":
+            if v == "exploded":
                 exploded(k, a.out, p)
             else:
-                ortho(k, a.out, v, p)
+                small = not v.startswith("hero")
+                studio(k, a.out, v, p, 900 if small else a.res, 48 if small else a.samples, lit=v != "hero_off")
     if a.store:
         import json
         a.store.mkdir(parents=True, exist_ok=True)
@@ -509,5 +466,4 @@ if __name__ == "__main__":
         pos = {n: store(k, a.out, a.store, n) for k, n in zip(MODELS, names)}
         (a.store / "positions.json").write_text(json.dumps(pos, indent=1))
     if a.lineup:
-        lineup(a.out, True, a.out / "lineup_on.png")
-        lineup(a.out, False, a.out / "lineup_off.png")
+        lineup(a.out, True, a.out / "lineup.png")

@@ -175,7 +175,7 @@ def build():
         ball = S.I(S.sph(tuple(e4), 6.45), S.plane(tuple(e4 - n4 * .5), tuple(-n4)))
         pupil = S.at(S.frame(tuple(e4), rz=math.degrees(math.atan2(s * .5, .86))), S.ell((0, -6.4, .3), (1.25, 1.15, 4.0)))
         r.add(f"drake_eye_{nm}", up(H(S.D(ball, pupil), tuple(e4 - 7), tuple(e4 + 7))), AMBER, "translucent PETG or PLA, gloss", explode=(s * 6 - 24, -40, 66), note="Drop in from behind, the LED disc follows.")
-        r.add(f"drake_pupil_{nm}", up(H(S.I(S.off(pupil, -.05), S.sph(tuple(e4), 6.6)), tuple(e4 - 8), tuple(e4 + 8), h=.3)), BLACK, "PLA, gloss", explode=(s * 6 - 28, -52, 66), note="Or a drop of black paint.")
+        r.add(f"drake_pupil_{nm}", up(H(S.I(S.off(pupil, -.05), S.sph(tuple(e4), 6.6)), tuple(e4 - 8), tuple(e4 + 8), h=.3)), BLACK, "PLA, gloss", down=(.4, .9, 0), support="flat", explode=(s * 6 - 28, -52, 66), note="Or a drop of black paint.")
     leds = [(tuple(S.pts_at(M, [np.array((s * E[0], E[1], E[2])) - np.array((s * En[0], En[1], En[2])) * .8])[0] + (0, 0, DK)), tuple(M[:3, :3] @ np.array((-s * En[0], -En[1], -En[2])))) for s in (-1, 1)]
 
     # ------------------------------------------------------------ put the body together
@@ -207,7 +207,7 @@ def build():
     for nm, t in zip(names, claws):
         r.add(nm, up(S.carve(S.D(t, turning, ground), t.p.min(0) - 3, t.p.max(0) + 3, h=.3)), BRONZE, SILK, explode=(0, -26, 22), note="Tiny part. A brim helps; or paint the claws.")
     for i, t in enumerate(tspk):
-        r.add(f"drake_tail_spike_{i + 1}", up(S.carve(ridge(t), t.p.min(0) - 4, t.p.max(0) + 4, h=.35)), BRONZE, SILK, explode=(12, -8, 44), note="Glue into the tail.")
+        r.add(f"drake_tail_spike_{i + 1}", up(S.carve(S.D(ridge(t), S.off(ridge(blade), .08)), t.p.min(0) - 4, t.p.max(0) + 4, h=.35)), BRONZE, SILK, explode=(12, -8, 44), note="Glue into the tail.")
     r.add("drake_tail_blade", up(S.carve(S.D(ridge(blade), ground), (-2, -30, 0), (22, -12, 12), h=.35)), BRONZE, SILK, explode=(0, -20, 26), note="Glue to the end of the tail.")
 
     # ------------------------------------------------------------ wing: green frame, golden membrane

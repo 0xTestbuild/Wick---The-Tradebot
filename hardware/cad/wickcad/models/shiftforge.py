@@ -56,7 +56,7 @@ def build():
                   *[S.md.Manifold.batch_hull([S.cylm((x, 13.5, z), (0, 1, 0), 3.8, 9.4), S.cylm((x * 1.2, 11, z), (0, 1, 0), 3, 12)]) ^ skin for x, z in posts],
                   *[S.cylm((sx * 10, -7, 71.5), (0, 0, 1), 4.2, 9) for sx in (-1, 1)])
     ax = (-4.0, 119.0)                                  # shoulder axle: y, z
-    torso = S.sub(torso, C.clamp_room(lcd), exact(C.dial_room(dial, (-1, 0))) ^ tub(-.7), exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, 15, z), (0, 1, 0), M3_TAP / 2, 9) for x, z in posts],
+    torso = S.sub(torso, C.clamp_room(lcd), exact(C.dial_room(dial, (-1, 0))) ^ tub(-.15), exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, 15, z), (0, 1, 0), M3_TAP / 2, 9) for x, z in posts],
                   *[S.cylm((sx * 10, -7, 70), (0, 0, 1), M3_TAP / 2, 9.5) for sx in (-1, 1)], exact(C.usb_cut(tray, 8)), exact(C.carrier_room(tray, 14.5)),
                   *[S.cylm((sx * 20, ax[0], ax[1]), (sx, 0, 0), M3_CLR / 2, 20) for sx in (-1, 1)], S.cylm((0, -6, 120), (0, 0, 1), 5.5, 20))
     r.add("shiftforge_chest", S.keep(torso), DARK, down=n, support="tree", note="Print face down.")
@@ -89,7 +89,7 @@ def build():
     tp = S.sub(nose(tip), kcut, tub(.02, 0))
     r.add("shiftforge_nose_tip", S.keep(tp), ORANGE, down=neg(n), explode=(14, -40, -8), support="tree", note="Glue or tape under the dial.")
     con_q = [(-2.9, -14.6), (25.9, -14.6), (28.4, -23.6), (24.6, -34.2), (15.2, -40.8), (4.3, -42.2), (4.7, -53), (-4.7, -53), (-4.3, -41.8), (-1.1, -37.8)]
-    console = S.sub(S.place(L, S.md.Manifold.extrude(S.md.CrossSection([np.asarray(con_q[::-1], float)]), 1.5).translate((0, 0, .05))), S.place(L, S.cylm((12.2, -26.6, -2), (0, 0, 1), 5.9, 9) + S.cylm((12.2, -26.6, .9), (0, 0, 1), 12.6, 9)), pcut, tub(.02, 0))
+    console = S.sub(S.place(L, S.md.Manifold.extrude(S.md.CrossSection([np.asarray(con_q[::-1], float)]), 1.5).translate((0, 0, .05))), S.place(L, S.cylm((12.2, -26.6, -2), (0, 0, 1), 5.9, 9) + S.cylm((12.2, -26.6, -2), (0, 0, 1), 12.6, 12)), pcut, tub(.02, 0))
     console = S.sub(console, S.place(L, S.md.Manifold.batch_hull([S.boxm(-2.6, 2.6, -50, -44.5, .9, 4)])), tp, nose(right))
     r.add("shiftforge_console", S.keep(console), "#5d5b5c", down=neg(n), explode=(0, -34, 0), note="Print flat. Fills the V under the dial.")
     r.add("shiftforge_display_frame", C.lcd_liner(lcd, 25.9, 14.0, 2.6, 0.0 - .03, 2.0) if False else S.sub(S.place(L, S.extrude([(-26, -14), (26, -14), (26, 12.6), (-26, 12.6)], .05, 2.2)), S.place(L, S.hullm([(sx * (21.7 + e), sy * (11.7 + e), z) for sx in (-1, 1) for sy in (-1, 1) for e, z in ((0, -1), (0, .4), (1.6, 2.4))])), S.place(L, S.hullm([(x, y, z) for x, y in ((-27, 12.7), (27, 12.7)) for z in (1.6, 3)] + [(x, 11.8, 3) for x in (-27, 27)]))),
@@ -280,9 +280,9 @@ def build():
     rg = S.place(S.loc4(dial), S.sub(S.cylm((0, 0, 12.25), (0, 0, 1), 11.4, 1.6), S.cylm((0, 0, 0), (0, 0, 1), 10.05, 30)))
     r.add("shiftforge_dial_ring", rg, "#f0901c", down=neg(n), explode=(0, -84, 0), note="Press onto the dial.")
     leds = leds + [((s * led_c[0], led_c[1], led_c[2]), (s * ld[0], ld[1], ld[2])) for s in (-1, 1)]
-    C.fit_core(r, lcd, dial, pause, tray, leds, hub(), BLACK, BLACK,
+    C.fit_core(r, lcd, dial, pause, tray, leds, hub(), "#66636a", BLACK, knob_mat="silk PLA",
                ex=dict(lcd=(0, 20, 0), clamp=(0, 32, 0), dial=(0, 20, 0), pause=(0, -52, 0), cap=(0, -72, 0), knob=(0, -72, 0), tray=(0, 44, 0), led0=(0, -10, 40), led1=(0, -10, 40), led2=(-50, 16, 0), led3=(50, 16, 0)))
-    r.info.update(leds=leds, face=5, usb=tray, feet=[(-46, -30), (46, -30), (-47, 14), (47, 14)])
+    r.info.update(leds=leds, face=5, usb=tray, feet=[(-46, -30), (46, -30), (-47, 22), (47, 22)])
     settle(r)
     C.lift(r, LEG)
     return r

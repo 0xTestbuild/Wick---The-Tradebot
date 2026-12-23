@@ -4,6 +4,10 @@
   python build.py                     all six robots, STEP and STL to ./out
   python build.py --model raster      one robot
   python build.py --check-only        checks without writing CAD files
+  python build.py --draft             coarse shapes, for quick looks only
+
+Organic shells are sculpted as distance fields and exist as closed meshes (STL,
+GLB). Boards, sockets, clamps and the carrier are exact solids (STEP).
 
 The checks are geometric: every STL is closed, is one body and fits a
 220 x 220 x 220 mm printer, and no two parts of a robot occupy the same space.
@@ -48,12 +52,19 @@ def mesh(shape, tol=0.04, ang=0.18):
     return m
 
 
-def print_pose(m, down):
+def print_pose(m, down, flat=False):
+    """Print side down. flat: tiny inlays lie on their thin side and lose 0.25 mm there, so they stick to the plate."""
     m = m.copy()
     d = np.asarray(down, float)
+    if flat:
+        axes = np.linalg.eigh(np.cov(m.vertices.T))[1]
+        d = axes[:, 0] * (1 if axes[:, 0] @ d >= 0 else -1)
     m.apply_transform(trimesh.geometry.align_vectors(d / np.linalg.norm(d), [0, 0, -1]))
     lo, hi = m.bounds
     m.apply_translation([-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]])
+    if flat:
+        t = S.keep(to_manifold(m) ^ S.boxm(-90, 90, -90, 90, 0.25, 90)).translate((0, 0, -0.25))
+        m = trimesh.Trimesh(*S.tris(t), process=False)
     return m
 
 
@@ -82,11 +93,12 @@ def build(key, out, check_only):
     if not check_only:
         (d / "stl").mkdir(parents=True, exist_ok=True)
         (out / "shared" / "stl").mkdir(parents=True, exist_ok=True)
-    asm = cq.Assembly(name=robot.key)
+    asm = cq.Assembly(name=robot.key)            # bought parts and exact functional parts
+    scene = trimesh.Scene()                      # every printed part in place, sculpted ones included
     bounds = []
     for p in robot.parts:
         m = mesh(p.shape)
-        posed = print_pose(m, p.down)
+        posed = print_pose(m, p.down, p.support == "flat")
         row = dict(name=p.name, shared=p.shared, color=p.color, material=p.material, support=p.support, note=p.note, **check_mesh(p.name, m, errors))
         if not isinstance(p.shape, md.Manifold) and not p.shape.isValid():
             errors.append(f"{p.name}: CAD solid not valid")
@@ -95,7 +107,10 @@ def build(key, out, check_only):
         bounds.append(m.bounds)
         solids.append((p.name, to_manifold(m)))
         view.append((p.name, m.vertices, m.faces, p.color, p.explode, "part", p.material))
-        asm.add(p.shape, name=p.name, color=cq.Color(*[int(p.color[i:i + 2], 16) / 255 for i in (1, 3, 5)]))
+        if not isinstance(p.shape, md.Manifold):
+            asm.add(p.shape, name=p.name, color=cq.Color(*[int(p.color[i:i + 2], 16) / 255 for i in (1, 3, 5)]))
+        m.visual.face_colors = [int(p.color[i:i + 2], 16) for i in (1, 3, 5)] + [255]
+        scene.add_geometry(m, geom_name=p.name, node_name=p.name)
         if not check_only:
             posed.export((out / "shared" if p.shared else d) / "stl" / f"{p.name}.stl")
     for name, s, col, ex in robot.electronics:
@@ -119,7 +134,8 @@ def build(key, out, check_only):
     b = np.array(bounds)
     size = b[:, 1].max(0) - b[:, 0].min(0)
     if not check_only:
-        asm.export(str(d / f"{key}_assembly.step"))
+        asm.export(str(d / f"{key}_functional_parts.step"))
+        scene.export(str(d / f"{key}_assembly.glb"))
     I = robot.info
     info = dict(model=key, title=robot.title, size_mm=[round(float(x), 1) for x in size], height_with_feet_mm=round(float(size[2]) + C.FOOT, 1),
                 parts=rows, pairs_checked=pairs, errors=errors, screen_tilt_deg=I["face"],
@@ -146,7 +162,7 @@ def shared(out):
         (out / "shared" / "stl").mkdir(parents=True, exist_ok=True)
         m.export(out / "shared" / "stl" / f"{n}.stl")
         print(n, r)
-    cq.exporters.export(cq.Workplane(obj=cq.Compound.makeCompound([C.carrier(), C.lcd_clamp().translate(C.V(60, 0, 0)), C.pause_cap().translate(C.V(60, -40, 0)), a.translate(C.V(0, 20, 0))])), str(out / "shared" / "shared_parts.step"))
+    cq.exporters.export(cq.Workplane(obj=cq.Compound.makeCompound([C.carrier(), C.lcd_clamp().translate(C.V(60, 0, 0)), a.translate(C.V(0, 20, 0))])), str(out / "shared" / "shared_parts.step"))
     for e in errors:
         print("  PROBLEM", e)
     return not errors
@@ -157,7 +173,10 @@ if __name__ == "__main__":
     ap.add_argument("--model", action="append", choices=MODELS + ["shared"])
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "out")
     ap.add_argument("--check-only", action="store_true")
+    ap.add_argument("--draft", action="store_true")
     a = ap.parse_args()
+    if a.draft:
+        S.QUALITY.update(h=0.7, tol=0.03)
     ok = True
     for k in a.model or ["shared"] + MODELS:
         ok &= shared(a.out) if k == "shared" else build(k, a.out, a.check_only)

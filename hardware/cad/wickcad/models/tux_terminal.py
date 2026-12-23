@@ -43,7 +43,7 @@ def build():
     term = S.add(term, exact(C.lcd_ribs(lcd)) ^ inside, exact(C.dial_ribs(dial)) ^ inside, exact(C.pause_add(pause)) ^ inside)
     foot_blk = [S.boxm(x - 5.0, x + 5.0, y - 6.0, y + 5.2, zs, zs + 11) for x, y in ts]
     term = S.add(term, *[b ^ term_o(0.0) for b in foot_blk])
-    term = S.sub(term, C.clamp_room(lcd), S.place(L, S.boxm(-27.8, 23.8, -13.85, 13.85, -12, -C.PANEL - .05)) - exact(C.lcd_ribs(lcd)), exact(C.dial_room(dial, (0, -1))) ^ term_o(-.6), exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, y, zs - 6), (0, 0, 1), M3_TAP / 2, 15.5) for x, y in ts])
+    term = S.sub(term, S.place(S.loc4(dial), S.cylm((0, 0, .02), (0, 0, 1), 12.4, 9)), C.clamp_room(lcd), S.place(L, S.boxm(-27.8, 23.8, -13.85, 13.85, -12, -C.PANEL - .05)) - exact(C.lcd_ribs(lcd)), exact(C.dial_room(dial, (0, -1))) ^ term_o(-.6), exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, y, zs - 6), (0, 0, 1), M3_TAP / 2, 15.5) for x, y in ts])
     r.add("tux_terminal_box", S.keep(term), GREY, down=n, explode=(0, -44, 0), support="tree", note="Print face down.")
 
     # ---- body with flippers, one soft shape (sculpted in its own scale K)

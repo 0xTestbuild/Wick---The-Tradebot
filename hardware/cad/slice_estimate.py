@@ -60,7 +60,7 @@ def main():
     for (s, sup, _), r in zip(jobs, res):
         out.setdefault(s.parent.parent.name, {}).setdefault(s.stem, {})["support" if sup else "plain"] = r
     (a.out / "slice.json").write_text(json.dumps(out, indent=1))
-    bad = [n for m in out.values() for n, r in m.items() if any("error" in x for x in r.values())]
+    bad = [n for m in out.values() for n, r in m.items() if "error" in r["support"]]          # some parts need support to stand at all
     print(len(stls), "parts sliced,", len(bad), "failed", bad)
     for m, ps in out.items():
         print(f"{m:14s} {sum(p['support'].get('g', 0) for p in ps.values()):6.0f} g  {sum(p['support'].get('s', 0) for p in ps.values()) / 3600:5.1f} h")
