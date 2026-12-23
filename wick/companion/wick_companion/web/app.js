@@ -71,7 +71,7 @@ const real = () => s.account === "live";
 function choice() {
   const b = s.bot.name, pick = (on, title, text) => el("button", { class: "pick", "aria-pressed": String(s.auto === on), onclick: () => (s.auto !== on || (on && s.paused)) && act({ action: "auto", on }) }, el("b", {}, title), el("p", {}, text));
   return [el("h2", {}, `How ${b} trades`), el("div", { class: "cards" },
-    pick(true, "Trade for me", `${b} buys and sells by itself within your risk limits. It never asks, and goes on by itself after a restart.` + (s.auto && s.paused ? " You have paused it. Press here or Resume to go on." : ""))),
+    pick(true, "Trade for me", `${b} buys and sells by itself within your risk limits. It never asks, and goes on by itself after a restart.` + (s.auto && s.paused ? " You have paused it. Press here or Resume to go on." : "")),
     pick(false, "Ask me first", `${b} recommends a trade with its reason, stop and cost. Nothing is bought until you approve it.`)),
     el("p", { class: "dim" }, real() ? "Stops rest at your exchange, so they also work while this computer is off. Other sales need Wick to run." : "Trades happen while Wick runs. In both, sales by the stop, the strategy or the planned date need no approval.")];
 }

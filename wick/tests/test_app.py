@@ -4,6 +4,8 @@ from __future__ import annotations
 import inspect
 import io
 import json
+import shutil
+import subprocess
 import urllib.error
 import urllib.request
 import zipfile
@@ -637,3 +639,10 @@ def test_only_one_companion_per_records(tmp_path):
     b = appmod.only_one(tmp_path)
     assert b
     b.close()
+
+
+def test_the_page_is_valid_javascript():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("no node on this computer")
+    assert subprocess.run([node, "--check", str(appmod.WEB / "app.js")], capture_output=True).returncode == 0
