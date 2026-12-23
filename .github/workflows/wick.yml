@@ -29,10 +29,19 @@ jobs:
       - run: python -m pytest -q wick/tests/test_bench.py
       - run: python wick/tools/package_app.py
       - run: python wick/tools/try_app.py
+      # Packed on the system itself, because an artifact loses the links and permissions that a Mac or Linux app needs
+      - run: |
+          cd wick/dist/app
+          case "$RUNNER_OS" in
+            macOS) ditto -c -k --keepParent Wick.app Wick-macOS.zip; mkdir again; ditto -x -k Wick-macOS.zip again; codesign --verify --deep --strict again/Wick.app ;;
+            Linux) tar czf Wick-Linux.tar.gz Wick ;;
+            Windows) 7z a -bso0 Wick-Windows.zip Wick ;;
+          esac
+        shell: bash
       - uses: actions/upload-artifact@v4
         with:
           name: Wick-${{ matrix.os }}
           path: |
-            wick/dist/app/Wick
-            wick/dist/app/Wick.app
+            wick/dist/app/Wick-*.zip
+            wick/dist/app/Wick-*.tar.gz
           retention-days: 14
