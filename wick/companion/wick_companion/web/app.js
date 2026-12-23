@@ -16,6 +16,7 @@ function el(tag, attrs, ...kids) {
 }
 const h1 = (t, sub) => [el("h1", {}, t), sub && el("p", { class: "dim" }, sub)];
 const usd = (x, sign) => { const v = Number(x), a = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 && a !== "0.00" ? "-" : sign && v > 0 ? "+" : "") + "$" + a; };
+const dot = (t) => (t.endsWith(".") ? t : t + ".");
 const pct = (x, d = 1) => (100 * x).toFixed(d) + "%";
 const tone = (x) => (Number(x) > 0.004 ? "good" : Number(x) < -0.004 ? "bad" : "");
 const name = (y) => s.names[y] || y;
@@ -49,8 +50,8 @@ const source = (m) => el("small", {}, "Source: ", el("a", { href: m.source.url, 
 const sure = (m) => m.record && el("p", { class: "dim" }, el("b", {}, `${m.advice.word === "BUY NOW" ? "How sure" : "How sure when it says buy"}: ${m.record.sure.toLowerCase()}. `), m.record.text + ". Past trades do not promise the next one.");
 function bottom(m, buttons) {
   const w = m.advice.word, held = w === "HOLD" || w === "SELL";
-  return [el("div", { class: "word " + { "BUY NOW": "good", SELL: "bad", PAUSE: "warn" }[w] }, w), el("p", {}, m.advice.why + "."), sure(m),
-    m.cost != null && el("p", { class: "dim" }, `Buying and selling once costs about ${pct(m.cost, 2)}.`), source(m),
+  return [el("div", { class: "word " + { "BUY NOW": "good", SELL: "bad", PAUSE: "warn" }[w] }, w), el("p", {}, dot(m.advice.why)), sure(m),
+    m.price != null && m.cost != null && el("p", { class: "dim" }, `Buying and selling once costs about ${pct(m.cost, 2)}.`), source(m),
     buttons && w === "BUY NOW" && s.paused && el("p", {}, "New trades are paused. Press Resume first."),
     buttons && w === "BUY NOW" && btn("See the exact order", { action: "look", symbol: m.symbol }, "primary"), buttons && held && btn("Sell", { action: "sell", symbol: m.symbol })];
 }
@@ -58,13 +59,16 @@ function bottom(m, buttons) {
 const pages = {
   "Overview": () => {
     if (s.streaming) return h1("On stream", "Money is hidden and approvals are locked. Leave streaming mode under Robot.");
-    const v = s.value, gain = v == null ? null : v - s.budget, ideas = s.plans.filter((p) => p.ready);
+    const v = s.value, gain = v == null ? null : v - s.budget, ideas = s.plans.filter((p) => p.ready), rank = ["SELL", "BUY NOW", "HOLD"], quiet = {},
+      now = s.markets.filter((m) => rank.includes(m.advice.word)).sort((a, b) => rank.indexOf(a.advice.word) - rank.indexOf(b.advice.word));
+    for (const m of s.markets) if (!rank.includes(m.advice.word)) ((quiet[m.advice.word] ??= {})[m.advice.why] ??= []).push(name(m.symbol));
     return [h1(s.account === "rehearsal" ? "Live rehearsal" : "Practice account", s.account === "rehearsal" ? "Simulated broker. No real order can leave." : "Real market prices, pretend money."),
       el("section", { class: "panel" }, el("div", { class: "row" }, el("div", { class: "grow" }, el("small", {}, "Account value"), el("div", { class: "big" }, v == null ? "Waiting for prices" : usd(v)),
         v != null && el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`)), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while the companion runs."))),
         facts({ "Started with": usd(s.budget), "Free cash": usd(s.cash), "Risk level": s.levels[s.risk].name, "New trades": s.auto ? "Automatic" : "You approve each one" })),
-      el("h2", {}, "Bottom line"), el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))),
-      !ideas.length && el("p", { class: "dim" }, "Waiting is part of the rule, and it can last for months. Want to try a trade today? Choose your own under Market."),
+      el("h2", {}, "Bottom line"), now.length ? el("div", { class: "cards" }, now.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))) : null,
+      Object.entries(quiet).map(([w, whys]) => el("section", { class: "panel" }, el("div", { class: "word" + (w === "PAUSE" ? " warn" : "") }, w), Object.entries(whys).map(([why, who]) => el("p", {}, el("b", {}, dot(why) + " "), who.join(", "))))),
+      !ideas.length && el("p", { class: "dim" }, `${s.bot.name} made about ${s.bot.week < 1 ? "one trade" : Math.round(s.bot.week) + " trades"} a week in our test. Some weeks have none. Want to try a trade today? Choose your own under Market.`),
       el("h2", {}, "You own"), holdings(),
       s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null];
   },
@@ -72,15 +76,15 @@ const pages = {
     el("div", { class: "row" }, el("b", { class: "grow" }, name(m.symbol)), m.change != null && el("span", { class: tone(m.change * 100) }, (m.change > 0 ? "Up " : m.change < 0 ? "Down " : "") + pct(Math.abs(m.change), 2))),
     el("div", { class: "big" }, m.price ? (m.kind === "fx" ? "$" + m.price : "$" + Number(m.price).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })) : "No price"),
     m.problem && el("p", { class: "warn" }, m.problem), chart(m.chart, name(m.symbol) + ", last 120 days"),
-    !s.streaming && [el("p", {}, el("b", {}, m.advice.word + ". "), m.advice.why + ". ", m.rule && el("span", { class: "dim" }, m.rule.text)), sure(m)], source(m), m.assumed && el("p", {}, el("small", {}, m.assumed + ".")),
+    !s.streaming && [el("p", {}, el("b", {}, m.advice.word + ". "), dot(m.advice.why) + " ", m.rule && el("span", { class: "dim" }, m.rule.text)), sure(m)], source(m), m.assumed && el("p", {}, el("small", {}, m.assumed + ".")),
     !s.streaming && el("div", { class: "row" }, el("button", { onclick: () => act({ action: "look", symbol: m.symbol, own: true }), disabled: !!m.problem || !m.rule }, "Buy as my own pick")))))],
   "Trades": () => s.streaming ? pages.Overview() : [h1("Trades"), el("h2", {}, "Open"), holdings(), el("h2", {}, "Finished"), s.finished.length ? s.finished.map(result) : el("p", { class: "dim" }, "None yet."),
     el("h2", {}, "All orders"), s.orders.length ? el("div", { class: "scroll" }, el("table", {}, el("tr", {}, ["Time", "Order", "Amount", "Filled", "State", "Reason"].map((x) => el("th", {}, x))), s.orders.map((o) => {
       const b = o.body ? JSON.parse(o.body) : {};
       return el("tr", {}, el("td", {}, o.at ? clock(o.at) : ""), el("td", {}, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)), el("td", {}, o.qty), el("td", {}, o.filled), el("td", {}, word(o.state)), el("td", { class: "wrap" }, o.reason || b.why || ""));
     }))) : el("p", { class: "dim" }, "None yet."), el("h2", {}, "Log"), el("ul", { class: "steps" }, s.events.slice(0, 30).map((e) => el("li", {}, el("small", {}, clock(e.at) + " "), e.text)))],
-  "AI check": () => [h1("AI check", "A small machine learning model on this computer. It checks every idea and can say no."),
-    el("section", { class: "panel" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.ai_veto, onchange: (e) => act({ action: "ai_veto", on: e.target.checked }) }), el("span", {}, el("b", {}, "Let the AI stop new trades"), el("br"), el("span", { class: "dim" }, "It says no when it expects a fall larger than the cost of buying and selling. It can't start a trade, make one bigger, or touch a sale.")))),
+  "AI check": () => [h1("AI check", "A small machine learning model on this computer. It gives a second opinion on every idea."),
+    el("section", { class: "panel" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.ai_veto, onchange: (e) => act({ action: "ai_veto", on: e.target.checked }) }), el("span", {}, el("b", {}, "Let the AI stop new trades"), el("br"), el("span", { class: "dim" }, "Off at first, because it made results slightly worse in our test. When it is on, it says no if it expects a fall larger than the cost of buying and selling. It can't start a trade, make one bigger, or touch a sale.")))),
     el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), !m.ai ? el("p", { class: "dim" }, m.problem || "Waiting for data, or hidden on stream.") : !m.ai.ready ? el("p", {}, m.ai.text + ".") : [
       el("p", {}, el("span", { class: "tag " + (m.ai.veto ? "bad" : "good") }, m.ai.veto ? "Says no" : "No objection")),
       facts({ "Forecast, next day": (m.ai.forecast > 0 ? "+" : "") + pct(m.ai.forecast, 2), "Average miss": pct(m.ai.error, 2), "Miss of no change": pct(m.ai.naive, 2), "Right direction": pct(m.ai.hits, 0) }), el("p", {}, m.ai.text + ".")]))),
@@ -88,7 +92,7 @@ const pages = {
       el("p", {}, "It learns from past prices only. It reads no news, and no chatbot decides anything here."))],
   "Risk": () => [h1("Risk", "One choice for all new trades. Open trades keep their stop."),
     el("div", { class: "cards" }, Object.entries(s.levels).map(([k, l]) => el("button", { class: "pick", "aria-pressed": String(s.risk === k), onclick: () => act({ action: "risk", level: k }) }, el("b", {}, l.name), el("p", {}, l.text),
-      facts({ "Lost if a stop is hit": "about " + pct(l.risk), "Largest position": pct(l.position, 0), "Daily loss stop": pct(l.daily, 0), "Fall stop": pct(l.fall, 0) })))),
+      facts({ "Lost if a stop is hit": "up to " + pct(l.risk), "Largest position": pct(l.position * s.bot.part, 0), "Daily loss stop": pct(l.daily, 0), "Fall stop": pct(l.fall, 0) })))),
     el("p", { class: "dim" }, "All parts are parts of your account value. After a daily loss stop, new trades wait 24 hours. After a fall stop they wait until you continue. A price can jump over a stop, so a loss can be larger than planned. Wick never borrows money and never sells what it does not own."),
     !s.streaming && el("section", { class: "panel" }, el("h2", {}, "Automatic trading"), s.auto ? [el("p", {}, "On. New trades are sent without asking you, until you pause, change the account or close the companion."), btn("Switch off", { action: "auto", on: false })]
       : [el("p", {}, "Off. You approve each new trade. To let the bot buy without asking, type the sentence. It is off again at every start."), el("label", {}, s.phrases.auto, el("input", { id: "autophrase", autocomplete: "off" })), btn("Switch on for this session", () => ({ action: "auto", on: true, phrase: $("#autophrase").value }))]),
@@ -98,7 +102,7 @@ const pages = {
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.quiet, onchange: (e) => act({ action: "quiet", on: e.target.checked }) }), el("span", {}, "Quiet lights: dim and without blinking")),
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.streaming, onchange: (e) => act({ action: "streaming", on: e.target.checked }) }), el("span", {}, "Streaming mode: hides money on the robot and in this window, and locks approvals"))),
     el("h2", {}, "Who is on duty"), el("p", { class: "dim" }, "Each bot has its own practice account."), el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === s.bot.key), onclick: () => b.key !== s.bot.key && act({ action: "bot", key: b.key }) },
-      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("small", {}, b.symbols.map(name).join(", ")))))],
+      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("p", { class: "dim" }, `About ${b.week} trades a week in the 2026 test. ${b.tested}`), el("small", {}, b.symbols.map(name).join(", ")))))],
   "Connections": () => [h1("Connections", "Where the prices come from."), el("div", { class: "cards" }, Object.entries(s.sources).map(([k, x]) => el("section", { class: "panel" }, el("b", {}, { fx: "Currencies", crypto: "Crypto", stock: "Stocks" }[k]),
       el("p", {}, el("a", { href: x.url, target: "_blank", rel: "noreferrer" }, x.name)), el("p", { class: "dim" }, x.note), s.problems[k] && el("p", { class: "warn" }, s.problems[k])))),
     !s.streaming && el("section", { class: "panel" }, el("h2", {}, "Alpaca paper account for stock prices"), s.stock_key ? [el("p", {}, "A key is saved in this computer's key store."), btn("Remove the key", { action: "forget_key" })] : [
@@ -106,13 +110,13 @@ const pages = {
       el("label", {}, "Key (starts with PK)", el("input", { id: "akey", autocomplete: "off", spellcheck: "false" })), el("label", {}, "Secret", el("input", { id: "asecret", type: "password", autocomplete: "off" })),
       btn("Save in this computer's key store", () => ({ action: "stock_key", key: $("#akey").value, secret: $("#asecret").value }), "primary"), el("p", {}, el("small", {}, "Never enter the key of an account with real money. This release refuses it."))])],
   "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["Press Resume. New trades always start paused.", "Read the bottom line on Overview. At BUY NOW, open the exact order.", "Hold the button until the bar is full. On the robot, hold the dial.", "Watch the trade under Trades. The stop and the planned end work by themselves while the companion runs."].map((x) => el("li", {}, x)))),
-    el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule, the AI check and your limits all agree. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. You decide about each purchase. Sales by the stop or the rule happen by themselves."],
+    el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule and your limits agree, and the AI check too if you let it stop trades. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. You decide about each purchase. Sales by the stop or the rule happen by themselves."],
       ["How sure is the bot?", "It counts what the same rule did on the same market before, after costs. Medium needs at least 20 trades and a gain that is larger than luck often gives. Everything else is low. There is no high."],
-      ["Why does the bot not trade?", "Its rule waits for a certain situation. Some rules trade a few times a year. The reason for each market is on the Overview page."],
+      ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars of a day or four hours. Under Robot you see how often each bot traded in the test. The reason for each market is on the Overview page."],
       ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
       ["What happens when the companion is closed?", "Nothing is bought, and no stop is watched. After the next start it checks all open trades first."],
       ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
-      ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, buying and holding shares grew more than the bots did, and fell about twice as deep. On currencies every rule lost money. The results are public in wick/docs/RESULTS.md."], ["Is Wick open source?", "The software is: GPL-3.0, so anyone can read, change and share it. The robot designs are public too, but not for resale: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
+      ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, no bot that gained did better than simply holding the same markets, but most fell less on the way. On currencies every active rule lost money, and in 2026 the crypto bots lost too. The results are public in wick/docs/ACTIVITY.md."], ["Which strategies are inside?", "Known ideas such as Connors RSI2 and price breakouts, and two rules of popular open source bots that passed our test: RSI2 of jesse (MIT licence) and Simple of freqtrade (GPL-3.0). Those projects have not checked or endorsed Wick. Sources: wick/docs/ACTIVITY.md."], ["Is Wick open source?", "The software is: GPL-3.0, so anyone can read, change and share it. The robot designs are public too, but not for resale: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
     el("section", { class: "panel" }, el("h2", {}, "Close Wick"), el("p", {}, "Closing this tab leaves Wick running, so stops stay watched. This button ends it."), btn("Close Wick", { action: "quit" })),
     el("p", { class: "dim" }, `Wick companion ${s.version}. This is not investment advice.`)],
 };

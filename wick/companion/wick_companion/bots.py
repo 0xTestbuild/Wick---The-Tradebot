@@ -1,4 +1,4 @@
-"""The six bots: what each one watches, and the trading rule it follows. The rules are the daily versions of docs/STRATEGIES.md."""
+"""The six bots: what each one watches, and the trading rules it follows. How they did on past prices is in wick/docs/ACTIVITY.md."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,34 +10,54 @@ class Bot:
     name: str
     line: str
     symbols: tuple[str, ...]
-    rule: str
+    rule: str                       # its own rule, see active.py
     rule_text: str
     horizon: str                    # SHORT, MID or LONG
-    days: int                       # planned holding time
-    extra_days: int                 # one possible extension
-    stop_atr: float                 # distance of the protective stop in average daily ranges
     accent: str
-    above200: bool = False          # buys only above the 200 day average, otherwise stays in cash
-    review: bool = False            # the planned date is a check: the trade goes on while its rule holds
+    week: float                     # trades a week in the 2026 test
+    tested: str                     # what the test on past prices found
+    size: str = "1d"                # length of the bars that the rules look at
+    above200: bool = False          # its own rule buys only above the average of the last 200 bars
+    second: str = ""                # a rule of a popular open source bot beside its own, see popular.py
+    days: int = 30                  # planned holding time
+    extra_days: int = 7             # one possible extension
+    review: bool = True             # the planned date is a check: the trade goes on while its rule holds
+    part: float = 0.5               # the bots watch many markets, so one trade gets this part of the risk level's largest position
 
+    @property
+    def rules(self) -> tuple[str, ...]:
+        return (self.rule, self.second) if self.second else (self.rule,)
+
+
+COINS = {"BTC/USD": "Bitcoin", "ETH/USD": "Ether", "SOL/USD": "Solana", "LTC/USD": "Litecoin", "LINK/USD": "Chainlink", "DOGE/USD": "Dogecoin", "AVAX/USD": "Avalanche", "BCH/USD": "Bitcoin Cash", "UNI/USD": "Uniswap", "AAVE/USD": "Aave"}
+PAIRS = {"EUR/USD": "Euro in dollars", "GBP/USD": "British pound in dollars", "AUD/USD": "Australian dollar in dollars", "NZD/USD": "New Zealand dollar in dollars"}
+FUNDS = {"SPY": "S&P 500 fund (SPY)", "QQQ": "Nasdaq 100 fund (QQQ)", "DIA": "Dow 30 fund (DIA)", "IWM": "Russell 2000 fund (IWM)"}
+SHARES = {"AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "AMZN": "Amazon", "GOOGL": "Alphabet", "META": "Meta", "TSLA": "Tesla", "ORCL": "Oracle", "JPM": "JPMorgan Chase", "GS": "Goldman Sachs",
+          "V": "Visa", "XOM": "Exxon Mobil", "CVX": "Chevron", "JNJ": "Johnson & Johnson", "LLY": "Eli Lilly", "UNH": "UnitedHealth", "PG": "Procter & Gamble", "KO": "Coca-Cola", "MCD": "McDonald's", "HON": "Honeywell"}
+NAMES = {**SHARES, **FUNDS, **COINS, **PAIRS}
+FX, CRYPTO = tuple(PAIRS), tuple(COINS)
+SIMPLE = "Also uses Simple from the open source bot freqtrade: buys a strong rise (MACD positive and above its signal, 7 day RSI above 70) and sells when that RSI passes 80."
 
 BOTS = {b.key: b for b in (
-    Bot("shiftforge", "Shiftforge", "Pit crew chief. Likes a trend that is already moving.", ("AAPL", "MSFT", "NVDA", "AMZN", "GOOGL"), "trend",
-        "Buys when the 20 day average is above the 60 day average, the price is above both, and the trend is strong enough (ADX 20 or more).", "MID", 30, 7, 3, "#e8721c"),
-    Bot("nightveil", "Nightveil", "Patient night watch. Waits for a stretched price.", ("EUR/USD", "GBP/USD", "AUD/USD"), "stretched",
-        "Buys when the price fell unusually far: RSI 30 or less and below its lower Bollinger Band, but still above its 200 day average. Otherwise it stays in cash, which is most of the time. Leaves when the price is back at its 20 day average.", "SHORT", 7, 2, 3, "#a070ff", True, True),
-    Bot("tux", "Tux Terminal", "Cheerful scientist. Shows the working and the mistakes.", ("BTC/USD", "ETH/USD", "EUR/USD"), "monthly",
-        "Buys when the last month closed above its 10 month average, unless the AI check objects. Leaves after a month that closed below it.", "LONG", 365, 30, 6, "#f5b820", False, True),
-    Bot("raster", "Raster", "1987 floor veteran. Thinks in months.", ("SPY",), "monthly",
-        "Buys the whole market when the last month closed above its 10 month average. Leaves after a month that closed below it.", "LONG", 365, 30, 6, "#50ff70"),
-    Bot("keycap", "Keycap Cat", "Kind coach. Fees first, then the simplest trend.", ("BTC/USD", "EUR/USD", "GBP/USD"), "simple",
-        "Buys when the price is above its 50 day average and its 200 day average, but only if a usual five day move is at least five times the costs. Leaves below the 50 day average.", "MID", 30, 7, 3, "#c8a8ff", True, True),
-    Bot("drake", "Vault Drake", "Grumpy hoarder. Buys rarely and guards the pile.", ("BTC/USD", "ETH/USD", "SOL/USD"), "breakout",
-        "Buys when the price closes above its highest price of the last 55 days. Leaves when it closes below the lowest price of the last 20 days.", "MID", 30, 7, 3, "#e0a030"),
+    Bot("shiftforge", "Shiftforge", "Pit crew chief. Grabs a sharp dip and hits the brakes on time.", tuple(SHARES), "rsi2",
+        "Buys a share after a short, sharp dip (2 day RSI below 10) and sells the bounce (above 65). Also uses Connors RSI2 from the open source bot jesse: the same kind of dip, only above the 200 day average, sold above the 5 day average.", "SHORT", "#e8721c",
+        2.1, "Gained 3.9% a year from 2010 to 2022 on ten US industries and 5.6% a year in 2026. Holding them gained more.", second="connors"),
+    Bot("nightveil", "Nightveil", "Patient night watch. Waits for a stretched price.", FX, "rsi2",
+        "Buys a currency after a short, sharp dip (2 day RSI below 10) while it is above its 200 day average, and sells the bounce (above 65).", "SHORT", "#a070ff",
+        0.8, "Lost 0.9% a year from 2015 to 2022 and 2.3% a year in 2026, tested on seven pairs. No currency rule we tried earned its costs. Best kept to practice money.", above200=True),
+    Bot("tux", "Tux Terminal", "Cheerful scientist. Shows the working and the mistakes.", (*CRYPTO, *FUNDS), "ibs",
+        "Buys when a day closes near its low while the price is above its 200 day average, and sells when a day closes near its high. " + SIMPLE, "SHORT", "#f5b820",
+        3.7, "Gained 3.4% a year from 2015 to 2022, with a fall of 32% on the way, and lost 4.9% a year in 2026.", above200=True, second="simple"),
+    Bot("raster", "Raster", "1987 floor veteran. Buys the index when others get nervous.", tuple(FUNDS), "ibs",
+        "Buys a US index fund when a day closes near its low, and sells when a day closes near its high. " + SIMPLE, "SHORT", "#50ff70",
+        1.9, "Gained 3.7% a year from 2015 to 2022 and 6.4% a year in 2026, tested on the indices themselves. Holding them gained more and fell about twice as deep.", second="simple"),
+    Bot("keycap", "Keycap Cat", "Kind coach. One clear rule, explained step by step.", CRYPTO, "break55",
+        "Buys when a price closes above its highest price of the last 55 four hour bars, about nine days. Sells when it closes below the lowest price of the last 20 bars.", "MID", "#c8a8ff",
+        1.9, "Gained 36% a year in 2021 and 2022 and lost 2.2% a year in 2026, with falls of 38% and 28%. The loss limits, which the test left out, stop it earlier.", size="4h"),
+    Bot("drake", "Vault Drake", "Grumpy hoarder. Always on the move for the pile.", CRYPTO, "momentum",
+        "Owns a coin while its price is higher than four days ago and above its average of the last 200 four hour bars. Sells when it is lower than four days ago.", "SHORT", "#e0a030",
+        8.1, "Gained 49% a year in 2021 and 2022 and lost 27% a year in 2026, with falls of 39% and 45%. The loss limits, which the test left out, stop it earlier.", size="4h"),
 )}
-NAMES = {"AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "AMZN": "Amazon", "GOOGL": "Alphabet", "SPY": "S&P 500 fund (SPY)", "BTC/USD": "Bitcoin", "ETH/USD": "Ether", "SOL/USD": "Solana",
-         "EUR/USD": "Euro in dollars", "GBP/USD": "British pound in dollars", "AUD/USD": "Australian dollar in dollars"}
-FX, CRYPTO = ("EUR/USD", "GBP/USD", "AUD/USD"), ("BTC/USD", "ETH/USD", "SOL/USD")
 
 
 def kind(symbol: str) -> str:
