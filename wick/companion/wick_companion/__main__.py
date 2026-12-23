@@ -32,7 +32,7 @@ def home() -> Path:
 
 class Settings:
     """Looks and habits only. Keys and account numbers have no place in this file."""
-    KEYS = {"model": str, "level": int, "quiet": bool, "streaming": bool, "budget": int, "risk": str, "ai_veto": bool, "stock_key": bool, "auto": list, "held": bool, "account": str, "exchange": str}
+    KEYS = {"model": str, "level": int, "quiet": bool, "streaming": bool, "budget": int, "risk": str, "ai_veto": bool, "stock_key": bool, "auto": list, "held": bool, "account": str, "exchange": str, "real": dict, "demo": dict}
 
     def __init__(self) -> None:
         self.path = home() / "settings.json"

@@ -108,6 +108,10 @@ class PracticeDesk(SimDesk):
     def least(self, symbol: str) -> Decimal:
         return MIN_ORDER
 
+    def source(self, symbol: str) -> dict[str, str]:
+        """Where the price comes from."""
+        return SOURCES[kind(symbol)]
+
     def fee(self, symbol: str, qty: Decimal, price: Decimal) -> Decimal:
         return (qty * price * self.rate(symbol)).quantize(D("0.0001"), ROUND_UP)
 
@@ -144,11 +148,18 @@ class PracticeDesk(SimDesk):
 
     def ruled(self, symbol: str) -> rules.Bars | None:
         """The bars that the bot's rules look at."""
-        return (self.feeds.four if self.bot.size == "4h" else self.feeds.bars).get(symbol)
+        return {"4h": self.feeds.four, "1h": self.feeds.hours}.get(self.bot.at(symbol).size, self.feeds.bars).get(symbol)
 
-    def bar_of(self, at: str) -> str:
+    def bar_of(self, symbol: str, at: str) -> str:
         """The bar in which a moment lies. at is an ISO time in UTC."""
-        return f"{at[:11]}{int(at[11:13]) // 4 * 4:02}:00" if self.bot.size == "4h" else at[:10]
+        n = {"4h": 4, "1h": 1}.get(self.bot.at(symbol).size)
+        return f"{at[:11]}{int(at[11:13]) // n * n:02}:00" if n else at[:10]
+
+    def lacking(self, symbol: str) -> str:
+        """What is missing before the rule can look at this market."""
+        if self.bot.at(symbol).size == "1h" and self.ruled(symbol) is None:
+            return "Connect your OANDA account, practice or real, to trade currencies"
+        return "Waiting for price history"
 
     def study(self, symbol: str) -> tuple[rules.Idea, Check, float] | None:
         b, z = self.feeds.bars.get(symbol), self.ruled(symbol)
@@ -159,7 +170,7 @@ class PracticeDesk(SimDesk):
         if self._seen.get(symbol) != tag:
             old = self._study.get(symbol)
             ai = old[1] if old and self._seen[symbol][0] == id(b) else check(b.c)
-            self._study[symbol] = (rules.look(self.bot, z), ai, cost)
+            self._study[symbol] = (rules.look(self.bot.at(symbol), z), ai, cost)
             self._seen[symbol] = tag
         return self._study[symbol]
 
@@ -171,7 +182,7 @@ class PracticeDesk(SimDesk):
         cost = round(self.cost(symbol), 3 if kind(symbol) == "crypto" else 4)
         tag = (id(b), cost)
         if symbol not in self._past or self._past[symbol][0] != tag:
-            self._past[symbol] = (tag, past(self.bot, b, cost))
+            self._past[symbol] = (tag, past(self.bot.at(symbol), b, cost))
         return self._past[symbol][1]
 
     def advice(self, symbol: str) -> tuple[str, str]:
@@ -191,7 +202,7 @@ class PracticeDesk(SimDesk):
         if w := self.feeds.why_not(symbol):
             return ("WAIT" if "closed" in w else "PAUSE"), w
         if (x := self.study(symbol)) is None:
-            return "WAIT", "Waiting for price history"
+            return "WAIT", self.lacking(symbol)
         if not x[0].buy:
             return "WAIT", x[0].why
         if w := self.block(symbol):
@@ -215,8 +226,8 @@ class PracticeDesk(SimDesk):
         if w := self.feeds.why_not(symbol):
             return w
         if (x := self.study(symbol)) is None:
-            return "Waiting for price history"
-        if not own and (at := self.get("sold " + symbol)) and self.ruled(symbol).day[-1] < self.bar_of(at):
+            return self.lacking(symbol)
+        if not own and (at := self.get("sold " + symbol)) and self.ruled(symbol).day[-1] < self.bar_of(symbol, at):
             return "Just sold, waits for a new bar"
         if self.ai_veto and not own and x[1].vetoes(x[2]):
             return "The AI check said no"
@@ -268,7 +279,7 @@ class PracticeDesk(SimDesk):
         """A practice trade that the owner chose, not the bot. Same risk limits and stop. The AI check is shown but does not block it."""
         x = self.study(symbol)
         if symbol not in self.bot.symbols or x is None:
-            raise Refused(self.feeds.why_not(symbol) or "Waiting for price history")
+            raise Refused(self.feeds.why_not(symbol) or self.lacking(symbol))
         if w := self.block(symbol, own=True):
             raise Refused(w)
         stop, p = 3 * float(rules.wilder(rules.true_range(self.feeds.bars[symbol]), 14)[-1]), self.side_price(symbol, "BUY")
@@ -357,7 +368,7 @@ class PracticeDesk(SimDesk):
         b, x = self.ruled(s), self.study(s)
         if p is not None and p <= self.stop_price(s):
             return "Protective stop", None
-        if b is not None and x and not r.get("own") and b.day[-1] >= self.bar_of(self.db.execute("SELECT at FROM reasons WHERE intent=?", (i,)).fetchone()[0]) and (w := rules.broken(self.bot, b, r.get("rule", ""))):
+        if b is not None and x and not r.get("own") and b.day[-1] >= self.bar_of(s, self.db.execute("SELECT at FROM reasons WHERE intent=?", (i,)).fetchone()[0]) and (w := rules.broken(self.bot.at(s), b, r.get("rule", ""))):
             return w, None                                      # only a bar that ended after the purchase can break the rule
         if self.today() < r["due"]:
             return "", None
@@ -428,7 +439,7 @@ def describe(d: PracticeDesk, symbol: str) -> dict[str, Any]:
     """Everything the app shows about one market."""
     k, q, x, b = kind(symbol), d.feeds.quotes.get(symbol), d.study(symbol), d.feeds.bars.get(symbol)
     age = (datetime.now(timezone.utc) - q.at).total_seconds() if q else None
-    out: dict[str, Any] = {"symbol": symbol, "kind": k, "source": getattr(d.feeds, "source", SOURCES[k]), "assumed": d.assumed(symbol), "problem": d.feeds.why_not(symbol), "price": money(q.mid) if q else None,
+    out: dict[str, Any] = {"symbol": symbol, "kind": k, "source": d.source(symbol), "assumed": d.assumed(symbol), "problem": d.feeds.why_not(symbol), "price": money(q.mid) if q else None,
                            "bid": money(d.side_price(symbol, "SELL")) if q else None, "ask": money(d.side_price(symbol, "BUY")) if q else None, "at": q.at.isoformat() if q else None, "age": age,
                            "chart": [], "rule": None, "ai": None}
     if b is not None:

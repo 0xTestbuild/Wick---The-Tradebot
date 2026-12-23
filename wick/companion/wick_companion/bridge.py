@@ -61,10 +61,10 @@ class Bridge:
         self.dial_ok = True
 
     def use(self, desk: Desk) -> None:
-        if desk.mode != "PAPER":
-            from .live import LiveBroker, allow
-            if desk.mode != "LIVE" or not isinstance(getattr(desk, "broker", None), LiveBroker):
-                raise LiveRefused("This account can't be used")
+        from .live import allow, named_right
+        if not named_right(desk):
+            raise LiveRefused("This account can't be used")
+        if desk.mode == "LIVE":
             allow(desk.broker)
         self.desk = desk
         desk.set_paused(True, "START")

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import active, popular
-from .bots import Bot, kind
+from .bots import Bot
 
 
 @dataclass
@@ -87,7 +87,7 @@ def signals(bot: Bot, name: str, b: Bars) -> tuple[np.ndarray, np.ndarray, np.nd
     """For every bar: does this rule buy, is its reason gone, and how far away is the stop."""
     x = candles(b)
     buy, leave, stop = popular.signals(name, x, bot.size) if name in popular.SOURCES else active.signals(name, x, bot.size, bot.above200)
-    if kind(bot.symbols[0]) == "fx":
+    if b.h is b.l or np.array_equal(b.h, b.l):
         stop = 2 * stop             # one price a day has no high and low. A day's range is usually about twice the move from close to close
     return buy, leave, stop
 
@@ -102,16 +102,16 @@ def look(bot: Bot, b: Bars) -> Idea:
         if buy[-1]:
             return Idea(True, WHY[k][0], nums, float(stop[-1]), k)
     if bot.above200 and b.c[-1] <= b.c[-200:].mean():
-        return Idea(False, "Below its 200 day average", nums)
+        return Idea(False, f"Below its 200 {'hour' if bot.size == '1h' else 'day'} average", nums)
     return Idea(False, {"rsi2": "No sharp dip", "ibs": "Did not close near its low", "break55": "No new high", "momentum": "No up trend"}[bot.rule], nums)
 
 
 def reading(bot: Bot, name: str, b: Bars) -> str:
     """Where a rule stands, in one sentence."""
-    c, p = b.c, float(b.c[-1])
-    low = f" It is below its 200 day average ({say(float(c[-200:].mean()))}), where this rule does not buy." if name == bot.rule and bot.above200 and p <= c[-200:].mean() else ""
+    c, p, unit = b.c, float(b.c[-1]), "hour" if bot.size == "1h" else "day"
+    low = f" It is below its 200 {unit} average ({say(float(c[-200:].mean()))}), where this rule does not buy." if name == bot.rule and bot.above200 and p <= c[-200:].mean() else ""
     if name == "rsi2":
-        return f"2 day RSI {active.rsi2(c)[-1]:.0f}, it buys below 10.{low}"
+        return f"2 {unit} RSI {active.rsi2(c)[-1]:.0f}, it buys below 10.{low}"
     if name == "ibs":
         w = float(b.h[-1] - b.l[-1])
         return f"The day closed at {100 * (p - b.l[-1]) / w if w > 0 else 50:.0f}% of its range, it buys below 20%.{low}"

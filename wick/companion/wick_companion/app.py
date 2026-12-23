@@ -15,12 +15,13 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, keys, live
-from .bots import BOTS, NAMES
+from .bots import BOTS, NAMES, kind
 from .bridge import AUTO_PHRASE, Bridge
 from .desk import D, LiveRefused, Refused, money, num
-from .exchange import EXCHANGES, Binance
+from .exchange import BadKey, NoAnswer, Refusal
 from .feeds import SOURCES, Feeds
 from .link import candidates, probe
+from .platforms import PLATFORMS
 from .practice import PracticeDesk, describe
 from .risk import DEFAULT, LEVELS
 
@@ -47,7 +48,7 @@ def only_one(data: Path) -> Any:
 
 
 class App:
-    def __init__(self, settings: Any, data: Path, *, feeds: Feeds | None = None, port: str | None = None, log: Any = print, make: Any = lambda x, key, secret: EXCHANGES[x](key, secret), threads: bool = True):
+    def __init__(self, settings: Any, data: Path, *, feeds: Feeds | None = None, port: str | None = None, log: Any = print, make: Any = lambda x, key, secret: PLATFORMS[x](key, secret), threads: bool = True):
         self.settings, self.data, self.port, self.lock = settings, data, port, threading.RLock()
         self.feeds = feeds or Feeds(lambda: keys.load(keys.DATA))
         self.events: list[dict[str, str]] = []
@@ -56,11 +57,17 @@ class App:
         self.robot = "No robot connected"
         self.model_seen: str | None = None
         self.bot = BOTS.get(settings.v.get("model", ""), BOTS["keycap"])
+        self.seen: dict[str, dict[str, Any]] = {}           # what each platform said when it was connected
+        if x := settings.v.get("exchange"):                 # the one exchange of version 1.2
+            settings.save("real", {"crypto": x, **settings.v.get("real", {})})
+            settings.save("exchange", "")
         self.practice = self._practice()
+        self.demo: live.Demo | None = None
         self.rehearsal: live.Rehearsal | None = None
         self.live: live.Live | None = None
         self.first: live.FirstTrade | None = None
-        self.bridge = Bridge(self.practice, lambda m: self.link.send(m) if self.link else None, model=settings.v.get("model"), level=settings.v.get("level", 4),
+        self._open_demo()
+        self.bridge = Bridge(self.base(), lambda m: self.link.send(m) if self.link else None, model=settings.v.get("model"), level=settings.v.get("level", 4),
                              quiet=settings.v.get("quiet", False), streaming=settings.v.get("streaming", False), save=settings.save, log=self.log)
         self._open_live()
         if self.live and settings.v.get("account") == "live":
@@ -106,62 +113,161 @@ class App:
             b.resume(app=True)
 
     def desks(self) -> list[PracticeDesk]:
-        return [d for d in (self.practice, self.rehearsal, self.live) if d]
+        return [d for d in (self.practice, self.demo, self.rehearsal, self.live) if d]
 
     def idle(self) -> bool:
         """No order on its way in any account."""
         return all(not d.db.execute("SELECT 1 FROM intents WHERE state IN ('PENDING','PARTIAL','UNKNOWN')").fetchone() for d in self.desks())
 
-    # --- real money ---
-    def _place(self) -> str:
-        x = self.settings.v.get("exchange", "")
-        return x if x in EXCHANGES else ""
+    # --- platforms ---
+    def base(self) -> PracticeDesk:
+        """The practice account in use: with a connected practice platform, the one whose orders really go there."""
+        return self.demo or self.practice
 
-    def _exchange(self) -> Binance | None:
-        x = self._place()
-        k = keys.load(x) if x else None
+    def _chosen(self, which: str) -> dict[str, str]:
+        """The owner's platforms by kind of market. which is "demo" or "real"."""
+        return {k: x for k, x in self.settings.v.get(which, {}).items() if x in PLATFORMS and k in PLATFORMS[x].kinds and PLATFORMS[x].practice is (which == "demo")}
+
+    def _exchange(self, x: str) -> Any:
+        k = keys.load(x)
         return self.make(x, *k) if k else None
+
+    def _open_demo(self) -> None:
+        self.demo, v = None, self.settings.v
+        have = [e for k, x in self._chosen("demo").items() if any(kind(s) == k for s in self.bot.symbols) and (e := self._exchange(x))]
+        if have:
+            self.demo = live.Demo(self.data / "demo" / self.bot.key, self.bot, self.feeds, have, start=self.threads, budget=D(v.get("budget", 1000)), risk=v.get("risk", DEFAULT), ai_veto=v.get("ai_veto", False))
 
     def _open_live(self) -> None:
         """Real holdings are watched from the first second, also when the activation has ended or practice is on the screen."""
-        x, bot = self._place(), live.fits(self.bot)
-        if not x or not bot:
-            return
-        home = self.data / "live" / x / bot.key
+        root = self.data / "live"
+        home = root / self.bot.key
+        for x in PLATFORMS:                                 # version 1.2 kept the records under the exchange
+            old = root / x / self.bot.key
+            if old.exists() and not home.exists():
+                old.rename(home)
+                (home / "exchange.sqlite").rename(home / f"{x}.sqlite")
+        ready = [x for k, x in self._chosen("real").items() if live.proven(root, x) and any(kind(s) == k for s in self.bot.symbols)]
+        have = [e for x in ready if (e := self._exchange(x))]
         a = live.Live.remembered(home)
-        if a and live.proven(home, x) and (e := self._exchange()):
-            self.live = live.Live(home, bot, self.feeds, e, a, start=self.threads, risk=self.settings.v.get("risk", DEFAULT), ai_veto=self.settings.v.get("ai_veto", False))
+        if a and have and len(have) == len(ready):
+            self.live = live.Live(home, self.bot, self.feeds, have, a, start=self.threads, risk=self.settings.v.get("risk", DEFAULT), ai_veto=self.settings.v.get("ai_veto", False))
+
+    def _first(self, x: str) -> dict[str, Any] | None:
+        f = self.data / "live" / x / "first-trade.json"
+        return json.loads(f.read_text()) if f.exists() else None
 
     def _live_state(self) -> dict[str, Any]:
-        x, f, d = self._place(), self.first, self.live
-        folder = self.data / "live" / x
-        done = json.loads((folder / "first-trade.json").read_text()) if x and (folder / "first-trade.json").exists() else None
-        return {"exchanges": [{"key": e.key, "name": e.name, "where": e.where, "fees": e.fees, "keys_url": e.keys_url, "fees_url": e.fees_url, "quote": e.QUOTE} for e in EXCHANGES.values()],
-                "exchange": x, "fits": live.fits(self.bot) is not None, "first": done, "trying": {"lines": f.lines, "over": f.over, "good": f.good} if f else None,
-                "on": bool(d), "limits": {**{k: str(v) for k, v in asdict(d.activation.limits).items()}, "until": d.activation.until.isoformat(), "over": self.feeds.now() >= d.activation.until} if d else None,
-                "held": len(d.held()) if d else 0, "problem": d.broker.problem if d else "", "missing": [s for s in d.held() if d.missing(s)] if d else [],
-                "guarded": [s for s in d.held() if d.guarded(s)] if d else []}
+        f, d = self.first, self.live
+        ks = list(dict.fromkeys(kind(s) for s in self.bot.symbols))
+        demo, chosen = self._chosen("demo"), self._chosen("real")
+        now = {p.exchange.key: p for y in (self.demo, d) if y for p in y.broker.parts}
+
+        def shown(x: str) -> dict[str, Any]:
+            e, p = PLATFORMS[x], now.get(x)
+            m = p.money if p else None
+            free = str(m.free.get(e.QUOTE, D(0)).quantize(D("0.01"))) if m else self.seen.get(x, {}).get("free")
+            return {"key": x, "name": e.name, "practice": e.practice, "kinds": e.kinds, "where": e.where, "fees": e.fees, "keys_url": e.keys_url, "fees_url": e.fees_url, "quote": e.QUOTE, "one_key": x.startswith("oanda"), "unit": e.unit,
+                    "on": x in demo.values() or x in chosen.values(), "free": free, "problem": p.problem if p else "", "first": None if e.practice else self._first(x)}
+        return {"platforms": [shown(x) for x in PLATFORMS], "kinds": ks, "demo": demo, "chosen": chosen, "ready": any(live.proven(self.data / "live", x) for k, x in chosen.items() if k in ks),
+                "trying": {"key": f.exchange.key, "lines": f.lines, "over": f.over, "good": f.good} if f else None,
+                "on": bool(d), "symbols": d.bot.symbols if d else [], "limits": {**{k: str(v) for k, v in asdict(d.activation.limits).items()}, "until": d.activation.until.isoformat(), "over": self.feeds.now() >= d.activation.until} if d else None,
+                "held": len(d.held()) if d else 0, "problem": d.broker.problem if d else "",
+                "missing": [s for y in (self.bridge.desk,) if isinstance(y, live.AtPlatform) for s in y.held() if y.missing(s)],
+                "guarded": [s for y in (self.bridge.desk,) if isinstance(y, live.AtPlatform) for s in y.held() if y.guarded(s)]}
+
+    def _free_to_change(self, x: str) -> None:
+        """A platform where a bot holds something stays connected, so that nothing is left unwatched."""
+        for d in (self.demo, self.live):
+            if d and any(p.exchange.key != x and set(p.exchange.kinds) & set(PLATFORMS[x].kinds) and p.exchange.practice is PLATFORMS[x].practice or p.exchange.key == x for p in d.broker.parts):
+                held = [s for s in d.held() if d.broker.at(s) and kind(s) in PLATFORMS[x].kinds]
+                if held or not self.idle():
+                    raise Refused(f"Sell what the bot holds at {d.broker.at(held[0]).exchange.name} first" if held else "An order is still open. Try again when it is settled.")
+        if self.first and not self.first.over:
+            raise Refused("The first trade is still running")
+
+    def ask_platform(self, m: dict[str, Any]) -> None:
+        """Try a new key before it is kept. This waits for the internet, so it runs outside the lock and holds up no stop."""
+        x = str(m.get("platform"))
+        if x not in PLATFORMS:
+            raise ValueError("Choose a platform")
+        key, secret = str(m.get("key", "")).strip(), str(m.get("secret", "")).strip()
+        if not key and (k := keys.load(x)):                 # a key that is already in the key store
+            key, secret = k
+        if not key:
+            raise ValueError("Enter the key")
+        if x == keys.DATA and not key.startswith("PK"):
+            raise ValueError("Use the key of your Alpaca paper account. It starts with PK.")
+        e = self.make(x, key, secret)
+        try:
+            a = e.account()
+        except (BadKey, Refusal) as why:
+            hint = " Is it a key of the practice account? Each kind has its own." if x.startswith("oanda") else ""
+            raise Refused(f"{why}.{hint}".replace("..", ".")) from None
+        except NoAnswer:
+            raise Refused(f"No answer from {e.name}. Is the internet working?") from None
+        if not a.trades:
+            raise Refused(f"{e.name} does not let this key trade. Allow trading for it and connect again")
+        m |= {"key": key, "secret": e._secret, "free": str(a.free.get(e.QUOTE, D(0)).quantize(D("0.01")))}
 
     def _connect(self, m: dict[str, Any]) -> str:
-        x = str(m.get("exchange"))
-        if x not in EXCHANGES:
-            raise ValueError("Choose an exchange")
-        if self.live and self.live.held():
-            raise Refused("Sell what the bot holds with real money first")
-        key, secret = str(m.get("key", "")).strip(), str(m.get("secret", "")).strip()
-        keys.save(x, key, secret)
-        self._close_live()
-        self.settings.save("exchange", x)
-        self.first = None
-        self._open_live()
-        return "Saved in your computer's own key store."
+        x = str(m.get("platform"))
+        if x not in PLATFORMS or "free" not in m:
+            raise ValueError("Choose a platform")
+        self._free_to_change(x)
+        e = PLATFORMS[x]
+        keys.save(x, m["key"], m["secret"])
+        self.seen[x] = {"free": m["free"]}
+        which = "demo" if e.practice else "real"
+        self.settings.save(which, {**self._chosen(which), **{k: x for k in e.kinds}})
+        if x == keys.DATA:
+            self.settings.save("stock_key", True)
+            self.feeds.again()
+        self.first = None if not e.practice else self.first
+        self._reopen(which)
+        self.log(f"{e.name} connected by the owner")
+        return f"{e.name} is connected. Free there: {m['free']} {e.QUOTE}."
 
+    def _disconnect(self, m: dict[str, Any]) -> str:
+        x = str(m.get("platform"))
+        if x not in PLATFORMS:
+            raise ValueError("Choose a platform")
+        self._free_to_change(x)
+        which = "demo" if PLATFORMS[x].practice else "real"
+        self.settings.save(which, {k: y for k, y in self._chosen(which).items() if y != x})
+        keys.forget(x)
+        self.seen.pop(x, None)
+        if x == keys.DATA:
+            self.settings.save("stock_key", False)
+            self.feeds.again()
+        self._reopen(which)
+        self.log(f"{PLATFORMS[x].name} disconnected, its key is removed")
+        return ""
+
+    def _reopen(self, which: str) -> None:
+        """Take over a change of platforms. The account on the screen stays the same kind."""
+        if which == "real":
+            was = self.live is not None and self.bridge.desk is self.live
+            self._close_live()
+            self._open_live()
+            if was and self.live:
+                self._account("live")
+            return
+        shown = self.bridge.desk in (self.demo, self.practice)
+        if self.demo:
+            self.demo.close()                               # first, so that two threads never work with the same records
+        self._open_demo()
+        if shown:
+            self.use(self.base())
+
+    # --- real money ---
     def _try_first(self, m: dict[str, Any]) -> str:
         if m.get("yes") is not True:
             raise ValueError("Hold the button to start")
         if self.first and not self.first.over:
             raise Refused("It is already running")
-        if (e := self._exchange()) is None:
+        x = str(m.get("platform"))
+        if x not in self._chosen("real").values() or (e := self._exchange(x)) is None:
             raise Refused("Connect your account first")
         self.first = live.FirstTrade(self.data / "live" / e.key, e)
         threading.Thread(target=self.first.run, daemon=True, name="first trade").start()
@@ -170,11 +276,10 @@ class App:
 
     def _start_live(self, m: dict[str, Any]) -> str:
         a = live.Activation.make(live.Limits.read(m), m.get("yes"), self.feeds.now(), hours=24 * live.DAYS)
-        x, bot = self._place(), live.fits(self.bot)
-        if bot is None:
+        if live.fits(self.bot) is None:
             raise Refused(f"{self.bot.name}'s markets can't be traded with real money yet")
-        home = self.data / "live" / x / bot.key
-        if not x or not live.proven(home, x):
+        home = self.data / "live" / self.bot.key
+        if not any(live.proven(self.data / "live", x) and any(kind(s) == k for s in self.bot.symbols) for k, x in self._chosen("real").items()):
             raise Refused("Make the first small trade first")
         if self.live:
             live.Live.remember(home, a)
@@ -189,7 +294,7 @@ class App:
         return "Real money is on, within your limits."
 
     def _account(self, to: str) -> None:
-        d = {"practice": self.practice, "rehearsal": self.rehearsal, "live": self.live}.get(to)
+        d = {"practice": self.base(), "rehearsal": self.rehearsal, "live": self.live}.get(to)
         if d is None:
             raise Refused("Start it first")
         self.settings.save("account", "live" if to == "live" else "practice")
@@ -208,7 +313,7 @@ class App:
         hide, reh = b.streaming, self.rehearsal
         o = b.offer
         out: dict[str, Any] = {
-            "version": __version__, "account": "rehearsal" if d is reh and reh else "live" if d is self.live and d else "practice", "live": self._live_state(), "account_name": d.name,
+            "version": __version__, "account": "rehearsal" if d is reh and reh else "live" if d is self.live and d else "practice", "live": self._live_state(), "account_name": d.name, "account_note": d.note,
             "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text, "week": x.week, "tested": x.tested, "auto": self._tag(x.key) in self.settings.v.get("auto", [])} for x in BOTS.values()], "names": NAMES,
             "paused": b.paused, "pause_why": b.why, "checking": b.checking, "auto": b.auto, "streaming": hide, "level": b.level, "quiet": b.quiet,
             "robot": {"text": self.robot, "linked": b.linked, "shell": self.model_seen},
@@ -320,21 +425,14 @@ class App:
             self._change_bot(str(m.get("key")))
         elif a == "reset":
             return self._reset(m)
-        elif a == "stock_key":
-            keys.save(keys.DATA, str(m.get("key", "")).strip(), str(m.get("secret", "")).strip())
-            self.settings.save("stock_key", True)
-            self.feeds.again()
-            return "Saved in your computer's own key store. Checking it now."
-        elif a == "forget_key":
-            keys.forget(keys.DATA)
-            self.settings.save("stock_key", False)
-            self.feeds.again()
         elif a == "rehearse":
             return self._rehearse(m)
         elif a == "account":
             self._account(str(m.get("to")))
-        elif a == "exchange_key":
+        elif a == "connect":
             return self._connect(m)
+        elif a == "disconnect":
+            return self._disconnect(m)
         elif a == "first_trade":
             return self._try_first(m)
         elif a == "live_start":
@@ -343,21 +441,13 @@ class App:
             if self.live:
                 if self.live.held() or not self.idle():
                     raise Refused("Sell what the bot holds with real money first. Pause stops new trades at once")
-                home = self.data / "live" / self._place() / self.bot.key
+                home = self.data / "live" / self.bot.key
                 self._close_live()
                 (home / "activation.json").unlink(missing_ok=True)
                 self.log("Real money switched off")
-        elif a == "live_forget":
-            if self.live and self.live.held():
-                raise Refused("Sell what the bot holds with real money first")
-            self._close_live()
-            if x := self._place():
-                keys.forget(x)
-            self.settings.save("exchange", "")
-            self.first = None
         elif a == "settle":
-            if self.live:
-                self.live.settle(str(m.get("symbol")))
+            if isinstance(d, live.AtPlatform):
+                d.settle(str(m.get("symbol")))
         elif a == "quit":
             self.stop.set()
             return "Wick is closed. You can close this window."
@@ -385,13 +475,15 @@ class App:
             raise Refused("The first trade is still running")
         self._end_rehearsal()
         self._close_live()
-        old, self.bot = self.practice, BOTS[key]
+        old, self.bot = [d for d in (self.practice, self.demo) if d], BOTS[key]
         self.settings.save("model", key)
         self.bridge.model = key
         self.practice = self._practice()
+        self._open_demo()
         self._open_live()
-        self.use(self.practice)
-        old.close()
+        self.use(self.base())
+        for d in old:
+            d.close()
         self.feeds.watch(self.bot.symbols, self.bot.size == "4h")
         self.log(f"{self.bot.name} is on duty")
 
@@ -404,14 +496,20 @@ class App:
             raise ValueError("Choose between $10 and $100,000 of pretend money")
         if not self.idle():
             raise Refused("An order is still open. Try again when it is settled.")
-        folder, old = self.data / "practice" / self.bot.key, self.practice
+        old = self.base()
+        if old is self.demo and old.held():
+            raise Refused("Sell what the bot holds in your practice account first")
+        folder = self.data / ("demo" if old is self.demo else "practice") / self.bot.key
         self.settings.save("budget", int(budget))
         old.close()
         if folder.exists():
             folder.rename(folder.with_name(f"{self.bot.key}-until-{datetime.now():%Y%m%d-%H%M%S}"))
-        self.practice = self._practice()
+        if old is self.demo:
+            self._open_demo()
+        else:
+            self.practice = self._practice()
         if self.bridge.desk is old:
-            self.use(self.practice)
+            self.use(self.base())
         self.log(f"New practice account with ${budget:,}. The old records are kept")
         return "New practice account. The old records are kept in the data folder."
 
@@ -431,7 +529,7 @@ class App:
     def _end_rehearsal(self) -> None:
         if self.rehearsal:
             if self.bridge.desk is self.rehearsal:
-                self.use(self.practice)
+                self.use(self.base())
             self.rehearsal.close()
             self.rehearsal = None
 
@@ -492,7 +590,7 @@ class App:
             if self.link:
                 self.link.close()
             self.practice.close()
-            for d in (self.rehearsal, self.live):
+            for d in (self.demo, self.rehearsal, self.live):
                 if d:
                     d.close()
 
@@ -551,6 +649,8 @@ def serve(app: App, port: int = 0) -> tuple[ThreadingHTTPServer, str]:
                 m = json.loads(self.rfile.read(n)) if 0 < n <= 8192 and self.path == "/api/do" else None
                 if not isinstance(m, dict):
                     raise ValueError("Unknown request")
+                if m.get("action") == "connect":
+                    app.ask_platform(m)
                 with app.lock:
                     said = app.do(m)
                 self.reply(json.dumps({"ok": True, "text": said}).encode())

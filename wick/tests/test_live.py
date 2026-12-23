@@ -9,8 +9,9 @@ from test_app import NOW, OK, Settings, World
 from wick_companion import app as appmod
 from wick_companion import exchange as X
 from wick_companion import keys, live
-from wick_companion.bots import BOTS, CRYPTO
+from wick_companion.bots import BOTS, CRYPTO, kind
 from wick_companion.desk import Refused
+from wick_companion.platforms import PLATFORMS
 
 STEP = {"BTC": "0.00001", "DOGE": "1"}
 
@@ -135,15 +136,15 @@ class Real(World):
     def __init__(self, home, limits=None, fake=None, **kw):
         super().__init__(**kw)
         self.x = fake or Fake()
-        self.home = home / "binance-us" / self.bot.key
-        self.home.parent.mkdir(parents=True, exist_ok=True)
-        (self.home.parent / "first-trade.json").write_text('{"exchange": "binance-us"}')
+        self.home = home / self.bot.key
+        (home / "binance-us").mkdir(parents=True, exist_ok=True)
+        (home / "binance-us" / "first-trade.json").write_text('{"exchange": "binance-us"}')
         self.limits = limits or {"order": 200, "day": 1000, "total": 1000, "loss": 200}
         self.open()
 
     def open(self):
         e = X.BinanceUS(self.x.key, "secret", send=self.x, now=lambda: self.now.timestamp())
-        self.d = live.Live(self.home, self.bot, self.f, e, live.Activation.make(live.Limits.read(self.limits), True, self.now, 720), start=False, clock=lambda: self.t, risk="aggressive")
+        self.d = live.Live(self.home, self.bot, self.f, [e], live.Activation.make(live.Limits.read(self.limits), True, self.now, 720), start=False, clock=lambda: self.t, risk="aggressive")
         self.d.set_paused(False, "")
         self.go(3)
 
@@ -154,8 +155,9 @@ class Real(World):
             self.now += timedelta(seconds=1)
             if isinstance(self.d, live.Live):
                 self.d.broker.step()
-                for s, q in list(self.d.broker.quotes.items()):
-                    self.d.broker.quotes[s] = X.Quote(q.bid, q.ask, self.now, "crypto")
+                here = self.d.broker.parts[0].quotes
+                for s, q in list(here.items()):
+                    here[s] = X.Quote(q.bid, q.ask, self.now, "crypto")
             got += self.d.tick().closed
         return got
 
@@ -221,7 +223,7 @@ def test_rests_of_a_trade_are_sold_with_the_next_one(w):
         w.d.put("sold BTC/USD", "2000-01-01T00:00:00")
         w.go(3)
         w.right()
-    assert w.d.broker.dust("BTC/USD") < D("0.00001") and w.x.coins["BTC"] == w.d.broker.dust("BTC/USD")
+    assert w.d.broker.at("BTC/USD").dust("BTC/USD") < D("0.00001") and w.x.coins["BTC"] == w.d.broker.at("BTC/USD").dust("BTC/USD")
 
 
 def test_the_stop_works_while_the_computer_is_off(w):
@@ -302,7 +304,7 @@ def test_a_price_that_ran_away_buys_nothing(w):
 
 
 def test_limits_money_and_silence(w):
-    small = Real(w.home.parent.parent / "b", limits=OK)
+    small = Real(w.home.parent / "b", limits=OK)
     assert small.buy(i="a").total <= 25
     small.buy(i="b")
     with pytest.raises(Refused, match="limit per day"):
@@ -323,7 +325,7 @@ def test_limits_money_and_silence(w):
     w.now += timedelta(minutes=2)
     assert all(not p.ready for p in w.d.plans())
     w.x.up, w.x.key = True, "other"
-    w.d.broker._due.clear()
+    w.d.broker.parts[0]._due.clear()
     w.go(1)
     assert "did not accept the key" in w.d.broker.problem
 
@@ -354,7 +356,7 @@ def test_the_first_trade_opens_the_lock(tmp_path, make, quote):
     home = tmp_path / make.key
     t = live.FirstTrade(home, make(f.key, "s", send=f), wait=lambda s: None, start=False)
     t.run()
-    assert t.good and t.over and live.proven(home / "drake", make.key) and not live.proven(home / "drake", "other")
+    assert t.good and t.over and live.proven(tmp_path, make.key) and not live.proven(tmp_path, "other")
     assert not f.stops() and D(20) - D("0.6") < f.coins[quote] < 20 and "stays in your account" in t.lines[-1] and len(f.sent) == 3
     assert max(D(o["cummulativeQuoteQty"]) for o in f.orders.values()) < D(3)
 
@@ -364,9 +366,9 @@ def test_a_first_trade_that_fails_opens_nothing(tmp_path, fault):
     f = Fake(usd="1" if fault == "money" else "20")
     f.price["BTC/USD"] = D(47000)
     f.fault = "refuse" if fault == "refuse" else ""
-    t = live.FirstTrade(tmp_path / "x", X.BinanceUS("wrong" if fault == "key" else f.key, "s", send=f), wait=lambda s: None, start=False)
+    t = live.FirstTrade(tmp_path / "binance-us", X.BinanceUS("wrong" if fault == "key" else f.key, "s", send=f), wait=lambda s: None, start=False)
     t.run()
-    assert t.over and not t.good and not live.proven(tmp_path / "x" / "drake", "binance-us") and t.lines[-1].startswith("Stopped") and "BTC" not in f.coins
+    assert t.over and not t.good and not live.proven(tmp_path, "binance-us") and t.lines[-1].startswith("Stopped") and "BTC" not in f.coins
 
 
 def test_the_way_from_key_to_trading_in_the_window(tmp_path, monkeypatch):
@@ -377,27 +379,32 @@ def test_the_way_from_key_to_trading_in_the_window(tmp_path, monkeypatch):
     w = World()
 
     def start(v):
-        return appmod.App(Settings(**v), tmp_path, feeds=w.f, log=lambda s: None, make=lambda x, k, s: X.EXCHANGES[x](k, s, send=f, now=lambda: w.now.timestamp()), threads=False)
+        return appmod.App(Settings(**v), tmp_path, feeds=w.f, log=lambda s: None, make=lambda x, k, s: PLATFORMS[x](k, s, send=f, now=lambda: w.now.timestamp()), threads=False)
 
     def turns(a, n=12):
         for _ in range(n):
             if a.live:
                 w.now += timedelta(seconds=1)
-                a.live.broker._due = {k: -1e9 for k in a.live.broker._due}
-                a.live.broker.step()
-                for s, q in list(a.live.broker.quotes.items()):
-                    a.live.broker.quotes[s] = X.Quote(q.bid, q.ask, w.now, "crypto")
+                b = a.live.broker.parts[0]
+                b._due = {k: -1e9 for k in b._due}
+                b.step()
+                for s, q in list(b.quotes.items()):
+                    b.quotes[s] = X.Quote(q.bid, q.ask, w.now, "crypto")
                 a.live._next = 0
             a.step()
     a = start({"model": "drake"})
     with pytest.raises(Refused, match="Connect"):
-        a.do({"action": "first_trade", "yes": True})
-    a.do({"action": "exchange_key", "exchange": "binance-us", "key": f.key, "secret": "s" * 20})
+        a.do({"action": "first_trade", "platform": "binance-us", "yes": True})
+    with pytest.raises(Refused, match="did not accept the key"):
+        a.ask_platform({"platform": "binance-us", "key": "wrong", "secret": "s" * 20})
+    m = {"action": "connect", "platform": "binance-us", "key": f.key, "secret": "s" * 20}
+    a.ask_platform(m)
+    assert "1000.00 USD" in a.do(m)
     with pytest.raises(Refused, match="first small trade"):
         a.do({"action": "live_start", "yes": True, **OK})
     assert not f.sent and "s" * 20 not in json.dumps(a.state(), default=str) + json.dumps(a.settings.v)
     monkeypatch.setattr(live.time, "sleep", lambda s: None)
-    t = live.FirstTrade(tmp_path / "live" / "binance-us", a._exchange(), wait=lambda s: None, start=False)
+    t = live.FirstTrade(tmp_path / "live" / "binance-us", a._exchange("binance-us"), wait=lambda s: None, start=False)
     t.run()
     n = len(f.sent)
     with pytest.raises(ValueError, match="Hold"):
@@ -409,7 +416,7 @@ def test_the_way_from_key_to_trading_in_the_window(tmp_path, monkeypatch):
     a.do({"action": "auto", "on": True})
     turns(a, 25)
     assert len([q for q in f.sent[n:] if q["side"] == "BUY"]) == 2 and len(f.stops()) == 2 and a.live.guarded(a.live.held()[0])       # $25 each, $50 a day
-    for no in ({"action": "bot", "key": "keycap"}, {"action": "live_stop"}, {"action": "live_forget"}):
+    for no in ({"action": "bot", "key": "keycap"}, {"action": "live_stop"}, {"action": "disconnect", "platform": "binance-us"}):
         with pytest.raises(Refused):
             a.do(no)
     assert a.practice.db.execute("SELECT COUNT(*) FROM intents").fetchone()[0] == 0
@@ -425,5 +432,28 @@ def test_the_way_from_key_to_trading_in_the_window(tmp_path, monkeypatch):
     b.close()
 
 
-def test_only_bots_with_coins_fit():
-    assert {k for k, b in BOTS.items() if live.fits(b)} == {"drake", "keycap", "tux"} and all("/USD" in s for s in live.fits(BOTS["tux"]).symbols) and NOW
+def test_records_of_the_first_version_move_to_the_new_place(tmp_path, monkeypatch):
+    """Version 1.2 kept one exchange, and the records in its folder."""
+    w = Real(tmp_path / "live")
+    s = w.buy(i="wick-1").symbol
+    w.d.close()
+    home, old = tmp_path / "live" / "drake", tmp_path / "live" / "binance-us" / "drake"
+    live.Live.remember(home, live.Activation.make(live.Limits.read(OK), True, w.now, 720))
+    home.rename(old)
+    (old / "binance-us.sqlite").rename(old / "exchange.sqlite")
+    (old / "router.sqlite").unlink()
+    monkeypatch.setattr(keys, "load", lambda n: ("K" * 20, "s") if n == "binance-us" else None)
+    a = appmod.App(Settings(model="drake", exchange="binance-us", account="live"), tmp_path, feeds=w.f, log=lambda s: None, make=lambda x, k, q: PLATFORMS[x](k, q, send=w.x), threads=False)
+    assert a.live.held() == [s] and a.state()["account"] == "live" and a.settings.v["real"] == {"crypto": "binance-us"} and not old.exists()
+    n = len(a.live.db.execute("SELECT * FROM entries").fetchall())
+    for _ in range(4):
+        a.live.broker.step()
+        a.live._next = 0
+        a.step()
+    assert len(a.live.db.execute("SELECT * FROM entries").fetchall()) <= n + 1 and a.live.held() == [s]           # nothing is booked twice. The funding may differ
+    a.close()
+
+
+def test_which_markets_can_use_real_money():
+    fit = {k: x and {kind(s) for s in x.symbols} for k, x in ((k, live.fits(b)) for k, b in BOTS.items())}
+    assert fit == {"drake": {"crypto"}, "keycap": {"crypto"}, "tux": {"crypto"}, "shiftforge": {"fx"}, "nightveil": {"fx"}, "raster": None} and NOW
