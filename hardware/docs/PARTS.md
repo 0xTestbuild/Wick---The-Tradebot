@@ -6,7 +6,7 @@ Cost: filament at $20 per kg, silk and stone filament at $28, plus 5 % waste, M3
 
 | Robot | Size with feet (mm) | Printed pieces | Filament | Print time | Shell and screws | Complete, no USB cable |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [Shiftforge](#shiftforge) | 164 x 76 x 175 | 71 | 370 g | 35 h 37 | $11.30 | **$59.34** |
+| [Shiftforge](#shiftforge) | 164 x 76 x 175 | 71 | 374 g | 36 h 06 | $11.40 | **$59.44** |
 | [Nightveil](#nightveil) | 139 x 118 x 168 | 16 | 361 g | 31 h 21 | $9.77 | **$57.81** |
 | [Tux Terminal](#tux-terminal) | 142 x 119 x 156 | 21 | 278 g | 21 h 42 | $8.02 | **$56.06** |
 | [Raster](#raster) | 86 x 105 x 105 | 14 | 146 g | 13 h 10 | $5.22 | **$53.26** |
@@ -29,7 +29,7 @@ M3 x 8 screws: 13.
 
 | STL file | Size as printed (mm) | Material | Support | Grams | Time | Notes |
 | --- | --- | --- | --- | ---: | ---: | --- |
-| `shiftforge_chest` | 66 x 65 x 53 | PLA or PETG, matte | yes | 44.5 | 3 h 46 | Print face down. |
+| `shiftforge_chest` | 71 x 65 x 53 | PLA or PETG, matte | yes | 49.0 | 4 h 12 | Print face down. |
 | `shiftforge_service_cover` | 58 x 60 x 5 | silk PLA | yes | 11.9 | 0 h 59 | Radiator back. Carries the controller, four screws open the robot. |
 | `shiftforge_nose_left` | 87 x 28 x 17 | PLA or PETG, matte | yes | 5.4 | 0 h 41 | The swappable accent panel, glue or tape. |
 | `shiftforge_nose_right` | 48 x 22 x 17 | PLA or PETG, matte | yes | 3.1 | 0 h 23 | The swappable accent panel, glue or tape. |
@@ -85,7 +85,7 @@ M3 x 8 screws: 13.
 | `shiftforge_knuckle_plate_right` | 15 x 17 x 5 | silk PLA | no | 0.6 | 0 h 04 | Glue on. |
 | `shiftforge_forearm_plate_left` | 24 x 16 x 9 | PLA or PETG, matte | no | 1.1 | 0 h 07 | Accent panel, glue on. |
 | `shiftforge_forearm_plate_right` | 24 x 16 x 9 | PLA or PETG, matte | yes | 1.6 | 0 h 11 | Accent panel, glue on. |
-| `shiftforge_helmet` | 33 x 33 x 25 | PLA or PETG, matte | yes | 7.5 | 0 h 41 | Print standing on the neck. |
+| `shiftforge_helmet` | 33 x 33 x 25 | PLA or PETG, matte | yes | 7.7 | 0 h 43 | Print standing on the neck. |
 | `shiftforge_face` | 10 x 25 x 8 | PLA or PETG, matte | no | 1.1 | 0 h 07 | Print with the back on the plate. |
 | `shiftforge_jaw` | 8 x 20 x 19 | PLA or PETG, matte | yes, brim | 1.7 | 0 h 16 | Glue on. |
 | `shiftforge_eye_bar` | 9 x 24 x 7 | translucent PETG or PLA | no | 0.6 | 0 h 05 | Eye diffuser for two LEDs. |
@@ -257,7 +257,7 @@ Calculated by `hardware/cad/stability.py` with an assumed 4 N for the dial and 0
 
 | Robot | Mass | Dial: tip margin | Dial: friction needed | Pause: friction needed |
 | --- | ---: | ---: | ---: | ---: |
-| Shiftforge | 351 g | 0.29 | 1.05 | 0.17 |
+| Shiftforge | 353 g | 0.29 | 1.04 | 0.17 |
 | Nightveil | 336 g | 0.89 | 1.02 | 0.17 |
 | Tux Terminal | 294 g | 1.37 | 1.05 | 0.2 |
 | Raster | 224 g | 0.94 | 1.48 | 0.26 |

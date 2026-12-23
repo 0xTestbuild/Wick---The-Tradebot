@@ -273,8 +273,7 @@ def studio(key, out, view, path, res=1200, samples=64, lit=True):
         sweep(BACK)
         studio_lights()
     else:
-        lo, hi = bounds(key, out)
-        add_mesh("floor", [(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)], [(0, 1, 2, 3)], material("floor", BACK, 0.95), False)
+        sweep(BACK).rotation_euler = (0, 0, yaw)
         world("#e9e4e2", 0.9)
         k = np.array((math.sin(yaw), -math.cos(yaw), 0))
         s = np.array((math.cos(yaw), math.sin(yaw), 0))
@@ -373,7 +372,7 @@ def exploded(key, out, path, res=1500):
     hi = np.max([np.asarray(x[1]).max(0) + x[4] for x in d["view"]], axis=0)
     c = (lo + hi) / 2
     v = mathutils.Vector((-0.45, -0.85, 0.30)).normalized()
-    camera(tuple(mathutils.Vector(c.tolist()) + v * 1200), tuple(c.tolist()), ortho=float(np.linalg.norm(hi - lo)) * 0.9)
+    camera(tuple(mathutils.Vector(c.tolist()) + v * 1200), tuple(c.tolist()), ortho=float(np.linalg.norm(hi - lo)) * 0.66)
     bpy.context.scene.render.film_transparent = True
     shoot(path, res, res)
 

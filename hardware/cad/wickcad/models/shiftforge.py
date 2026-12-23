@@ -55,6 +55,9 @@ def build():
     torso = S.add(torso, exact(C.lcd_ribs(lcd)) ^ skin, exact(C.dial_ribs(dial)) ^ skin, exact(C.pause_add(pause)) ^ skin,
                   *[S.md.Manifold.batch_hull([S.cylm((x, 13.5, z), (0, 1, 0), 3.8, 9.4), S.cylm((x * 1.2, 11, z), (0, 1, 0), 3, 12)]) ^ skin for x, z in posts],
                   *[S.cylm((sx * 10, -7, 71.5), (0, 0, 1), 4.2, 9) for sx in (-1, 1)])
+    # intake behind the head: closes the chest above the upright controller and its plug
+    intake = lambda g=0.0: B([(sx * x, y, z) for sx in (-1, 1) for x, y, z in ((16.5, 6.0, 131), (16.5, 25.4, 131), (15.0, 6.8, 137.6), (15.0, 24.8, 137.6))], .8 if g == 0 else 0, g)
+    torso = S.add(torso, S.sub(intake(), tub(-0.1)))
     ax = (-4.0, 119.0)                                  # shoulder axle: y, z
     torso = S.sub(torso, C.clamp_room(lcd), exact(C.dial_room(dial, (-1, 0))) ^ tub(-.15), exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, 15, z), (0, 1, 0), M3_TAP / 2, 9) for x, z in posts],
                   *[S.cylm((sx * 10, -7, 70), (0, 0, 1), M3_TAP / 2, 9.5) for sx in (-1, 1)], exact(C.usb_cut(tray, 8)), exact(C.carrier_room(tray, 14.5)),
@@ -268,6 +271,7 @@ def build():
     t_in = tub(.15, 0)
     helm_m = S.sub(solid_h, band, room, neck, bar_c, t_in)
     helm_m = S.keep(helm_m)
+    helm_m = S.sub(helm_m, intake(0.25))
     for nm, M, col, ex, nt in (("helmet", helm_m, STEEL, (0, 0, 44), "Print standing on the neck."), ("face", S.sub(face, helm_m, t_in), BLACK, (0, -34, 40), "Print with the back on the plate."), ("jaw", S.sub(jaw, band, helm_m, t_in, room, neck, bar_c, *[cheek(s) for s in (-1, 1)]), STEEL, (0, -52, 36), "Glue on.")):
         r.add(f"shiftforge_{nm}", S.keep(M), col, down=(0, 1, 0) if nm != "helmet" else (0, 0, -1), explode=ex, support="tree", note=nt)
     r.add("shiftforge_eye_bar", S.keep(S.sub(lens_h, helm_m)), CYAN, "translucent PETG or PLA", down=(0, 1, 0), explode=(0, -22, 40), note="Eye diffuser for two LEDs.")
