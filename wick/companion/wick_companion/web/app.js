@@ -166,6 +166,7 @@ function connect(kind, practice) {
   return [all.length > 1 && el("div", { class: "cards" }, all.map((e) => el("button", { class: "pick", "aria-pressed": String(open === e), onclick: () => { place = e.key; draw(true); } }, el("b", {}, e.name), el("p", {}, e.where + "."), el("p", { class: "dim" }, "Cost: " + e.fees + "."), el("p", { class: "dim" }, `Pays in ${e.quote}.`)))),
     open && [all.length === 1 && el("p", {}, el("b", {}, open.name + ". "), `${open.where}. Cost: ${open.fees}.`),
       saved && el("p", {}, "Your key is already here, for prices only. ", el("button", { class: "primary", onclick: go(() => ({})) }, "Send practice orders there too")),
+      open.sign_in && el("p", {}, btn("Sign in with Alpaca", { action: "sign_in" }, "primary"), " Or use a key:"),
       el("p", {}, "Open ", el("a", { href: open.keys_url, target: "_blank", rel: "noreferrer" }, `your account at ${open.name}`), `, ${HOW[open.key]}.`),
       field(id("key"), open.one_key ? "Token" : "Key", { spellcheck: "false", type: open.one_key ? "password" : "text" }), !open.one_key && field(id("secret"), "Secret", { type: "password" }),
       el("div", { class: "row" }, el("button", { class: "primary", onclick: go(() => ({ key: $("#" + id("key")).value, secret: open.one_key ? "" : $("#" + id("secret")).value })) }, "Connect"), have && el("button", { onclick: () => { place = ""; draw(true); } }, "Cancel")),

@@ -24,7 +24,8 @@ def save(name: str, key: str, secret: str) -> None:
         raise NoStore("Unknown account")
     if name.startswith("oanda"):
         secret = secret or "one token, no secret"        # beside the token: the account that the app uses
-    if name == DATA and not key.startswith("PK"):
+    from .signin import SIGNED_IN
+    if name == DATA and key != SIGNED_IN and not key.startswith("PK"):
         raise ValueError("Use the key of your Alpaca paper account. It starts with PK.")
     said = key + ("" if name.startswith("oanda") else secret)
     if not (10 < len(key) < 100 and 10 < len(secret) < 200 and said.isascii() and said.isprintable() and " " not in said):

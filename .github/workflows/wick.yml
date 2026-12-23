@@ -25,14 +25,23 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -e "wick/companion[virtual]" pytest pyinstaller==6.22.3
       - run: python wick/tools/build_firmware.py
-      - run: python -m pytest -q wick/tests/test_app.py wick/tests/test_live.py wick/tests/test_platforms.py wick/tests/test_active.py wick/tests/test_popular.py wick/tests/test_bridge.py wick/tests/test_robot_files.py wick/tests/test_cli.py
+      - run: python -m pytest -q wick/tests/test_app.py wick/tests/test_live.py wick/tests/test_platforms.py wick/tests/test_signin.py wick/tests/test_active.py wick/tests/test_popular.py wick/tests/test_bridge.py wick/tests/test_robot_files.py wick/tests/test_cli.py
       - run: python -m pytest -q wick/tests/test_bench.py
       - run: python wick/tools/package_app.py
       - run: python wick/tools/try_app.py
+      # Packed on the system itself, because an artifact loses the links and permissions that a Mac or Linux app needs
+      - run: |
+          cd wick/dist/app
+          case "$RUNNER_OS" in
+            macOS) ditto -c -k --keepParent Wick.app Wick-macOS.zip; mkdir again; ditto -x -k Wick-macOS.zip again; codesign --verify --deep --strict again/Wick.app ;;
+            Linux) tar czf Wick-Linux.tar.gz Wick ;;
+            Windows) 7z a -bso0 Wick-Windows.zip Wick ;;
+          esac
+        shell: bash
       - uses: actions/upload-artifact@v4
         with:
           name: Wick-${{ matrix.os }}
           path: |
-            wick/dist/app/Wick
-            wick/dist/app/Wick.app
+            wick/dist/app/Wick-*.zip
+            wick/dist/app/Wick-*.tar.gz
           retention-days: 14

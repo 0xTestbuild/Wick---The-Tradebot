@@ -72,6 +72,12 @@ def fetch(url: str, headers: dict[str, str] | None = None) -> bytes:
         return r.read(20_000_000)
 
 
+def alpaca_head(key: str, secret: str) -> dict[str, str]:
+    """With a key, or with the token of a sign-in in the browser."""
+    from .signin import SIGNED_IN
+    return {"Authorization": f"Bearer {secret}"} if key == SIGNED_IN else {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret}
+
+
 def when(s: str) -> datetime:
     return datetime.fromisoformat(s.split(".")[0].rstrip("Z") + "+00:00")
 
@@ -123,7 +129,7 @@ class Feeds:
         k = self.key()
         if not k:
             raise NeedsKey("Stock prices need your free Alpaca account. Add its key under Connections.")
-        return {"APCA-API-KEY-ID": k[0], "APCA-API-SECRET-KEY": k[1]}
+        return alpaca_head(*k)
 
     def _alpaca(self, k: str, what: str, syms: list[str]) -> None:
         h = self._headers() if k == "stock" else {}

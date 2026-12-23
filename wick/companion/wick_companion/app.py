@@ -1,12 +1,15 @@
 """The companion's window: a page on this computer only, and the loop that connects robot, prices and account."""
 from __future__ import annotations
 
+import html
 import json
 import re
 import secrets
 import sys
 import threading
 import time
+import urllib.parse
+import webbrowser
 from dataclasses import asdict
 from datetime import datetime
 from decimal import InvalidOperation
@@ -24,6 +27,7 @@ from .link import candidates, probe
 from .platforms import PLATFORMS
 from .practice import PracticeDesk, describe
 from .risk import DEFAULT, LEVELS
+from .signin import SIGNED_IN, SignIn
 
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml"}
@@ -53,6 +57,7 @@ class App:
         self.feeds = feeds or Feeds(lambda: keys.load(keys.DATA))
         self.events: list[dict[str, str]] = []
         self.print, self.make, self.threads = log, make, threads
+        self.signin, self.page_port, self.browse = SignIn(), 0, webbrowser.open
         self.link: Any = None
         self.robot = "No robot connected"
         self.model_seen: str | None = None
@@ -168,7 +173,7 @@ class App:
             m = p.money if p else None
             free = str(m.free.get(e.QUOTE, D(0)).quantize(D("0.01"))) if m else self.seen.get(x, {}).get("free")
             return {"key": x, "name": e.name, "practice": e.practice, "kinds": e.kinds, "where": e.where, "fees": e.fees, "keys_url": e.keys_url, "fees_url": e.fees_url, "quote": e.QUOTE, "one_key": x.startswith("oanda"), "unit": e.unit,
-                    "on": x in demo.values() or x in chosen.values(), "free": free, "problem": p.problem if p else "", "first": None if e.practice else self._first(x)}
+                    "sign_in": x == keys.DATA and self.signin.on, "on": x in demo.values() or x in chosen.values(), "free": free, "problem": p.problem if p else "", "first": None if e.practice else self._first(x)}
         return {"platforms": [shown(x) for x in PLATFORMS], "kinds": ks, "demo": demo, "chosen": chosen, "ready": any(live.proven(self.data / "live", x) for k, x in chosen.items() if k in ks),
                 "trying": {"key": f.exchange.key, "lines": f.lines, "over": f.over, "good": f.good} if f else None,
                 "on": bool(d), "symbols": d.bot.symbols if d else [], "limits": {**{k: str(v) for k, v in asdict(d.activation.limits).items()}, "until": d.activation.until.isoformat(), "over": self.feeds.now() >= d.activation.until} if d else None,
@@ -196,7 +201,7 @@ class App:
             key, secret = k
         if not key:
             raise ValueError("Enter the key")
-        if x == keys.DATA and not key.startswith("PK"):
+        if x == keys.DATA and key != SIGNED_IN and not key.startswith("PK"):
             raise ValueError("Use the key of your Alpaca paper account. It starts with PK.")
         e = self.make(x, key, secret)
         try:
@@ -227,6 +232,13 @@ class App:
         self._reopen(which)
         self.log(f"{e.name} connected by the owner")
         return f"{e.name} is connected. Free there: {m['free']} {e.QUOTE}."
+
+    def signed_in(self, q: dict[str, str]) -> str:
+        """The browser is back from Alpaca. The questions to the internet run outside the lock."""
+        m = {"action": "connect", "platform": keys.DATA, "key": SIGNED_IN, "secret": self.signin.finish(q)}
+        self.ask_platform(m)
+        with self.lock:
+            return self.do(m)
 
     def _disconnect(self, m: dict[str, Any]) -> str:
         x = str(m.get("platform"))
@@ -431,6 +443,9 @@ class App:
             self._account(str(m.get("to")))
         elif a == "connect":
             return self._connect(m)
+        elif a == "sign_in":
+            self.browse(self.signin.begin(self.page_port))
+            return "Alpaca opens in your browser. Come back here afterwards."
         elif a == "disconnect":
             return self._disconnect(m)
         elif a == "first_trade":
@@ -635,6 +650,13 @@ def serve(app: App, port: int = 0) -> tuple[ThreadingHTTPServer, str]:
                         body = json.dumps(app.state(), default=str).encode()
                     self.reply(body)
                 return
+            if path == "/alpaca":                       # needs no secret of the page: only the sign-in that this app began is accepted
+                try:
+                    said = app.signed_in(dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query)))
+                except (Refused, LiveRefused, keys.NoStore, ValueError) as e:
+                    said = str(e)
+                self.reply(f"<!doctype html><meta charset=utf-8><title>Wick</title><h1>Wick</h1><p>{html.escape(said)}</p><p>You can close this tab and go back to Wick.</p>".encode(), TYPES[".html"])
+                return
             name = "index.html" if path == "/" else path.lstrip("/")
             if re.fullmatch(r"[a-z0-9_-]+\.(html|css|js|svg)", name) and (WEB / name).is_file():
                 self.reply((WEB / name).read_bytes(), TYPES[Path(name).suffix])
@@ -659,5 +681,6 @@ def serve(app: App, port: int = 0) -> tuple[ThreadingHTTPServer, str]:
 
     s = ThreadingHTTPServer(("127.0.0.1", port), H)
     s.daemon_threads = True
+    app.page_port = s.server_port
     threading.Thread(target=s.serve_forever, daemon=True, name="page").start()
     return s, f"http://127.0.0.1:{s.server_port}/#{token}"

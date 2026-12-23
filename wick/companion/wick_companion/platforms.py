@@ -20,6 +20,7 @@ import numpy as np
 
 from .bots import FX, kind
 from .desk import D
+from .feeds import alpaca_head
 from .exchange import Account, BadKey, BinanceCom, BinanceUS, LiveBroker, NoAnswer, Refusal, Rule, Seen, http
 from .rules import Bars
 from .simulator import SimBroker, connect
@@ -214,7 +215,7 @@ class AlpacaPaper(_Json):
     kinds = ("stock",)
 
     def _head(self) -> dict[str, str]:
-        return {"APCA-API-KEY-ID": self._key, "APCA-API-SECRET-KEY": self._secret}
+        return alpaca_head(self._key, self._secret)
 
     def rules(self) -> dict[str, Rule]:
         from .bots import FUNDS, SHARES
