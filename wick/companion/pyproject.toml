@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wick-companion"
-version = "1.1.0"
-description = "Connects a Wick desk robot to a trading program over USB. Simulated funds only."
+version = "1.2.0"
+description = "Connects a Wick desk robot to a trading program over USB. Practice money first, or real money in the owner's own exchange account."
 requires-python = ">=3.12"
 license = "GPL-3.0-only"
 dependencies = ["pyserial==3.5", "numpy>=2.1", "keyring>=25.5", "tzdata", "certifi"]

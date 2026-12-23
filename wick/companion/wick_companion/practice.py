@@ -36,11 +36,11 @@ class PracticeDesk(SimDesk):
     note = "Real market prices, pretend money."
 
     def __init__(self, home: Path | str, bot: Bot, feeds: Feeds, *, budget: Decimal = D(1000), risk: str = "balanced", ai_veto: bool = False,
-                 clock: Callable[[], float] = time.monotonic, fill_after_s: float = 1.2):
+                 clock: Callable[[], float] = time.monotonic, fill_after_s: float = 1.2, broker: Any = None):
         mem = str(home) == ":memory:"
         self.bot, self.feeds, self.risk, self.ai_veto = bot, feeds, risk, ai_veto
         self.clock = clock
-        self.broker = SimBroker(home if mem else Path(home) / "broker.sqlite", None, clock=clock, fill_after_s=fill_after_s, fee=self.fee, fill=self.fill)
+        self.broker = broker or SimBroker(home if mem else Path(home) / "broker.sqlite", None, clock=clock, fill_after_s=fill_after_s, fee=self.fee, fill=self.fill)
         self.db = connect(home if mem else Path(home) / "ledger.sqlite")
         for t in ("intents(intent TEXT PRIMARY KEY, side TEXT, symbol TEXT, horizon TEXT, qty TEXT, price TEXT, opens INT, state TEXT, filled TEXT, reason TEXT, protective INT)",
                   "entries(n INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT UNIQUE, intent TEXT, symbol TEXT, kind TEXT, amount TEXT, qty TEXT, price TEXT)",
@@ -95,8 +95,21 @@ class PracticeDesk(SimDesk):
             return (q.mid * (1 + FX_HALF_SPREAD if side == "BUY" else 1 - FX_HALF_SPREAD)).quantize(D("0.00001"))
         return q.ask if side == "BUY" else q.bid
 
+    def rate(self, symbol: str) -> Decimal:
+        """The fee of one order, as a part of its value."""
+        return FEE_RATE[kind(symbol)]
+
+    def step(self, symbol: str) -> Decimal:
+        return STEP[kind(symbol)]
+
+    def assumed(self, symbol: str) -> str:
+        return ASSUMED[kind(symbol)]
+
+    def least(self, symbol: str) -> Decimal:
+        return MIN_ORDER
+
     def fee(self, symbol: str, qty: Decimal, price: Decimal) -> Decimal:
-        return (qty * price * FEE_RATE[kind(symbol)]).quantize(D("0.0001"), ROUND_UP)
+        return (qty * price * self.rate(symbol)).quantize(D("0.0001"), ROUND_UP)
 
     def fill(self, o: Any) -> Decimal | str | None:
         if self.feeds.why_not(o["symbol"]):
@@ -110,7 +123,7 @@ class PracticeDesk(SimDesk):
         """Buying and selling once, as a part of the price."""
         b, s = self.side_price(symbol, "BUY"), self.side_price(symbol, "SELL")
         gap = (b - s) / b if b and s else D(0)
-        return float(gap + 2 * FEE_RATE[kind(symbol)])
+        return float(gap + 2 * self.rate(symbol))
 
     def equity(self) -> Decimal | None:
         """Cash plus what is held at the price it could be sold for. None while a price is missing."""
@@ -213,10 +226,9 @@ class PracticeDesk(SimDesk):
         eq, p = self.equity(), self.side_price(symbol, "BUY")
         if eq is None or p is None:
             return D(0)
-        k = kind(symbol)
         lv = level(self.risk)
-        q = size(replace(lv, position=lv.position * D(str(self.bot.part))), eq, self.free(), p, D(str(stop if stop is not None else self.study(symbol)[0].stop)), FEE_RATE[k], STEP[k])
-        return q if q * p >= MIN_ORDER else D(0)
+        q = size(replace(lv, position=lv.position * D(str(self.bot.part))), eq, self.free(), p, D(str(stop if stop is not None else self.study(symbol)[0].stop)), self.rate(symbol), self.step(symbol))
+        return q if q * p >= self.least(symbol) else D(0)
 
     def free(self) -> Decimal:
         """Cash that no open buy order has claimed."""
@@ -356,9 +368,13 @@ class PracticeDesk(SimDesk):
             return "", r | {"due": (datetime.fromisoformat(r["first_due"]) + timedelta(days=self.bot.extra_days)).date().isoformat(), "extended": f"Its rule still says buy: {x[0].why.lower()}"}
         return "Planned end date", None
 
+    def resting(self, s: str) -> bool:
+        """Is a sale that just failed too recent to try again?"""
+        return False
+
     def _exits(self) -> None:
         for s in self.held():
-            if self.busy(s) or self.feeds.why_not(s):
+            if self.busy(s) or self.feeds.why_not(s) or self.resting(s):
                 continue
             why, longer = self.exit_reason(s)
             if longer:
@@ -412,7 +428,7 @@ def describe(d: PracticeDesk, symbol: str) -> dict[str, Any]:
     """Everything the app shows about one market."""
     k, q, x, b = kind(symbol), d.feeds.quotes.get(symbol), d.study(symbol), d.feeds.bars.get(symbol)
     age = (datetime.now(timezone.utc) - q.at).total_seconds() if q else None
-    out: dict[str, Any] = {"symbol": symbol, "kind": k, "source": SOURCES[k], "assumed": ASSUMED[k], "problem": d.feeds.why_not(symbol), "price": money(q.mid) if q else None,
+    out: dict[str, Any] = {"symbol": symbol, "kind": k, "source": getattr(d.feeds, "source", SOURCES[k]), "assumed": d.assumed(symbol), "problem": d.feeds.why_not(symbol), "price": money(q.mid) if q else None,
                            "bid": money(d.side_price(symbol, "SELL")) if q else None, "ask": money(d.side_price(symbol, "BUY")) if q else None, "at": q.at.isoformat() if q else None, "age": age,
                            "chart": [], "rule": None, "ai": None}
     if b is not None:

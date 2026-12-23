@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 SERVICE = "Wick companion"
-DATA = "alpaca-practice"            # the only key this release accepts. It is read for prices and can place nothing here
+DATA = "alpaca-practice"            # read for prices. It can place nothing here. An exchange's key has the exchange's name
 
 
 class NoStore(RuntimeError):
@@ -20,11 +20,13 @@ def _store():
 
 def save(name: str, key: str, secret: str) -> None:
     if name != DATA:
-        raise NoStore("Keys for live accounts are not accepted in this release")
-    if not key.startswith("PK"):
+        from .exchange import EXCHANGES
+        if name not in EXCHANGES:
+            raise NoStore("Unknown account")
+    elif not key.startswith("PK"):
         raise ValueError("Use the key of your Alpaca paper account. It starts with PK.")
     if not (10 < len(key) < 100 and 10 < len(secret) < 200 and (key + secret).isascii() and (key + secret).isprintable() and " " not in key + secret):
-        raise ValueError("That does not look like an Alpaca key and secret")
+        raise ValueError("That does not look like a key and its secret")
     _store().set_password(SERVICE, name, key + "\n" + secret)
 
 

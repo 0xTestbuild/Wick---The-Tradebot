@@ -4,6 +4,8 @@ from __future__ import annotations
 import inspect
 import io
 import json
+import shutil
+import subprocess
 import urllib.error
 import urllib.request
 import zipfile
@@ -405,7 +407,6 @@ def test_live_limits_must_make_sense(bad):
 
 
 def test_live_is_locked_and_only_the_simulated_broker_passes():
-    assert live.RELEASED is False
     from wick_companion.simulator import SimBroker
 
     class Real(SimBroker):
@@ -428,7 +429,7 @@ def test_live_is_locked_and_only_the_simulated_broker_passes():
 
 def rehearsal(limits=OK, **kw):
     w = World(**kw)
-    w.d = live.Rehearsal(":memory:", w.bot, w.f, live.Activation.make(live.Limits.read(limits), live.PHRASE, w.now), clock=lambda: w.t, risk="aggressive")
+    w.d = live.Rehearsal(":memory:", w.bot, w.f, live.Activation.make(live.Limits.read(limits), True, w.now), clock=lambda: w.t, risk="aggressive")
     w.d.set_paused(False, "")
     w.go(1)
     return w
@@ -523,10 +524,10 @@ def test_a_trade_in_the_window(window):
 def test_rehearsal_and_settings_in_the_window(window):
     w = window
     assert w.do(action="account", to="rehearsal")[0] == 400
-    assert w.do(action="rehearse", phrase="no", **OK)[0] == 400
-    assert w.do(action="rehearse", phrase=live.PHRASE, **OK)[0] == 200
+    assert w.do(action="rehearse", yes="no", **OK)[0] == 400
+    assert w.do(action="rehearse", yes=True, **OK)[0] == 200
     s = w.state()
-    assert s["account"] == "rehearsal" and s["paused"] and s["budget"] == "100.00" and not s["live_released"]
+    assert s["account"] == "rehearsal" and s["paused"] and s["budget"] == "100.00" and not s["live"]["on"]
     w.do(action="account", to="practice")
     assert w.state()["account"] == "practice" and w.state()["budget"] == "1000"
     w.do(action="rehearse", stop=True)
@@ -551,10 +552,9 @@ def test_ask_first_or_trade_by_itself(window):
     w.do(action="resume")
     turn()
     assert not w.state()["auto"] and any(p["ready"] for p in w.state()["plans"]) and not bought()       # it recommends and waits
-    assert w.do(action="pause")[0] == 200 and w.do(action="auto", on=True)[0] == 200 and w.state()["auto"]
+    w.do(action="pause")
     turn()
-    assert not bought()                                                                                 # chosen, but still paused
-    w.do(action="resume")
+    assert w.do(action="auto", on=True)[0] == 200 and w.state()["auto"] and not w.state()["paused"]     # one press is enough
     turn()
     assert len(bought()) == 1 and bought()[0]["intent"].startswith("auto-")
     w.do(action="auto", on=False)
@@ -563,18 +563,39 @@ def test_ask_first_or_trade_by_itself(window):
     assert len(bought()) == 1
 
 
-def test_the_choice_belongs_to_one_bot_and_never_to_live(window, tmp_path):
+def test_an_idea_that_nobody_answered_is_offered_again(window):
+    w = window
+    b = w.app.bridge
+    t = [b.clock()]
+    b.clock = lambda: t[0]
+    w.do(action="resume")
+    w.do(action="look", symbol="BTC/USD")
+    first = w.state()["offer"]
+    t[0] += 64
+    w.price("BTC/USD", 102)
+    w.app.step()
+    o = w.state()["offer"]
+    assert o["id"] != first["id"] and o["price"] != first["price"]
+    assert w.do(action="approve", id=first["id"], digest=first["digest"])[0] == 400          # only what is on the screen now can be approved
+    w.do(action="look", symbol="BTC/USD")
+    for _ in range(15):
+        t[0] += 64
+        w.app.step()
+    assert w.state()["offer"] is None                                                       # nobody is there
+
+
+def test_the_choice_belongs_to_one_bot_and_goes_on_by_itself(window, tmp_path):
     w = window
     w.do(action="auto", on=True)
     w.do(action="bot", key="keycap")
     s = w.state()
     assert not s["auto"] and s["paused"] and {b["key"] for b in s["bots"] if b["auto"]} == {"drake"}
     w.do(action="bot", key="drake")
-    assert w.state()["auto"] and w.state()["paused"]
-    w.do(action="rehearse", phrase=live.PHRASE, **OK)
+    w.app.step()
+    assert w.state()["auto"] and not w.state()["paused"]                                                # goes on without a question
+    w.do(action="rehearse", yes=True, **OK)
     assert w.state()["account"] == "rehearsal" and not w.state()["auto"]
-    assert w.do(action="auto", on=True)[0] == 400 and w.do(action="auto", on=True, phrase="ok")[0] == 400 and not w.state()["auto"]
-    w.do(action="auto", on=True, phrase=live.AUTO_PHRASE)
+    w.do(action="auto", on=True)
     assert w.state()["auto"]
     w.do(action="account", to="practice")
     w.do(action="auto", on=False)
@@ -583,8 +604,16 @@ def test_the_choice_belongs_to_one_bot_and_never_to_live(window, tmp_path):
     w.do(action="account", to="practice")
     w.do(action="auto", on=True)
     b = appmod.App(Settings(**w.app.settings.v), tmp_path / "second", feeds=w.f, log=lambda s: None)     # the next start
-    assert b.bridge.auto and b.bridge.paused
+    b.step()
+    assert b.bridge.auto and not b.bridge.paused
+    b.do({"action": "pause"})
+    b.step()
+    assert b.bridge.paused
+    c = appmod.App(Settings(**b.settings.v), tmp_path / "third", feeds=w.f, log=lambda s: None)
+    c.step()
+    assert c.bridge.auto and c.bridge.paused                                                            # the owner's own pause holds
     b.close()
+    c.close()
 
 
 def test_the_key_goes_to_the_system_store_and_nowhere_else(window, monkeypatch):
@@ -610,3 +639,10 @@ def test_only_one_companion_per_records(tmp_path):
     b = appmod.only_one(tmp_path)
     assert b
     b.close()
+
+
+def test_the_page_is_valid_javascript():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("no node on this computer")
+    assert subprocess.run([node, "--check", str(appmod.WEB / "app.js")], capture_output=True).returncode == 0

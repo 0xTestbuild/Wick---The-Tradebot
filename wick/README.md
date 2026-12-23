@@ -2,7 +2,7 @@
 
 Wick is a small desk robot with a screen, a dial, a Pause key and lights. It shows what a trading program on your computer wants to do, and a held dial approves one exact order.
 
-**Pretend money only. Live trading is switched off in the code.** No robot has been built yet. Everything here was tested on a virtual robot that runs the same robot program. What was checked, and what still needs real parts, is in [docs/CHECKS.md](docs/CHECKS.md).
+**It starts with pretend money.** Vault Drake, Keycap Cat and Tux Terminal (coins) can also trade real money in your own account at Binance.US or Binance.com, after a first small trade that you make yourself. No real order has been made with it by us: UNVERIFIED until a person has done that first trade. No robot has been built yet. Everything here was tested on a virtual robot that runs the same robot program. What was checked, and what still needs real parts, is in [docs/CHECKS.md](docs/CHECKS.md).
 
 ## The companion app
 
@@ -14,14 +14,14 @@ python3 -m venv .venv                              # skip this line if setup.sh 
 
 It opens a window in your browser that only this computer can reach. The robot is optional.
 
-- **Practice** tab: a pretend account for each of the six bots, on real market prices. You choose for each bot, on the first page. **Ask me first**: it recommends a trade, and you approve it by holding a button or the robot's dial. **Trade for me**: it buys by itself within your limits. The choice is remembered, one bot is on duty at a time, and after each start purchases wait until you press Resume. If the bot has no idea, you can buy your own pick under the same limits.
-- **Live account** tab: switched off. It shows the safeguards and offers a rehearsal on a simulated broker. See [docs/LIVE_USE.md](docs/LIVE_USE.md).
+- **Practice** tab: a pretend account for each of the six bots, on real market prices. You choose for each bot, on the first page. **Ask me first**: it recommends a trade, and you approve it by holding a button or the robot's dial. **Trade for me**: it buys by itself within your limits. The choice is remembered and goes on by itself after each start until you press Pause. One bot is on duty at a time. If the bot has no idea, you can buy your own pick under the same limits.
+- **Live account** tab: connect your own exchange account, make one small real trade, set your limits, and choose Trade for me or Ask me first. Or rehearse on a simulated broker. See [docs/LIVE_USE.md](docs/LIVE_USE.md).
 - **Bottom line** for each market: BUY NOW, HOLD, SELL, WAIT or PAUSE, with the reason, the costs and how sure the bot is. "How sure" counts what the same rule did on that market before: low or medium, never high.
 - **Prices**, named beside each price: the European Central Bank's daily reference rates for currencies, Alpaca's crypto data without an account, and Alpaca's IEX data for stocks with your own free paper key. Nightveil, Keycap Cat and Vault Drake show real prices at once, and Tux Terminal does for its coins. Shiftforge, Raster and Tux's index funds need the key.
 - **Risk**: Safe, Balanced or Aggressive. They set the loss at a stop (0.5, 1 or 2% of the account), the largest position (12.5, 25 or 50%, because each bot watches several markets), and when new trades stop (2, 3 or 5% lost in a day, or 6, 10 or 15% below the peak). A price can jump over a stop, so a loss can be larger.
 - **AI check**: a small regression model learns from daily prices on your computer. It gives a second opinion. If you switch it on, it can stop a bot's purchase, but it can never start or enlarge one or touch a sale. It is off at first, because it made results slightly worse in the test. Its test score over the last 250 days is always shown, also when it is no better than assuming no change. There is no language model.
 
-Stops and planned exits work only while the app runs. The rules act on completed bars of a day or four hours. In the 2026 test the bots made about 1 to 8 trades a week, and some weeks have none. No rule here is certain to make money, and some lost it: [docs/ACTIVITY.md](docs/ACTIVITY.md) has the tests, also the ones that failed.
+In practice, stops and planned exits work only while the app runs. With real money, stops rest at the exchange. The rules act on completed bars of a day or four hours. In the 2026 test the bots made about 1 to 8 trades a week, and some weeks have none. No rule here is certain to make money, and some lost it: [docs/ACTIVITY.md](docs/ACTIVITY.md) has the tests, also the ones that failed.
 
 To build an app without Python: `.venv/bin/pip install pyinstaller==6.22.3`, then `.venv/bin/python wick/tools/package_app.py`. The result in `wick/dist/app` fits the system it was built on and is not signed. `wick/tools/try_app.py` opens it and checks the prices.
 
@@ -66,7 +66,7 @@ This replays Horizon Lab's seeded, invented market with $10 for each of three as
 | [docs/HARDWARE.md](docs/HARDWARE.md) | wiring, pins, voltages, power, shopping list |
 | [docs/SETUP.md](docs/SETUP.md) | assembly, flashing, Linux setup, first build |
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | the USB messages |
-| [docs/LIVE_USE.md](docs/LIVE_USE.md) | the safeguards for live use. Switched off |
+| [docs/LIVE_USE.md](docs/LIVE_USE.md) | real money: how it works, and what is not checked |
 | [docs/ACTIVITY.md](docs/ACTIVITY.md) | the active rules and the ones from popular open source bots: how often they trade, what they earned and cost |
 | [docs/RESULTS.md](docs/RESULTS.md) | the older daily rules, used until 2026-12-22, on past prices |
 | [docs/CHECKS.md](docs/CHECKS.md) | checks that were run, and bench tests still needed |

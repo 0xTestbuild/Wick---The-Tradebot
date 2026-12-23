@@ -32,7 +32,7 @@ def home() -> Path:
 
 class Settings:
     """Looks and habits only. Keys and account numbers have no place in this file."""
-    KEYS = {"model": str, "level": int, "quiet": bool, "streaming": bool, "budget": int, "risk": str, "ai_veto": bool, "stock_key": bool, "auto": list}
+    KEYS = {"model": str, "level": int, "quiet": bool, "streaming": bool, "budget": int, "risk": str, "ai_veto": bool, "stock_key": bool, "auto": list, "held": bool, "account": str, "exchange": str}
 
     def __init__(self) -> None:
         self.path = home() / "settings.json"
@@ -158,7 +158,7 @@ def app(a: argparse.Namespace) -> int:
     os.close(os.open(address, os.O_CREAT | os.O_WRONLY, 0o600))            # only this user may read it
     address.write_text(url)
     log(f"Wick companion: {url}")
-    log("Practice uses real market prices and pretend money. Live trading is switched off in this release. Close with Ctrl+C")
+    log("Practice uses real market prices and pretend money. Real money needs your own account, see Live account. Close with Ctrl+C")
     if not a.no_browser:
         webbrowser.open(url)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
@@ -167,7 +167,7 @@ def app(a: argparse.Namespace) -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        log("Companion closed. While it is closed nothing is bought and no stop is watched")
+        log("Companion closed. While it is closed nothing is bought. Practice stops are not watched. Stops for real money rest at your exchange")
         time.sleep(0.3)                     # the window still gets its last answer
         server.shutdown()
         x.close()
@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     if sys.stdout is None:                      # the installed app has no terminal
         home().mkdir(parents=True, exist_ok=True)
         sys.stdout = sys.stderr = open(home() / "companion.log", "w", buffering=1, encoding="utf-8")
-    p = argparse.ArgumentParser(prog="wick", description="Wick companion. Simulated funds only: live trading is disabled in this release.")
+    p = argparse.ArgumentParser(prog="wick", description="Wick companion. Practice with pretend money, or real money in your own exchange account.")
     sub = p.add_subparsers(dest="cmd")
     w = sub.add_parser("app", help="open the companion's window. This is the default")
     w.add_argument("--page", type=int, default=0, help="port of the window's page")
