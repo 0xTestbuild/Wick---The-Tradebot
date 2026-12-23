@@ -1,17 +1,17 @@
-"""The trading rules on completed daily prices. Formulas as in Horizon Lab; a test compares both."""
+"""What the bots' rules say about the last completed bar, in words. The rules themselves are in active.py and popular.py."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import numpy as np
 
-from .bots import Bot
-from .forecast import Check
+from . import active, popular
+from .bots import Bot, kind
 
 
 @dataclass
 class Bars:
-    """Completed days, oldest first. day is the ISO date."""
+    """Completed bars, oldest first. day is the ISO date, with the hour for bars of four hours."""
     day: list[str]
     h: np.ndarray
     l: np.ndarray
@@ -24,6 +24,7 @@ class Idea:
     why: str                        # short enough for the robot's screen
     text: str
     stop: float = 0.0               # distance of the protective stop from the entry price
+    rule: str = ""                  # the rule that buys
 
 
 def say(p: float) -> str:
@@ -72,78 +73,58 @@ def rsi(c: np.ndarray, n: int = 14) -> np.ndarray:
         return np.where(dn == 0, np.where(up == 0, 50.0, 100.0), 100 - 100 / (1 + up / dn))
 
 
-def months(b: Bars, today: str) -> np.ndarray:
-    """Last price of each completed month."""
-    last: dict[str, float] = {}
-    for d, c in zip(b.day, b.c):
-        last[d[:7]] = c
-    last.pop(today[:7], None)
-    return np.array(list(last.values()))
+NEED = 201                          # completed bars that the rules need
+WHY = {"rsi2": ("Short, sharp dip", "The price bounced back"), "ibs": ("Closed near its low", "A day closed near its high"), "break55": ("New high of 55 bars", "The price fell below its low of 20 bars"),
+       "momentum": ("Higher than four days ago", "The price is lower than four days ago"), "connors": ("Dip in a rising price", "The price is above its 5 day average"), "simple": ("Strong rise", "The rise is overheated")}
 
 
-def need(bot: Bot) -> int:
-    """Completed days that the rule needs."""
-    return 200 if bot.above200 else 120
+def candles(b: Bars) -> active.Candles:
+    """For these rules a bar opens where the last one closed."""
+    return active.Candles(np.zeros(len(b.c)), np.r_[b.c[0], b.c[:-1]], b.h, b.l, b.c, np.zeros(len(b.c)))
 
 
-def look(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
-    """Would the rule buy now? cost is the price of buying and selling once, as a fraction."""
-    c = b.c
-    if len(c) < need(bot):
-        return Idea(False, "Not enough history", f"The rule needs {need(bot)} days and has {len(c)}.")
-    x = rule(bot, b, ai, cost, today)
-    if x.buy and bot.above200 and c[-1] <= (m := c[-200:].mean()):
-        return Idea(False, "Below its 200 day average", f"{x.text} 200 day average {say(m)}. The bot stays in cash.")
-    return x
+def signals(bot: Bot, name: str, b: Bars) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """For every bar: does this rule buy, is its reason gone, and how far away is the stop."""
+    x = candles(b)
+    buy, leave, stop = popular.signals(name, x, bot.size) if name in popular.SOURCES else active.signals(name, x, bot.size, bot.above200)
+    if kind(bot.symbols[0]) == "fx":
+        stop = 2 * stop             # one price a day has no high and low. A day's range is usually about twice the move from close to close
+    return buy, leave, stop
 
 
-def rule(bot: Bot, b: Bars, ai: Check, cost: float, today: str) -> Idea:
-    c = b.c
-    atr = wilder(true_range(b), 14)[-1] if bot.rule != "monthly" else float(np.nanmean(true_range(b)[-20:]))
-    stop = float(bot.stop_atr * atr)
-    p = c[-1]
-    if bot.rule == "trend":
-        f, s, x = ema(c, 20)[-1], ema(c, 60)[-1], adx(b)[-1]
-        nums = f"20 day average {say(f)}, 60 day average {say(s)}, trend strength {x:.0f}."
-        if x < 20:
-            return Idea(False, "Trend is too weak", "Trend strength is below 20. " + nums)
-        if not (f > s and p > f):
-            return Idea(False, "Price is not in an up trend", nums)
-        return Idea(True, "Strong up trend", nums, stop)
-    if bot.rule == "stretched":
-        mid, sd, r = c[-20:].mean(), c[-20:].std(), rsi(c)[-1]
-        nums = f"RSI {r:.0f}, price {say(p)}, lower band {say(mid - 2 * sd)}."
-        return Idea(True, "Price is stretched down", nums, stop) if r <= 30 and p < mid - 2 * sd else Idea(False, "Price is not stretched", nums)
-    if bot.rule == "breakout":
-        top = b.h[-56:-1].max()
-        nums = f"Price {say(p)}, highest price of the 55 days before {say(top)}."
-        return Idea(True, "New 55 day high", nums, stop) if p > top else Idea(False, "No new high", nums)
-    if bot.rule == "monthly":
-        m = months(b, today)
-        if len(m) < 10:
-            return Idea(False, "Not enough history", "The rule needs 10 completed months.")
-        nums = f"Last month {say(m[-1])}, 10 month average {say(m[-10:].mean())}."
-        return Idea(True, "Above its 10 month average", nums, stop) if m[-1] > m[-10:].mean() else Idea(False, "Below its 10 month average", nums)
-    if bot.rule == "simple":
-        z = c[-50:].mean()
-        move = float(np.abs(c[5:] / c[:-5] - 1)[-60:].mean())
-        nums = f"Price {say(p)}, 50 day average {say(z)}. A usual five day move is {move:.2%}, buying and selling costs {cost:.2%}."
-        if move < 5 * cost:
-            return Idea(False, "Fees would eat the gain", nums)
-        return Idea(True, "Simple up trend", nums, stop) if p > z else Idea(False, "No up trend", nums)
-    raise KeyError(bot.rule)
+def look(bot: Bot, b: Bars) -> Idea:
+    """Would one of the bot's rules buy now? Its own rule comes first."""
+    if len(b.c) < NEED:
+        return Idea(False, "Not enough history", f"The rule needs {NEED} completed bars and has {len(b.c)}.")
+    nums = " ".join(reading(bot, k, b) for k in bot.rules)
+    for k in bot.rules:
+        buy, _, stop = signals(bot, k, b)
+        if buy[-1]:
+            return Idea(True, WHY[k][0], nums, float(stop[-1]), k)
+    if bot.above200 and b.c[-1] <= b.c[-200:].mean():
+        return Idea(False, "Below its 200 day average", nums)
+    return Idea(False, {"rsi2": "No sharp dip", "ibs": "Did not close near its low", "break55": "No new high", "momentum": "No up trend"}[bot.rule], nums)
 
 
-def broken(bot: Bot, b: Bars, ai: Check, today: str) -> str:
-    """Why the reason for an open trade is gone, or an empty text."""
-    c = b.c
-    if bot.rule == "trend":
-        return "The 20 day average fell below the 60 day average" if ema(c, 20)[-1] < ema(c, 60)[-1] else ""
-    if bot.rule == "stretched":
-        return "The price is back at its average" if c[-1] >= c[-20:].mean() else ""
-    if bot.rule == "breakout":
-        return "The price fell below its 20 day low" if c[-1] < b.l[-21:-1].min() else ""
-    if bot.rule == "monthly":
-        m = months(b, today)
-        return "A month closed below the 10 month average" if len(m) >= 10 and m[-1] < m[-10:].mean() else ""
-    return "The price fell below its 50 day average" if c[-1] < c[-50:].mean() else ""
+def reading(bot: Bot, name: str, b: Bars) -> str:
+    """Where a rule stands, in one sentence."""
+    c, p = b.c, float(b.c[-1])
+    low = f" It is below its 200 day average ({say(float(c[-200:].mean()))}), where this rule does not buy." if name == bot.rule and bot.above200 and p <= c[-200:].mean() else ""
+    if name == "rsi2":
+        return f"2 day RSI {active.rsi2(c)[-1]:.0f}, it buys below 10.{low}"
+    if name == "ibs":
+        w = float(b.h[-1] - b.l[-1])
+        return f"The day closed at {100 * (p - b.l[-1]) / w if w > 0 else 50:.0f}% of its range, it buys below 20%.{low}"
+    if name == "break55":
+        return f"Price {say(p)}, highest price of the 55 bars before {say(float(b.h[-56:-1].max()))}."
+    if name == "momentum":
+        return f"Price {say(p)}, four days ago {say(float(c[-25]))}, average of 200 bars {say(float(c[-200:].mean()))}."
+    if name == "connors":
+        return f"jesse's rule: price {say(p)}, 200 day average {say(float(c[-200:].mean()))}, and the same RSI at 10 or less."
+    return f"freqtrade's rule: 7 day RSI {popular.rsi(c, 7)[-1]:.0f}, it buys a rise above 70."
+
+
+def broken(bot: Bot, b: Bars, name: str = "") -> str:
+    """Why the reason for an open trade is gone, or an empty text. A trade ends by the rule that began it."""
+    name = name if name in WHY else bot.rule
+    return WHY[name][1] if signals(bot, name, b)[1][-1] else ""

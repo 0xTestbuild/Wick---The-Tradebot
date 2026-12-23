@@ -23,7 +23,7 @@ from typing import Any
 
 import numpy as np
 
-from . import active
+from . import active, popular
 from .active import HOUR, Candles
 from .feeds import ALPACA, fetch
 
@@ -49,25 +49,37 @@ class Robot:
     size: str
     up: bool
     text: str
-    week: float                 # trades a week in 2026, from wick/research/active_results.json
+    week: float                 # trades a week in 2026, from wick/research/active_built.json and popular_results.json
     tested: dict[str, Any]
+    second: str = ""            # a rule of a popular open source bot beside its own, see popular.py. Same bars
+    second_text: str = ""
+    changes: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def rules(self) -> tuple[str, ...]:
+        return (self.rule, self.second) if self.second else (self.rule,)
 
 
 def tested(years: str, growth: float, fall: float, hold: float | None, now: float, held: bool, note: str) -> dict[str, Any]:
     return {"years": years, "growth": growth, "fall": fall, "buy_and_hold": hold, "growth_2026": now, "held_up": held, "note": note}
 
 
+SIMPLE = "Simple from the open source bot freqtrade: buys a strong rise (MACD positive and above its signal, upper band rising, 7 day RSI above 70) and sells when that RSI passes 80."
+ADDED = (("2026-12-22T23:45:00Z", "A second strategy, taken from a popular open source bot, was added after a test"),)
 ROBOTS = {
     "shiftforge": Robot("Shiftforge", "US shares", SHARES, "rsi2", "1d", False, "Buys a share after a short, sharp dip (2 day RSI below 10) and sells the bounce (above 65).", 2.1,
-                        tested("2010 to 2022", 0.038, 0.22, 0.117, 0.059, True, "Tested on ten US industries. Holding shares grew more.")),
+                        tested("2010 to 2022", 0.039, 0.21, 0.117, 0.056, True, "Tested on ten US industries. Holding shares grew more."),
+                        "connors", "Connors RSI2 from the open source bot jesse: buys the same kind of dip only above the 200 day average, and sells above the 5 day average.", ADDED),
     "nightveil": Robot("Nightveil", "Currencies", PAIRS, "rsi2", "1d", True, "Buys a currency after a short, sharp dip (2 day RSI below 10) while it is above its 200 day average, and sells the bounce (above 65).", 0.8,
                        tested("2015 to 2022", -0.009, 0.09, -0.010, -0.023, False, "No currency rule earned its costs in the test. This one lost least of the active ones. Demo money only.")),
-    "tux": Robot("Tux Terminal", "Crypto, currencies and US indices", (*CRYPTO, *PAIRS, *INDICES), "ibs", "1d", True, "Buys when a day closes near its low while the price is above its 200 day average, and sells when a day closes near its high.", 4.1,
-                 tested("2015 to 2022", 0.009, 0.19, None, -0.164, True, "Barely ahead in the test and a clear loss in 2026.")),
-    "raster": Robot("Raster", "US share indices", tuple(INDICES), "band", "4h", False, "Buys a US index when it falls below its usual range (lower Bollinger Band on four hour bars) and sells when it is back at its average.", 3.0,
-                    tested("2015 to 2022", 0.020, 0.16, 0.087, 0.129, True, "Holding the indices grew more and fell about twice as deep.")),
-    "keycap": Robot("Keycap Cat", "Crypto and currencies", (*CRYPTO, *PAIRS), "break55", "4h", False, "Buys when a price reaches its highest point in 55 four hour bars, about nine days, and sells when it falls below its lowest of the last 20 bars.", 2.6,
-                    tested("2015 to 2022", 0.034, 0.26, None, -0.144, True, "Gained in the test, lost in 2026.")),
+    "tux": Robot("Tux Terminal", "Crypto and US indices", (*CRYPTO, *INDICES), "ibs", "1d", True, "Buys when a day closes near its low while the price is above its 200 day average, and sells when a day closes near its high.", 3.7,
+                 tested("2015 to 2022", 0.034, 0.32, None, -0.049, True, "The second strategy earned a little more in the test and made the deepest fall twice as deep. 2026 was a loss."),
+                 "simple", SIMPLE, ADDED),
+    "raster": Robot("Raster", "US share indices", tuple(INDICES), "ibs", "1d", False, "Buys a US index when a day closes near its low, and sells when a day closes near its high.", 1.9,
+                    tested("2015 to 2022", 0.037, 0.17, 0.087, 0.064, True, "Holding the indices grew more and fell about twice as deep. Its first strategy alone earned 5.3% a year in the test and 4.7% in 2026."),
+                    "simple", SIMPLE, ADDED),
+    "keycap": Robot("Keycap Cat", "Crypto", CRYPTO, "break55", "4h", False, "Buys when a price reaches its highest point in 55 four hour bars, about nine days, and sells when it falls below its lowest of the last 20 bars.", 1.9,
+                    tested("2021 to 2022", 0.361, 0.38, 0.737, -0.022, True, "A large gain in 2021 and 2022, a small loss in 2026. The loss limits, which the test left out, stop it earlier.")),
     "drake": Robot("Vault Drake", "Crypto", CRYPTO, "momentum", "4h", True, "Owns a coin while its price is higher than four days ago and above its average of the last 200 four hour bars, and sells when it is lower than four days ago.", 8.1,
                    tested("2021 to 2022", 0.489, 0.39, 0.737, -0.269, True, "A large gain in 2021 and 2022, a large loss in 2026. The loss limits, which the test left out, stop it earlier.")),
 }
@@ -141,9 +153,7 @@ class Market:
     """Hourly prices, and for each hour the larger bar whose signal is carried out when that hour opens, or -1."""
     h: Candles
     act: np.ndarray
-    buy: np.ndarray
-    leave: np.ndarray
-    dist: np.ndarray
+    sig: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]       # for each rule: buy, reason gone, distance of the stop
     ends: np.ndarray            # start of each larger bar
     big: Candles
 
@@ -157,7 +167,8 @@ def prepare(r: Robot, symbol: str, h: Candles, daily: Candles | None = None) -> 
         big = active.group(h, r.size, k == "crypto")
         n = np.searchsorted(big.t, h.t, side="right") - 1
         act = np.where(big.t[n] == h.t, n - 1, -1)
-    return Market(h, act, *active.signals(r.rule, big, r.size, r.up), big.t, big)
+    sig = {r.rule: active.signals(r.rule, big, r.size, r.up)} | ({r.second: popular.signals(r.second, big, r.size)} if r.second else {})
+    return Market(h, act, sig, big.t, big)
 
 
 def gather(now: float) -> tuple[dict[str, Any], dict[str, str]]:
@@ -215,7 +226,7 @@ def sell(a: dict[str, Any], s: str, at: float, price: float, gap: float, why: st
     a["closed"].append({"symbol": s, "bought_at": iso(p["at"]), "sold_at": iso(at), "qty": p["qty"], "buy": p["plain"], "sell": price, "result": round(r, 4), "costs": round(raw - r, 4), "why_in": p["why"], "why_out": why})
 
 
-def purchase(r: Robot, a: dict[str, Any], s: str, at: float, price: float, gap: float, dist: float, why: str) -> None:
+def purchase(r: Robot, a: dict[str, Any], s: str, at: float, price: float, gap: float, dist: float, why: str, rule: str) -> None:
     v = value(a)
     used = min(v * min(PART, RISK * price / dist), a["cash"])
     if used < 0.02 * v:
@@ -223,19 +234,19 @@ def purchase(r: Robot, a: dict[str, Any], s: str, at: float, price: float, gap: 
         return
     buy = price * (1 + SIDE[KIND[s]] + gap / 2)
     a["cash"] -= used
-    a["open"][s] = {"at": at, "used": used, "buy": buy, "plain": price, "qty": quantity(s, used, buy), "stop": price - dist, "why": why}
+    a["open"][s] = {"at": at, "used": used, "buy": buy, "plain": price, "qty": quantity(s, used, buy), "stop": price - dist, "why": why, "rule": rule}
     a["events"][s] = ["BUY NOW", at, why]
 
 
 WHY = {"rsi2": ("Short, sharp dip", "It bounced back"), "ibs": ("The day closed near its low", "A day closed near its high"), "band": ("Below its usual range", "Back at its average"),
-       "break55": ("New high of 55 bars", "Below its low of 20 bars"), "momentum": ("Higher than four days ago", "Lower than four days ago")}
+       "break55": ("New high of 55 bars", "Below its low of 20 bars"), "momentum": ("Higher than four days ago", "Lower than four days ago"),
+       "connors": ("Dip in a rising share", "Above its 5 day average"), "simple": ("Strong rise", "The rise is overheated")}
 
 
 def advance(r: Robot, a: dict[str, Any], ms: dict[str, Market], until: float) -> None:
     """Every completed hour since the last call, in the order of time. Exits come first, and nothing in here sees a later price."""
     hours = sorted({float(t) for m in ms.values() for t in m.h.t[(m.h.t >= a["done"]) & (m.h.t + HOUR <= until)]})
     at = {s: {float(t): j for j, t in enumerate(m.h.t)} for s, m in ms.items()}
-    into, out = WHY[r.rule]
     for t in hours:
         now = [(s, at[s][t]) for s in r.symbols if t in at[s]]
         for s, j in now:
@@ -246,15 +257,17 @@ def advance(r: Robot, a: dict[str, Any], ms: dict[str, Market], until: float) ->
             a["day"], a["day_value"] = day, value(a)
         for s, j in now:                                                # sales at the opening price
             m, i = ms[s], int(ms[s].act[j])
-            if s in a["open"] and i >= 0 and m.leave[i] and (m.ends[i] >= a["open"][s]["at"] or KIND[s] == "stock" and m.ends[i] + 86400 > a["open"][s]["at"]):
-                sell(a, s, t, float(m.h.o[j]), float(m.h.gap[j]), out)
+            rule = a["open"].get(s, {}).get("rule", r.rule)              # a trade ends by the rule that began it
+            if s in a["open"] and i >= 0 and m.sig[rule][1][i] and (m.ends[i] >= a["open"][s]["at"] or KIND[s] == "stock" and m.ends[i] + 86400 > a["open"][s]["at"]):
+                sell(a, s, t, float(m.h.o[j]), float(m.h.gap[j]), WHY[rule][1])
         for s, j in now:                                                # purchases at the opening price
             m, i = ms[s], int(ms[s].act[j])
-            if s not in a["open"] and i >= 0 and m.buy[i]:
+            rule = next((k for k in r.rules if i >= 0 and m.sig[k][0][i]), "")
+            if s not in a["open"] and rule:
                 if a["fallen"] or t < a["blocked_until"]:
                     a["events"][s] = ["PAUSE", t, limit(a, t)]
                 else:
-                    purchase(r, a, s, t, float(m.h.o[j]), float(m.h.gap[j]), float(m.dist[i]), into)
+                    purchase(r, a, s, t, float(m.h.o[j]), float(m.h.gap[j]), float(m.sig[rule][2][i]), WHY[rule][0], rule)
         for s, j in now:                                                # the stop inside the hour, then the hour's last price
             p, h = a["open"].get(s), ms[s].h
             if p:
@@ -281,7 +294,19 @@ def limit(a: dict[str, Any], t: float) -> str:
 
 # --- what the page shows ---
 def reading(r: Robot, m: Market) -> str:
-    """Where the rule stands on the last finished bar, in one line."""
+    """Where the rules stand on the last finished bar, in one or two sentences."""
+    i = int(m.act.max(initial=-1))
+    c = m.big.c[:i + 1]
+    if i < 200 or not r.second:
+        return first(r, m)
+    if r.second == "connors":
+        more = f"Second strategy: it needs a price above the 200 day average, now {c[-1] / c[-200:].mean() - 1:+.1%}, and the same RSI at 10 or less."
+    else:
+        more = f"Second strategy: the 7 day RSI is {popular.rsi(c, 7)[-1]:.0f}. It buys a rise above 70."
+    return f"{first(r, m)} {more}"
+
+
+def first(r: Robot, m: Market) -> str:
     i = int(m.act.max(initial=-1))
     if i < 200:
         return "Not enough history yet"
@@ -344,7 +369,7 @@ def view(key: str, a: dict[str, Any], ms: dict[str, Market], now: float, problem
     v = value(a)
     realized = sum(x["result"] for x in a["closed"])
     hold = [START * (1 + result(s, p, a["last"][s][0])) for s, p in a["first"].items()]
-    return {"key": key, "name": r.name, "market": r.market, "symbols": list(r.symbols), "rule": r.text, "start": START, "started_at": iso(a["started"]), "checked_until": iso(a["done"]), "next_check_at": iso(later(r, now)),
+    return {"key": key, "name": r.name, "market": r.market, "symbols": list(r.symbols), "rule": r.text + (f" Second strategy: {r.second_text}" if r.second else ""), "changes": [{"at": t, "text": x} for t, x in r.changes if t > iso(a["started"])], "start": START, "started_at": iso(a["started"]), "checked_until": iso(a["done"]), "next_check_at": iso(later(r, now)),
             "equity": round(v, 2), "cash": round(a["cash"], 2), "realized": round(realized, 2), "open_result": round(sum(x["result"] for x in trades), 2), "costs": round(a["costs"], 2),
             "trades_total": len(a["closed"]) + len(trades), "won": sum(x["result"] > 0 for x in a["closed"]), "last_price_at": max((x["at"] for x in markets), default=None),
             "source": ", ".join(dict.fromkeys(SOURCE[KIND[s]] for s in r.symbols)), "bottom": b and {"symbol": b["symbol"], "word": b["word"], "why": b["why"], "at": b["since"]},

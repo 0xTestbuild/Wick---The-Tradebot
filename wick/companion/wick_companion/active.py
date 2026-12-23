@@ -11,8 +11,6 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from .record import extreme, mean
-
 NY = ZoneInfo("America/New_York")
 HOUR = 3600
 
@@ -32,6 +30,21 @@ class Candles:
 
     def upto(self, n: int) -> Candles:
         return Candles(*(getattr(self, k)[:n] for k in ("t", "o", "h", "l", "c", "gap")))
+
+
+def mean(x: np.ndarray, n: int) -> np.ndarray:
+    out = np.full(len(x), np.nan)
+    if len(x) >= n:
+        s = np.cumsum(np.r_[0, x])
+        out[n - 1:] = (s[n:] - s[:-n]) / n
+    return out
+
+
+def extreme(x: np.ndarray, n: int, f) -> np.ndarray:
+    """Highest or lowest of the n days before each day."""
+    out = np.full(len(x), np.nan)
+    out[n:] = f(np.lib.stride_tricks.sliding_window_view(x, n)[:-1], axis=1)
+    return out
 
 
 def ny(t: np.ndarray) -> np.ndarray:

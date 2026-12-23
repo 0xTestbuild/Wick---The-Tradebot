@@ -138,7 +138,10 @@ class Bridge:
         if self.desk is None:
             return [("welcome", None), ("settings", None)]
         out: list[tuple[str, Any]] = [("idle", None)]
-        out += [("plan", p) for p in self.desk.plans()]
+        plans = self.desk.plans()
+        if len(plans) > 8:                                      # a long list starts with what can be bought and shows a few that wait. What is owned has its own cards
+            plans = [*(p for p in plans if p.ready), *[p for p in plans if not p.ready and p.headline not in ("HOLD", "SELL")][:6]]
+        out += [("plan", p) for p in plans]
         out += [("holding", h) for h in self.desk.holdings()]
         return out + [("cash", None), ("settings", None)]
 

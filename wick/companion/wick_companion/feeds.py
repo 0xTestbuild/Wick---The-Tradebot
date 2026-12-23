@@ -27,14 +27,14 @@ from zoneinfo import ZoneInfo
 import certifi
 import numpy as np
 
-from .bots import kind
+from .bots import FX, kind
 from .rules import Bars
 
 D = Decimal
 ECB = "https://www.ecb.europa.eu/stats/eurofxref/"
 ALPACA = "https://data.alpaca.markets/"
 SOURCES = {
-    "fx": {"name": "European Central Bank, euro reference rates", "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html", "note": "Published once per working day at about 16:00 Central European Time. For information, not a price you can trade at. Free on the ECB's website. It gives rates per euro; Wick divides them to get pounds and Australian dollars in US dollars."},
+    "fx": {"name": "European Central Bank, euro reference rates", "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html", "note": "Published once per working day at about 16:00 Central European Time. For information, not a price you can trade at. Free on the ECB's website. It gives rates per euro; Wick divides them to get pounds, Australian and New Zealand dollars in US dollars."},
     "crypto": {"name": "Alpaca crypto market data", "url": "https://docs.alpaca.markets/docs/about-market-data-api", "note": "Live bid and ask on Alpaca's crypto venue."},
     "stock": {"name": "Alpaca stock data, IEX exchange", "url": "https://docs.alpaca.markets/docs/about-market-data-api", "note": "Live bid and ask on IEX, one of the US exchanges. Needs your free Alpaca account."},
 }
@@ -82,9 +82,11 @@ class Feeds:
     def __init__(self, key: Callable[[], tuple[str, str] | None] = lambda: None, get: Callable[..., bytes] = fetch, now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
         self.key, self.get, self.now = key, get, now
         self.quotes: dict[str, Quote] = {}
-        self.bars: dict[str, Bars] = {}
+        self.bars: dict[str, Bars] = {}            # completed days
+        self.four: dict[str, Bars] = {}            # completed bars of four hours, crypto only
         self.problem: dict[str, str] = {}          # by kind of market
         self.symbols: tuple[str, ...] = ()
+        self.short = False                         # does the bot on duty look at bars of four hours?
         self.open: bool | None = None
         self._due: dict[tuple[str, str], float] = {}
         self._stop = threading.Event()
@@ -93,18 +95,28 @@ class Feeds:
     # --- reading ---
     def _ecb(self) -> None:
         rows = list(csv.DictReader(io.StringIO(zipfile.ZipFile(io.BytesIO(self.get(ECB + "eurofxref-hist.zip"))).read("eurofxref-hist.csv").decode())))[:2600][::-1]
-        for s in ("EUR/USD", "GBP/USD", "AUD/USD"):
+        for s in FX:
             a = s[:3]
             days, px = [], []
             for r in rows:
-                usd, x = r["USD"], "1" if a == "EUR" else r[a]
+                usd, x = r["USD"], "1" if a == "EUR" else r.get(a) or ""
                 if usd not in ("", "N/A") and x not in ("", "N/A"):
                     days.append(r["Date"])
                     px.append(D(usd) / D(x))
+            if not px:
+                continue
             c = np.array([float(p) for p in px])
             at = datetime.fromisoformat(days[-1] + "T16:00:00").replace(tzinfo=ZoneInfo("Europe/Berlin")).astimezone(timezone.utc)
             p = px[-1].quantize(D("0.00001"))
-            self.bars[s], self.quotes[s] = Bars(days, c, c, c), Quote(p, p, at, "fx")
+            self.quotes[s] = Quote(p, p, at, "fx")
+            self._keep(self.bars, s, Bars(days, c, c, c))
+
+    @staticmethod
+    def _keep(where: dict[str, Bars], s: str, b: Bars) -> None:
+        """The same prices again stay the same object, so nothing is worked out twice."""
+        a = where.get(s)
+        if a is None or a.day != b.day or not np.array_equal(a.c, b.c):
+            where[s] = b
 
     def _headers(self) -> dict[str, str]:
         k = self.key()
@@ -124,31 +136,46 @@ class Feeds:
                 if s in syms and x["bp"] > 0 and x["ap"] >= x["bp"]:
                     self.quotes[s] = Quote(D(x["bp"]), D(x["ap"]), when(x["t"]), k)
             return
-        q |= {"timeframe": "1Day", "start": f"{self.now() - timedelta(days=2200):%Y-%m-%d}", "limit": "10000"}
+        four = what == "four"
+        start = f"{self.now() - timedelta(days=60 if four else 2200):%Y-%m-%d}"         # Alpaca sends bars of hours in very small pages, so 60 days must do
+        if four and all(s in self.four for s in syms):
+            start = max(start, min(self.four[s].day[-1] for s in syms)[:10])            # afterwards only what is new
+        q |= {"timeframe": "4Hour" if four else "1Day", "start": start, "limit": "10000"}
         if k == "stock":
             q["adjustment"] = "all"
         rows: dict[str, list[dict]] = {}
-        for _ in range(20):
+        for _ in range(300):
             m = json.loads(self.get(base + "bars?" + urllib.parse.urlencode(q), h))
             for s, x in (m.get("bars") or {}).items():
                 rows.setdefault(s, []).extend(x)
             if not m.get("next_page_token"):
                 break
             q["page_token"] = m["next_page_token"]
+        else:
+            raise ValueError("more pages than expected")
+        if four:
+            end = f"{self.now() - timedelta(hours=4):%Y-%m-%dT%H:%M}"
+            for s in syms:
+                if x := [r for r in rows.get(s, []) if r["t"][:16] <= end]:             # the running bar is not complete
+                    day, old = [r["t"][:16] for r in x], self.four.get(s)
+                    n = sum(d < day[0] for d in old.day) if old else 0
+                    self._keep(self.four, s, Bars([*(old.day[:n] if old else []), *day], *(np.r_[getattr(old, f)[:n] if old else [], [float(r[f]) for r in x]] for f in "hlc")))
+            return
         today = f"{self.now().astimezone(NY if k == 'stock' else timezone.utc):%Y-%m-%d}"
         for s in syms:
             x = [r for r in rows.get(s, []) if r["t"][:10] < today]            # the running day is not complete
             if x:
-                self.bars[s] = Bars([r["t"][:10] for r in x], *(np.array([float(r[f]) for r in x]) for f in "hlc"))
+                self._keep(self.bars, s, Bars([r["t"][:10] for r in x], *(np.array([float(r[f]) for r in x]) for f in "hlc")))
 
     def refresh(self) -> None:
         """Fetch what is due. Prices often, history rarely, and slower after an error."""
         t = time.monotonic()
+        soon = min(1800, 14400 - self.now().timestamp() % 14400 + 40)       # new bars are read soon after they are complete
         for k in ("fx", "crypto", "stock"):
             syms = [s for s in self.symbols if kind(s) == k]
             if not syms:
                 continue
-            for what, every in ((("all", 3600),) if k == "fx" else (("bars", 1800), ("quotes", 5 if k == "crypto" else 10))):
+            for what, every in ((("all", 3600),) if k == "fx" else (("quotes", 5 if k == "crypto" else 10), ("bars", soon), *((("four", soon),) if k == "crypto" and self.short else ()))):
                 tag = (k, what)
                 if t < self._due.get(tag, 0):
                     continue
@@ -165,8 +192,8 @@ class Feeds:
                     self.problem[k] = f"No answer from {SOURCES[k]['name']}. Is the internet working?"
                     self._due[tag] = t + min(every, 30)
 
-    def watch(self, symbols: tuple[str, ...]) -> None:
-        self.symbols = symbols
+    def watch(self, symbols: tuple[str, ...], short: bool = False) -> None:
+        self.symbols, self.short = symbols, short
         self.again()
 
     def again(self) -> None:

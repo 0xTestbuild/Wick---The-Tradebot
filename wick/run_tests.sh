@@ -6,7 +6,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 pids=()
 part() { "$PY" -m pytest -q -p no:cacheprovider "$@" > "$tmp/${#pids[@]}" 2>&1 & pids+=($!); }
 part wick/tests/test_bridge.py wick/tests/test_robot_files.py wick/tests/test_horizonlab.py
-part wick/tests/test_cli.py wick/tests/test_app.py wick/tests/test_active.py
+part wick/tests/test_cli.py wick/tests/test_app.py wick/tests/test_active.py wick/tests/test_popular.py
 part wick/tests/test_bench.py -k model
 part wick/tests/test_bench.py -k "not model"
 code=0; for p in "${pids[@]}"; do wait "$p" || code=1; done
