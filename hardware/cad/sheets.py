@@ -10,6 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 MODELS = ["shiftforge", "nightveil", "tux_terminal", "raster", "keycap_cat", "vault_drake"]
+ORDER = ["raster", "shiftforge", "tux_terminal", "nightveil", "vault_drake", "keycap_cat"]
 FONTS = ["/usr/share/fonts/opentype/inter/Inter-{}.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans{}.ttf"]
 
 
@@ -38,45 +39,50 @@ def model_sheet(k, out, dst):
     c = json.loads((out / k / "check.json").read_text())
     I = lambda n: Image.open(out / k / "img" / f"{n}.png")
     W = 2000
-    s = Image.new("RGB", (W, 2330), "#ffffff")
+    s = Image.new("RGB", (W, 2420), "#ffffff")
     d = ImageDraw.Draw(s)
     d.text((40, 26), c["title"], fill="#111", font=font(56, True))
     x, y, z = c["size_mm"]
     d.text((40, 98), f"{x:.0f} wide x {y:.0f} deep x {c['height_with_feet_mm']:.0f} mm tall with rubber feet and dial. Computer render of the CAD parts, not a photo. Nothing has been printed yet.", fill="#444", font=font(25))
-    for i, (n, t) in enumerate((("hero_on", "Lights on. Screen: the fictional $10.00 paper trade"), ("hero_off", "Lights off"))):
-        s.paste(fit(I(n), 980, 735), (10 + i * 1000, 150))
-        d.text((40 + i * 1000, 896), t, fill="#222", font=font(27))
-    for i, (n, t) in enumerate((("front", "Front"), ("side", "Right side"), ("rear", "Rear"))):
-        s.paste(fit(I(n), 480, 480), (10 + (i % 2) * 495, 960 + (i // 2) * 560))
-        d.text((40 + (i % 2) * 495, 1450 + (i // 2) * 560), t + ", same scale" if i == 0 else t, fill="#222", font=font(27))
-    s.paste(fit(I("exploded"), 980, 1270), (1010, 960))
-    d.text((1040, 2250), f"Exploded: {len(c['parts'])} printed parts and the bought electronics", fill="#222", font=font(27))
+    for i, (n, t) in enumerate((("hero", "Lights on. The amount is an example with simulated money"), ("hero_off", "Lights off"))):
+        s.paste(fit(I(n), 980, 830), (10 + i * 1000, 150))
+        d.text((40 + i * 1000, 988), t, fill="#222", font=font(27))
+    for i, (n, t) in enumerate((("front", "Front"), ("side", "Right side"), ("back", "Back"))):
+        s.paste(fit(I(n), 480, 480), (10 + (i % 2) * 495, 1050 + (i // 2) * 560))
+        d.text((40 + (i % 2) * 495, 1540 + (i // 2) * 560), t, fill="#222", font=font(27))
+    s.paste(fit(I("exploded"), 980, 1270), (1010, 1050))
+    d.text((1040, 2340), f"Exploded: {len(c['parts'])} printed parts and the bought electronics", fill="#222", font=font(27))
     p = c["parts"]
-    d.text((520, 1540), "Colours by part", fill="#222", font=font(27, True))
+    d.text((520, 1630), "Colours by part", fill="#222", font=font(27, True))
     cols = []
     for q in p:
         if q["color"] not in [a for a, _ in cols]:
             cols.append((q["color"], q["name"].split("_", 1)[1].replace("_", " ")))
     for i, (col, name) in enumerate(cols[:11]):
-        d.rounded_rectangle((520, 1590 + i * 44, 560, 1622 + i * 44), 6, fill=col, outline="#999")
-        d.text((575, 1590 + i * 44), name, fill="#333", font=font(24))
+        d.rounded_rectangle((520, 1680 + i * 44, 560, 1712 + i * 44), 6, fill=col, outline="#999")
+        d.text((575, 1680 + i * 44), name, fill="#333", font=font(24))
     s.save(dst / f"{k}.jpg", quality=86)
 
 
 def comparison(out, dst):
-    a, b = Image.open(out / "lineup_on.png").convert("RGB"), Image.open(out / "lineup_off.png").convert("RGB")
-    W, H = a.size
-    s = Image.new("RGB", (W, 2 * H + 170), "#ffffff")
+    a = Image.open(out / "lineup.png").convert("RGB")
+    s = Image.new("RGB", (a.width, a.height + 170), "#ffffff")
     d = ImageDraw.Draw(s)
     d.text((40, 24), "Wick family, all six at the same scale", fill="#111", font=font(52, True))
-    s.paste(a, (0, 110)); s.paste(b, (0, 110 + H + 60))
-    for i, k in enumerate(MODELS):
-        c = json.loads((out / k / "check.json").read_text())
-        t = f"{c['title']}, {c['height_with_feet_mm']:.0f} mm"
-        f = font(30, True)
-        x = W / 2 + (i - 2.5) * 128 * W / 805 - d.textlength(t, font=f) / 2
-        d.text((x, 110 + H + 11), t, fill="#222", font=f)
-    s.save(dst / "comparison.jpg", quality=88)
+    s.paste(a, (0, 100))
+    t = "     ".join(f"{c['title']} {c['height_with_feet_mm']:.0f} mm" for c in (json.loads((out / k / "check.json").read_text()) for k in ORDER))
+    d.text((40, a.height + 118), "Heights: " + t, fill="#222", font=font(30))
+    s.save(dst / "comparison.jpg", quality=90)
+
+
+def beside(k, ref, out, dst):
+    """Reference picture and render side by side."""
+    a, b = Image.open(ref).convert("RGB"), Image.open(out / k / "img" / "hero.png").convert("RGB")
+    h = 1100
+    a, b = (x.resize((round(x.width * h / x.height), h), Image.LANCZOS) for x in (a, b))
+    s = Image.new("RGB", (a.width + b.width + 12, h), "#ffffff")
+    s.paste(a, (0, 0)); s.paste(b, (a.width + 12, 0))
+    s.save(dst / f"{k}.jpg", quality=90)
 
 
 if __name__ == "__main__":

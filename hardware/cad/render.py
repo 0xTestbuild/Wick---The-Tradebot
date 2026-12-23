@@ -242,11 +242,20 @@ def sweep(color):
 
 
 def studio_lights():
-    world("#efeef2", 0.40)
-    light((-420, -420, 520), (0, 0, 60), 3.4e6, 380, (1, 0.975, 0.95))        # key, big and soft
+    world("#efeef2", 0.48)
+    light((-420, -420, 520), (0, 0, 60), 3.9e6, 380, (1, 0.975, 0.95))        # key, big and soft
     light((520, -300, 260), (0, 0, 70), 0.6e6, 420, (0.93, 0.96, 1))          # fill
-    light((360, 380, 420), (0, 0, 80), 1.9e6, 200, (1, 0.98, 0.95))            # rim, right
-    light((-420, 330, 330), (0, 0, 80), 1.2e6, 180, (0.92, 0.95, 1))           # rim, left
+    # rim lights from behind, on the robot only: on the backdrop they would draw an edge
+    only = bpy.data.collections.new("robot")
+    for o in bpy.context.scene.collection.objects:
+        if o.type == "MESH" and o.name not in ("sweep", "floor"):
+            only.objects.link(o)
+    for a in (((360, 380, 420), (0, 0, 80), 1.9e6, 200, (1, 0.98, 0.95)), ((-420, 330, 330), (0, 0, 80), 1.2e6, 180, (0.92, 0.95, 1))):
+        light(*a).light_linking.receiver_collection = only
+    if "sweep" in bpy.data.objects:                 # even glow on the backdrop alone
+        back = bpy.data.collections.new("backdrop")
+        back.objects.link(bpy.data.objects["sweep"])
+        light((0, -700, 900), (0, 250, 60), 5.5e6, 900).light_linking.receiver_collection = back
 
 
 def bounds(key, out):
@@ -277,6 +286,7 @@ def studio(key, out, view, path, res=1200, samples=64, lit=True):
     dist = NEAR.get(key, 520)
     p = c + dist * np.array((math.sin(yaw) * math.cos(el), -math.cos(yaw) * math.cos(el), math.sin(el)))
     camera(tuple(p), tuple(c), 36 * dist / (2 * R * 0.77))
+    center(key, out)
     shoot(path, res, res)
     if lit:
         bloom(path)
@@ -289,6 +299,24 @@ def light(p, target, energy, size, color=(1, 1, 1)):
     o.location = p
     o.rotation_euler = (mathutils.Vector(target) - mathutils.Vector(p)).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def center(key, out, fill=0.88):
+    """Zoom and shift the camera so that the whole robot fills the square picture."""
+    from bpy_extras.object_utils import world_to_camera_view
+
+    s = bpy.context.scene
+    s.render.resolution_x = s.render.resolution_y = 1000
+    bpy.context.view_layer.update()
+    d = pickle.load(open(out / key / "view.pkl", "rb"))
+    v = np.vstack([np.asarray(x[1])[::7] for x in d["view"] if x[5] == "part"]) + (0, 0, FOOT)
+    q = np.array([world_to_camera_view(s, s.camera, mathutils.Vector(p))[:2] for p in np.vstack([v, v[v[:, 2] < 8] * (1, 1, 0)]).tolist()])
+    lo, hi = q.min(0), q.max(0)
+    k = fill / (hi - lo).max()
+    cam = s.camera.data
+    cam.lens *= k
+    cam.shift_x, cam.shift_y = (((lo + hi) / 2 - 0.5) * k).tolist()
 
 
 def camera(p, target, lens=85, ortho=None):
