@@ -22,7 +22,7 @@ State on 2026-12-22. The software was built in a separate Claude session and mov
 | The first $100 run on OANDA Practice | The practice token and account number in the environment that runs it, and no open position or order left from another run |
 | SPY history and study, Alpaca orders | An Alpaca paper key |
 | Binance testnet orders | A testnet key and a location that Binance allows. The cloud session was refused with HTTP 451 |
-| Shadow mode on real prices | Binance prices arrive. A trade at a real decision time has not been seen: let `shadow binance` or `console binance` run across 23:30 UTC. OANDA and Alpaca prices need their own keys |
+| Shadow mode on real prices | The daily decision on live Binance prices was seen on 2026-12-22 at 23:30 UTC. All three coins had a signal, but with $10 each the order was below the exchange's minimum. `console binance` now gives each coin $1,000. A trade on live prices has not been seen yet: let it run across 23:30 UTC. OANDA and Alpaca prices need their own keys |
 | Control page on a real practice account | Only tested against a simulated OANDA server. Start `console oanda --paper` where the practice key is stored |
 | Hurst exponent | Not included, no out of sample comparison was made |
 | US regulatory fees | Compare the dated entries in `costs.py` with the official notices before an SPY study |
