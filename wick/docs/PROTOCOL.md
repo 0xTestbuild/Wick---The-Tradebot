@@ -35,7 +35,7 @@ The `digest` is the CRC32 of `id|mode|side|symbol|qty|type|price|fee|total`. The
 ## Rules
 
 - An approval needs a preview that was visible for 0.4 seconds, a press that began after that, and a hold of 1.2 seconds.
-- The computer accepts it only for the current preview, once, within 20 seconds, with an equal digest and an unchanged price, not in streaming mode, not while an order is uncertain and, for an entry, not while paused.
+- The computer accepts it only for the current preview, once, within 60 seconds, with an equal digest and an unchanged price, not in streaming mode, not while an order is uncertain and, for an entry, not while paused.
 - The preview's ID gives the order its permanent ID, `wick-<id>`. The computer stores it before sending. The same approval again shows the same order and sends nothing.
 - No reply from the broker makes the order UNKNOWN. The computer asks the broker for that ID and does not resend. Nothing else is approved until this is settled.
 - Three seconds of silence, or an unplugged cable, pause new entries on the computer. Protective exits go on. After reconnecting, orders are reconciled first and entries stay paused until the owner resumes.

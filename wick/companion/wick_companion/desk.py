@@ -14,7 +14,7 @@ OPEN_STATES = (PENDING, PARTIAL, UNKNOWN)
 
 
 class LiveRefused(RuntimeError):
-    """Live trading is disabled in this release, whatever the settings say."""
+    """This account can't trade real money, whatever the settings say."""
 
 
 class Refused(RuntimeError):

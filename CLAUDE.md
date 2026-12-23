@@ -18,6 +18,7 @@ Python package `horizonlab` (in `src/`): trading research platform and paper tra
 ## Rules from the owner's assignment
 
 - Offline or paper only. Never place a live order, ask for real money or require live credentials. Live paths are tested with mocks.
+- The owner decided on 2026-12-23 that buyers can trade real money in the Wick companion, in their own exchange account and by their own hand. Claude still never places such an order and never handles the key.
 - Never report a mock, a simulated fill, a missing key or an expired demo account as a successful broker check. Say UNVERIFIED.
 - Never pick a favourable period and never replace missing history with invented data.
 - An explanation may use only what the ledger or the strategy recorded.

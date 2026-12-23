@@ -67,7 +67,7 @@ Replug Wick after the second line. The rule lets the person at the computer open
 | Action | Effect |
 | --- | --- |
 | Turn | browse plans, holdings, cash, settings |
-| Press | open the exact order, valid for 20 seconds |
+| Press | open the exact order, shown again with a fresh price after 60 seconds |
 | Hold 1.2 s on an order | approve exactly that order |
 | Pause | stop new entries at once. Stops and planned exits go on |
 | Hold Pause 1 s while paused | resume |

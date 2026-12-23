@@ -56,14 +56,24 @@ function bottom(m, buttons) {
     buttons && w === "BUY NOW" && btn("See the exact order", { action: "look", symbol: m.symbol }, "primary"), buttons && held && btn("Sell", { action: "sell", symbol: m.symbol })];
 }
 
-// Who presses the button for a purchase. Practice needs one press, the rehearsal of live trading its sentence.
+// A button that has to be held, for steps that cost money.
+function hold(text, m, off) {
+  const go = el("button", { class: "hold primary", disabled: !!off }, el("i"), el("span", {}, text));
+  let t = 0;
+  const down = (e) => { if (go.disabled || t || (e.type === "keydown" && (e.repeat || ![" ", "Enter"].includes(e.key)))) return; e.preventDefault(); go.classList.add("on"); t = setTimeout(() => { t = 0; go.classList.remove("on"); go.disabled = true; act(m()).then((ok) => { if (!ok) go.disabled = false; }); }, 1200); };
+  const up = () => { clearTimeout(t); t = 0; go.classList.remove("on"); };
+  for (const x of ["pointerdown", "keydown"]) go.addEventListener(x, down);
+  for (const x of ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"]) go.addEventListener(x, up);
+  return go;
+}
+const real = () => s.account === "live";
+// Who presses the button for a purchase. One press, remembered for each bot, and separately for real money.
 function choice() {
-  const b = s.bot.name, real = s.account === "rehearsal", pick = (on, title, text, m) => el("button", { class: "pick", "aria-pressed": String(s.auto === on), onclick: () => s.auto !== on && act(m()) }, el("b", {}, title), el("p", {}, text));
+  const b = s.bot.name, pick = (on, title, text) => el("button", { class: "pick", "aria-pressed": String(s.auto === on), onclick: () => (s.auto !== on || (on && s.paused)) && act({ action: "auto", on }) }, el("b", {}, title), el("p", {}, text));
   return [el("h2", {}, `How ${b} trades`), el("div", { class: "cards" },
-    pick(false, "Ask me first", `${b} recommends a trade with its reason, stop and cost. Nothing is bought until you approve it.`, () => ({ action: "auto", on: false })),
-    pick(true, "Trade for me", `${b} buys by itself when its strategy finds a trade within your risk limits.` + (s.auto && s.paused ? " It is waiting: press Resume to let it start." : ""), () => ({ action: "auto", on: true, phrase: real ? $("#autophrase").value : "" }))),
-    real && !s.auto && el("label", {}, "For Trade for me, type first: " + s.phrases.auto, el("input", { id: "autophrase", autocomplete: "off" })),
-    el("p", { class: "dim" }, "In both, sales by the stop, the strategy or the planned date happen by themselves while Wick runs. Pause stops new purchases at any time, and after each start Wick waits for Resume.")];
+    pick(true, "Trade for me", `${b} buys and sells by itself within your risk limits. It never asks, and goes on by itself after a restart.` + (s.auto && s.paused ? " You have paused it. Press here or Resume to go on." : ""))),
+    pick(false, "Ask me first", `${b} recommends a trade with its reason, stop and cost. Nothing is bought until you approve it.`)),
+    el("p", { class: "dim" }, real() ? "Stops rest at your exchange, so they also work while this computer is off. Other sales need Wick to run." : "Trades happen while Wick runs. In both, sales by the stop, the strategy or the planned date need no approval.")];
 }
 
 const pages = {
@@ -72,11 +82,11 @@ const pages = {
     const v = s.value, gain = v == null ? null : v - s.budget, ideas = s.plans.filter((p) => p.ready), rank = ["SELL", "BUY NOW", "HOLD"], quiet = {},
       now = s.markets.filter((m) => rank.includes(m.advice.word)).sort((a, b) => rank.indexOf(a.advice.word) - rank.indexOf(b.advice.word));
     for (const m of s.markets) if (!rank.includes(m.advice.word)) ((quiet[m.advice.word] ??= {})[m.advice.why] ??= []).push(name(m.symbol));
-    return [h1(s.account === "rehearsal" ? "Live rehearsal" : "Practice account", s.account === "rehearsal" ? "Simulated broker. No real order can leave." : "Real market prices, pretend money."),
+    return [h1(real() ? `Real money at ${s.account_name}` : s.account === "rehearsal" ? "Live rehearsal" : "Practice account", real() ? "Your own account, within your limits." : s.account === "rehearsal" ? "Simulated broker. No real order can leave." : "Real market prices, pretend money."),
+      choice(), el("h2", {}, "Your account"),
       el("section", { class: "panel" }, el("div", { class: "row" }, el("div", { class: "grow" }, el("small", {}, "Account value"), el("div", { class: "big" }, v == null ? "Waiting for prices" : usd(v)),
         v != null && el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`)), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while the companion runs."))),
         facts({ "Started with": usd(s.budget), "Free cash": usd(s.cash), "Risk level": s.levels[s.risk].name, "New trades": !s.auto ? "You approve each one" : s.paused ? "Automatic, paused" : "Automatic" })),
-      choice(),
       el("h2", {}, "Bottom line"), now.length ? el("div", { class: "cards" }, now.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))) : null,
       Object.entries(quiet).map(([w, whys]) => el("section", { class: "panel" }, el("div", { class: "word" + (w === "PAUSE" ? " warn" : "") }, w), Object.entries(whys).map(([why, who]) => el("p", {}, el("b", {}, dot(why) + " "), who.join(", "))))),
       !ideas.length && el("p", { class: "dim" }, `${s.bot.name} made about ${s.bot.week < 1 ? "one trade" : Math.round(s.bot.week) + " trades"} a week in our test. Some weeks have none. Want to try a trade today? Choose your own under Market.`),
@@ -118,32 +128,54 @@ const pages = {
       el("p", {}, "Create a free account at ", el("a", { href: "https://alpaca.markets/", target: "_blank", rel: "noreferrer" }, "alpaca.markets"), ", open the paper account and create a key there. Wick uses it to read prices only."),
       el("label", {}, "Key (starts with PK)", el("input", { id: "akey", autocomplete: "off", spellcheck: "false" })), el("label", {}, "Secret", el("input", { id: "asecret", type: "password", autocomplete: "off" })),
       btn("Save in this computer's key store", () => ({ action: "stock_key", key: $("#akey").value, secret: $("#asecret").value }), "primary"), el("p", {}, el("small", {}, "Never enter the key of an account with real money. This release refuses it."))])],
-  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["Under Overview, choose Ask me first or Trade for me.", "Press Resume. New trades always start paused.", "With Ask me first, read the bottom line. At BUY NOW, open the exact order and hold the button until the bar is full. On the robot, hold the dial.", "Watch the trade under Trades. The stop and the planned end work by themselves while the companion runs."].map((x) => el("li", {}, x)))),
+  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["Under Overview, choose Trade for me or Ask me first.", "With Trade for me the bot starts at once and goes on after every start until you press Pause.", "With Ask me first, press Resume and read the bottom line. At BUY NOW, open the exact order and hold the button until the bar is full. On the robot, hold the dial.", "Watch the trade under Trades. The stop and the planned end work by themselves while the companion runs."].map((x) => el("li", {}, x)))),
     el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule and your limits agree, and the AI check too if you let it stop trades. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. With Ask me first you decide about each purchase, with Trade for me the bot buys by itself. Sales by the stop or the rule happen by themselves."],
       ["How sure is the bot?", "It counts what the same rule did on the same market before, after costs. Medium needs at least 20 trades and a gain that is larger than luck often gives. Everything else is low. There is no high."],
       ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars of a day or four hours. Under Robot you see how often each bot traded in the test. The reason for each market is on the Overview page."],
       ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
-      ["What happens when the companion is closed?", "Nothing is bought, and no stop is watched. After the next start it checks all open trades first."],
+      ["What happens when the companion is closed?", "Nothing is bought, and practice stops are not watched. With real money, the stop of every open trade rests at your exchange and also works while the computer is off. After the next start Wick checks all open trades first."],
       ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
       ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, no bot that gained did better than simply holding the same markets, but most fell less on the way. On currencies every active rule lost money, and in 2026 the crypto bots lost too. The results are public in wick/docs/ACTIVITY.md."], ["Which strategies are inside?", "Known ideas such as Connors RSI2 and price breakouts, and two rules of popular open source bots that passed our test: RSI2 of jesse (MIT licence) and Simple of freqtrade (GPL-3.0). Those projects have not checked or endorsed Wick. Sources: wick/docs/ACTIVITY.md."], ["Is Wick open source?", "The software is: GPL-3.0, so anyone can read, change and share it. The robot designs are public too, but not for resale: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
     el("section", { class: "panel" }, el("h2", {}, "Close Wick"), el("p", {}, "Closing this tab leaves Wick running, so stops stay watched. This button ends it."), btn("Close Wick", { action: "quit" })),
     el("p", { class: "dim" }, `Wick companion ${s.version}. This is not investment advice.`)],
 };
 
+const field = (id, text, more) => el("label", {}, text, el("input", { id, autocomplete: "off", ...more }));
+const FIRST = [["order", "Most for one trade", 25], ["day", "Most for all new trades of a day", 50], ["total", "Money for this bot in total", 100], ["loss", "Loss in a day that stops new trades", 10]];
+const limits = (have) => FIRST.map(([k, t, v]) => field("l-" + k, t + ", in dollars", { type: "number", min: 1, value: have ? have[k] : v }));
+const typed = () => Object.fromEntries(FIRST.map(([k]) => [k, $("#l-" + k).value]));
+let place = "";
 function live() {
-  const a = s.activation;
-  return [h1("Live account", "Trading with real money at your own broker."),
-    el("div", { class: "bar" }, el("span", {}, el("b", {}, "Switched off in this release. "), "No real order can be sent, and no key of a real account is accepted.")),
-    s.streaming ? el("p", {}, "Hidden on stream.") : [
-    el("section", { class: "panel" }, el("h2", {}, "How it will work"), el("ol", { class: "steps" }, ["You use your own account at a supported broker. Wick never holds your money.", "The key is kept in this computer's key store. It may trade, but not withdraw.", "You set four limits. Wick checks them before each order.", "You type a sentence to activate. It ends after 24 hours.", "Automatic trading needs its own sentence. Pausing or unplugging stops new trades, and exits go on."].map((x) => el("li", {}, x)))),
-    el("section", { class: "panel" }, el("h2", {}, "Rehearse it now"), a ? [el("p", {}, "The rehearsal runs on a simulated broker with real prices until " + clock(a.until) + "."), facts({ "Per trade": usd(a.order), "Per day": usd(a.day), "In total": usd(a.total), "Daily loss": usd(a.loss) }), el("p", {}),
-        el("div", { class: "row" }, s.account === "rehearsal" ? [el("span", { class: "tag good" }, "The buttons and the robot use the rehearsal"), btn("Back to practice", { action: "account", to: "practice" })] : btn("Use the rehearsal", { action: "account", to: "rehearsal" }, "primary"), btn("End rehearsal", { action: "rehearse", stop: true }))]
-      : [el("p", {}, "Go through the same steps on a simulated broker. It shows how the limits and the activation feel."), [["order", "Most for one trade", 25], ["day", "Most for all new trades of a day", 50], ["total", "Most in total", 100], ["loss", "Loss in a day that stops new trades", 10]].map(([k, t, v]) => el("label", {}, t + ", in dollars", el("input", { id: "l-" + k, type: "number", min: 1, value: v }))),
-        el("p", {}, el("small", {}, `Highest possible: ${usd(s.live_max[0])} per trade, ${usd(s.live_max[1])} per day, ${usd(s.live_max[2])} in total.`)), el("label", {}, "Type: " + s.phrases.live, el("input", { id: "l-phrase", autocomplete: "off" })),
-        btn("Start the rehearsal", () => ({ action: "rehearse", ...Object.fromEntries(["order", "day", "total", "loss", "phrase"].map((k) => [k, $("#l-" + k).value])) }), "primary")]),
-    a && s.account === "rehearsal" ? pages.Overview() : null]];
+  const L = s.live, x = L.exchanges.find((e) => e.key === (place || L.exchange)), top = h1("Live account", "Real money in your own account. Wick never holds it.");
+  if (s.streaming) return [top, el("p", {}, "Hidden on stream.")];
+  const step = (n, title, done, ...kids) => el("section", { class: "panel" }, el("h2", {}, `${n}. ${title} `, done && el("span", { class: "tag good" }, "Done")), kids);
+  if (!L.fits) return [top, el("section", { class: "panel" }, el("p", {}, `${s.bot.name}'s markets are in practice only for now. Vault Drake, Keycap Cat and Tux Terminal can trade coins with real money.`), el("button", { onclick: () => { tab = "practice"; part = "Robot"; draw(true); } }, "Choose another bot"))];
+  if (L.on && !place) return [real() ? null : el("div", { class: "bar" }, el("span", {}, "Real money is ready. The buttons and the robot use practice now."), btn("Use real money", { action: "account", to: "live" }, "primary")),
+    L.problem && el("div", { class: "bar" }, L.problem), L.limits.over && el("div", { class: "bar" }, el("span", {}, "Your limits ran out after 30 days, so new trades wait. Open trades are still watched. Set the limits again below.")),
+    L.missing.map((y) => el("div", { class: "bar" }, el("span", {}, `Your account holds less ${name(y)} than Wick bought. Did you sell or move it?`), btn("Yes, take it off Wick's records", { action: "settle", symbol: y }))),
+    real() ? pages.Overview() : top,
+    el("section", { class: "panel" }, el("h2", {}, "Limits"), el("p", { class: "dim" }, `Valid until ${clock(L.limits.until)}. Also in force: your risk level under Risk.`), limits(L.limits), hold("Hold to save the limits", () => ({ action: "live_start", yes: true, ...typed() }))),
+    el("section", { class: "panel" }, el("h2", {}, "Leave"), el("div", { class: "row" }, real() && btn("Back to practice", { action: "account", to: "practice" }), btn("Switch real money off", { action: "live_stop" }), btn("Remove the key", { action: "live_forget" })))];
+  const T = L.trying;
+  return [top, el("p", {}, "Three steps, then ", s.bot.name, " trades for you or asks you first, as you choose. You can lose what you put in."),
+    step(1, "Connect your exchange", !!L.exchange && !place, L.exchange && !place ? [el("p", {}, `${x.name} is connected.`), el("button", { onclick: () => { place = L.exchange; draw(true); } }, "Change it")] : [
+      el("div", { class: "cards" }, L.exchanges.map((e) => el("button", { class: "pick", "aria-pressed": String(place === e.key), onclick: () => { place = e.key; draw(true); } }, el("b", {}, e.name), el("p", {}, e.where + "."), el("p", { class: "dim" }, "Fee: " + e.fees + "."), el("p", { class: "dim" }, `Pays in ${e.quote}.`)))),
+      place && x && [el("p", {}, "Open ", el("a", { href: x.keys_url, target: "_blank", rel: "noreferrer" }, `API management at ${x.name}`), ", create a key, allow reading and spot trading, and leave withdrawals off."),
+        field("x-key", "Key", { spellcheck: "false" }), field("x-secret", "Secret", { type: "password" }),
+        el("button", { class: "primary", onclick: async () => { const m = { action: "exchange_key", exchange: place, key: $("#x-key").value, secret: $("#x-secret").value }; if (await act(m)) { place = ""; draw(true); } } }, "Connect"), el("p", {}, el("small", {}, "The key stays in this computer's own key store."))]]),
+    L.exchange && !place && step(2, "Make one small real trade", !!L.first, L.first ? el("p", {}, `Done on ${clock(L.first.at)}. Result ${usd(L.first.result, true)}.`) : [
+      el("p", {}, `Wick buys the smallest amount of Bitcoin that ${x.name} allows, sets a stop, and sells it again. It takes about a minute and costs a few cents. Keep about $10 in ${x.quote} free there.`),
+      T && el("ul", { class: "steps" }, T.lines.map((l) => el("li", {}, l))), T && !T.over ? el("p", { class: "dim" }, "Working.") : hold(T ? "Hold to try again" : "Hold to make the trade", () => ({ action: "first_trade", yes: true }))]),
+    L.first && !place && step(3, "Set your limits", false, limits(null), el("p", {}, el("small", {}, `Highest possible: ${usd(s.live_max[0])} per trade, ${usd(s.live_max[1])} per day, ${usd(s.live_max[2])} in total. Trades under $10 are not made, because they could not always be sold.`)), hold("Hold to switch real money on", () => ({ action: "live_start", yes: true, ...typed() }))),
+    !L.exchange && !place && rehearsal()];
 }
-const word = (x) => ({ PENDING: "Pending", PARTIAL: "Partly filled", FILLED: "Filled", REJECTED: "Rejected", UNKNOWN: "No reply yet", EXPIRED: "Not filled" }[x] || x);
+function rehearsal() {
+  const a = s.activation;
+  return el("section", { class: "panel" }, el("h2", {}, "Or rehearse without an account"), a ? [el("p", {}, "The rehearsal runs on a simulated broker with real prices until " + clock(a.until) + "."), facts({ "Per trade": usd(a.order), "Per day": usd(a.day), "In total": usd(a.total), "Daily loss": usd(a.loss) }), el("p", {}),
+      el("div", { class: "row" }, s.account === "rehearsal" ? [el("span", { class: "tag good" }, "The buttons and the robot use the rehearsal"), btn("Back to practice", { action: "account", to: "practice" })] : btn("Use the rehearsal", { action: "account", to: "rehearsal" }, "primary"), btn("End rehearsal", { action: "rehearse", stop: true })), s.account === "rehearsal" ? pages.Overview() : null]
+    : [el("p", {}, "The same limits on a simulated broker."), limits(null), hold("Hold to start the rehearsal", () => ({ action: "rehearse", yes: true, ...typed() }))]);
+}
+const word = (x) => ({ PENDING: "Pending", PARTIAL: "Partly filled", FILLED: "Filled", REJECTED: "Rejected", UNKNOWN: "No reply yet", EXPIRED: "Not filled", RESTING: "Stop at the exchange" }[x] || x);
 const holdings = () => s.holdings.length ? el("div", { class: "cards" }, s.holdings.map((h) => el("section", { class: "panel" }, el("b", {}, name(h.symbol)), el("div", { class: tone(h.estimate) }, usd(h.estimate, true) + " estimated if sold now"),
   facts({ "Amount": h.qty, "Bought at": h.entry, "Stop": h.stop, [s.bot.review && h.why !== "Your own pick" ? "Next review" : "Planned end"]: h.due }), h.extended && el("p", {}, `Extended once from ${h.first_due}. ${h.extended}.`), el("p", {}, el("small", {}, "Reason: " + h.why)), btn("Sell", { action: "sell", symbol: h.symbol })))) : el("p", { class: "dim" }, "Nothing right now.");
 const result = (t) => { const up = t.sold > 0 && Number(t.sold) !== Number(t.bought) ? (Number(t.sold) > Number(t.bought) ? "The price rose " : "The price fell ") + pct(Math.abs(t.sold / t.bought - 1), 2) : "The price did not change", n = Number(t.net), a = Math.abs(n) < 0.005;
@@ -152,22 +184,17 @@ const result = (t) => { const up = t.sold > 0 && Number(t.sold) !== Number(t.bou
 function order() {
   const d = $("#order"), o = s.offer;
   if (!o) { if (d.open) d.close(); d.dataset.id = ""; return; }
-  if (d.dataset.id !== o.id) {
+  if (d.dataset.id !== o.id && !d.querySelector(".hold.on")) {
     d.dataset.id = o.id;
     const wait = s.paused && o.opens;
-    const go = el("button", { class: "hold primary", disabled: wait }, el("i"), el("span", {}, wait ? "Resume first" : "Hold to approve"));
-    let t = 0;
-    const down = (e) => { if (go.disabled || t || (e.type === "keydown" && (e.repeat || ![" ", "Enter"].includes(e.key)))) return; e.preventDefault(); go.classList.add("on"); t = setTimeout(() => { t = 0; go.disabled = true; act({ action: "approve", id: o.id, digest: o.digest }); }, 1200); };
-    const up = () => { clearTimeout(t); t = 0; go.classList.remove("on"); };
-    for (const x of ["pointerdown", "keydown"]) go.addEventListener(x, down);
-    for (const x of ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"]) go.addEventListener(x, up);
-    d.replaceChildren(el("span", { class: "tag" }, s.account === "rehearsal" ? "Rehearsal, simulated broker" : "Practice, pretend money"), el("h1", { id: "order-title" }, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)),
+    const go = hold(wait ? "Resume first" : "Hold to approve", () => ({ action: "approve", id: o.id, digest: o.digest }), wait);
+    d.replaceChildren(el("span", { class: "tag" }, real() ? "Real money" : s.account === "rehearsal" ? "Rehearsal, simulated broker" : "Practice, pretend money"), el("h1", { id: "order-title" }, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)),
       ...s.markets.filter((m) => m.symbol === o.symbol && o.opens).map((m) => el("p", {}, el("b", {}, `Bottom line: ${m.advice.word}. `), `${m.advice.why}. How sure: ${m.record ? m.record.sure.toLowerCase() : "low"}.`)),
       el("p", {}, o.text || o.why), facts({ "Amount": o.qty, "Order": "At market price", "Price now": o.price, "Fee": o.fee, [o.side === "BUY" ? "Total, estimated" : "You get, estimated"]: o.total, ...(o.stop ? { "Protective stop": o.stop } : {}) }),
       el("p", {}, el("small", { id: "left" })), go, el("p", {}), el("button", { class: "quietbtn", onclick: () => act({ action: "cancel" }) }, "Cancel"));
     if (!d.open) d.showModal();
   }
-  $("#left").textContent = `Valid for ${o.left} seconds. Not sent if the price moves more than 0.5%.`;
+  $("#left").textContent = `New price in ${o.left} seconds. Not sent if the price moves more than 0.5%.`;
 }
 $("#order").addEventListener("cancel", (e) => { e.preventDefault(); act({ action: "cancel" }); });
 
@@ -188,11 +215,13 @@ function draw(force) {
   order();
   // Leave the page alone while somebody types or when nothing changed.
   const { offer, ...rest } = s, key = tab + part + JSON.stringify(rest, (k, v) => (k === "age" ? undefined : v)), m = $("#main"), typing = m.contains(document.activeElement) && document.activeElement.matches("input");
-  if (!force && (key === shown || typing)) return;
+  if (m.querySelector(".hold.on") || (!force && (key === shown || typing))) return;
+  const kept = Object.fromEntries([...m.querySelectorAll("input[id]")].filter((x) => x.value !== x.defaultValue).map((x) => [x.id, x.value]));
   shown = key;
   const at = [...m.querySelectorAll("button")].indexOf(document.activeElement);
-  const bars = [s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
+  const bars = [tab === "practice" && real() ? el("div", { class: "bar" }, el("span", {}, el("b", {}, "Real money. "), `The buttons and the robot use your account at ${s.account_name}.`), btn("Back to practice", { action: "account", to: "practice" })) : null, s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
   m.replaceChildren(...[bars, tab === "live" ? live() : pages[part]()].flat(9).filter(Boolean));
+  for (const [id, v] of Object.entries(kept)) { const x = document.getElementById(id); if (x) x.value = v; }          // what the owner typed survives a refresh
   if (at >= 0) m.querySelectorAll("button")[at]?.focus();
 }
 let lost = 0;

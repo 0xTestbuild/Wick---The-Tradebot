@@ -33,7 +33,7 @@ def test_an_approval_only_covers_the_exact_fresh_preview(rig, change):
     elif change == "id":
         p["id"] = "0" * 12
     elif change == "old":
-        rig.go(21)
+        rig.go(62)
     elif change == "price":
         rig.desk.market.move("ACME")
     elif change == "paused":

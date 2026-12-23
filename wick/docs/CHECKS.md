@@ -31,7 +31,10 @@
 | AI check never uses later prices, can only stop an entry, and does so only when switched on | PASSED | `test_app.py` |
 | A broker that is not the simulated one is refused, also after activation | PASSED | `test_app.py` |
 | The window refuses other sites and a missing token | PASSED | `test_app.py` |
-| Ask me first and Trade for me: chosen per bot, remembered, paused at each start, never carried over to the live rehearsal | PASSED, also once by hand with Vault Drake on real prices at 01:45 UTC on 2026-12-23: two purchases by itself, pretend money | `test_app.py` |
+| Trade for me and Ask me first: one press, remembered for each bot and separately for real money. Trade for me goes on by itself after a start until the owner's own pause | PASSED | `test_app.py`, `test_live.py` |
+| An order that nobody answered is shown again with a fresh price | PASSED | `test_app.py` |
+| Real money path: purchase, resting stop, sale, fees in coins, lost answers, crash, partial fills, coins sold elsewhere, limits, first trade | PASSED against a simulated exchange only. No real order was made | `test_live.py` |
+| Rules, prices and the refusal of a wrong key at the real Binance.US | PASSED on 2026-12-23 at 04:05 UTC, without an account | by hand |
 | Real prices: ECB rates for four currencies, Alpaca quotes, daily and four hour prices of ten coins | READ on 2026-12-22, about 23:43 UTC | the running app |
 | Every section, a practice purchase and the live rehearsal, light and dark, 1240 and 390 pixels wide | PASSED, no script errors | Chromium |
 | App without Python opens, shows real prices, closes | PASSED on Linux and on GitHub's Windows and macOS machines (macOS: commit 036e878, 2026-12-22 23:06 UTC) | `try_app.py` |
@@ -44,7 +47,7 @@
 - Keys in Windows Credential Manager, macOS Keychain and Secret Service: UNVERIFIED. The tests use a stand in.
 - The app running for days, through sleep and network loss: UNVERIFIED.
 - The Linux rule file and `doctor --reconnect` with a real cable: UNVERIFIED.
-- Any broker: UNVERIFIED. No order was sent to one and no account was opened. There is no broker adapter for Wick.
+- A real account at Binance.US or Binance.com: UNVERIFIED. No real order was sent. Binance.com could not be reached at all from here.
 - Extensions with their reason on the holding card: checked with the simulator's scripted example. Horizon Lab's own extension did not occur in the replayed months.
 
 ## Bench tests before relying on a robot

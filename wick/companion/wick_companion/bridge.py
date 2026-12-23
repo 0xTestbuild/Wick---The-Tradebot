@@ -15,7 +15,8 @@ from . import wick_proto as proto
 from .desk import (CENT, EXPIRED, FILLED, OPEN_STATES, PARTIAL, PENDING, REJECTED, UNKNOWN, Closed, Desk, Holding, LiveRefused, Offer, OrderView, Plan, Refused, money, num, usd)
 
 MODELS = ("shiftforge", "nightveil", "tux", "raster", "keycap", "drake")
-PREVIEW_S = 20
+PREVIEW_S = 60
+AGAIN = 10                      # so often an order that nobody answered is worked out again with the price of the moment
 LINK_S = 3.0
 STATUS_S = 0.5
 AUTO_PHRASE = "TRADE WITHOUT ASKING ME"
@@ -52,6 +53,7 @@ class Bridge:
         self.editing: int | None = None
         self.offer: tuple[str, Offer, dict, float] | None = None
         self.used: dict[str, str] = {}
+        self.again = 0
         self.working: OrderView | None = None
         self.pinned: dict | None = None         # a card that stays until the owner turns or presses
         self.leave_at = -100.0
@@ -60,7 +62,10 @@ class Bridge:
 
     def use(self, desk: Desk) -> None:
         if desk.mode != "PAPER":
-            raise LiveRefused("Live trading is disabled in this release")
+            from .live import LiveBroker, allow
+            if desk.mode != "LIVE" or not isinstance(getattr(desk, "broker", None), LiveBroker):
+                raise LiveRefused("This account can't be used")
+            allow(desk.broker)
         self.desk = desk
         desk.set_paused(True, "START")
 
@@ -217,9 +222,29 @@ class Bridge:
             return
         p = {"id": secrets.token_hex(6), "mode": self.desk.mode, "side": o.side, "symbol": o.symbol, "qty": num(o.qty), "type": o.type, "price": money(o.price),
              "fee": usd(o.fee), "total": usd(o.total)}
-        self.offer = (p["id"], o, p, self.clock() + PREVIEW_S)
+        self.offer, self.again = (p["id"], o, p, self.clock() + PREVIEW_S), 0
         self.send({"t": "preview", **p, "ttl": PREVIEW_S, "opens": o.opens})
         self.last_card = None
+
+    def renew(self) -> None:
+        """Nobody answered in time. If the idea still holds, the same order is shown again with today's price, not refused as too late."""
+        (_, o, *_), self.offer = self.offer, None
+        n, self.again = self.again + 1, 0
+        try:
+            if n > AGAIN or (o.opens and self.paused):
+                raise Refused("")
+            if (o.ref or {}).get("own"):
+                x = self.desk.own_pick(o.symbol)
+            elif o.opens:
+                x = self.desk.offer(next(p for p in self.desk.ready() if p.symbol == o.symbol))
+            else:
+                x = self.desk.exit_offer(next(h for h in self.desk.holdings() if h.symbol == o.symbol))
+            if x is None:
+                raise Refused("")
+            self.preview(x)
+            self.again = n
+        except (Refused, StopIteration):
+            self.show(force=True)
 
     def approve(self, pid: Any, digest: Any) -> None:
         if pid in self.used:                                    # the same approval again: show that order, send nothing
@@ -382,8 +407,7 @@ class Bridge:
                 self.reconcile()
             self._automatic()
         if self.offer and self.clock() > self.offer[3] + 3:
-            self.offer = None
-            self.show(force=True)
+            self.renew()
         if self.linked and self.clock() - self.status_at >= STATUS_S:
             self.status()
             self.show()
