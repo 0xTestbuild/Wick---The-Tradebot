@@ -14,26 +14,30 @@ Raster has the fewest pieces, and its screen, dial and Pause key sit on one flat
 
 | Setting | Value |
 | --- | --- |
-| Printer | FDM, 0.4 mm nozzle, bed of 220 x 220 mm. Largest piece: 108 mm |
+| Printer | FDM, 0.4 mm nozzle, bed of 220 x 220 mm. Largest piece: about 130 mm |
 | Layers, walls, infill | 0.2 mm, 3 walls, 15 % |
 | Shell | Matte PLA, or PETG if the robot stands in the sun |
+| Metal look | Silk PLA: Shiftforge armour in gunmetal, dragon horns, claws and collar in bronze, belly and wing in gold, dial knobs in grey or gold |
+| Stone look | Stone or marble PLA for the dragon's plinth |
+| Leather look | Fuzzy skin 0.1 mm on the outside walls of Tux, if your slicer has it |
+| Fine layers | 0.12 to 0.16 mm for the dragon's head and body and the cat's head |
 | Diffusers | Natural or white translucent PETG or PLA. `cat_tail` at 100 % infill |
 | Orientation | The STL files already lie as they should be printed |
 | Support | Tree support from the bed, 40 degrees, only where [PARTS.md](PARTS.md) says yes |
-| Colours | Each colour is its own piece, so a single colour printer is enough |
+| Colours | Each colour is its own piece, so a single colour printer is enough. The smallest ones (claws, whiskers, pupils, glints) can be painted instead |
 
-Swappable accents: Shiftforge nose panels, Nightveil sash and scarf, Tux belly, Raster feet, cat hip patch, drake wing membranes. The drake's crystal lifts out by hand.
+Swappable accents: Shiftforge nose panels and plates, Nightveil sash, Raster feet, cat hip patch, drake wing membrane.
 
 ## Shell shopping list
 
 | Item | Quantity per robot | Used for |
 | --- | ---: | --- |
-| M3 x 8 screw for plastic, pan head | 9 to 24, see [PARTS.md](PARTS.md) | Covers, body, carrier |
+| M3 x 8 screw for plastic, pan head | 9 to 13, see [PARTS.md](PARTS.md) | Covers, body, carrier. Shiftforge takes 12 mm for the two hip screws and the four shoulder screws |
 | M2.5 x 6 screw for plastic | 4 | Controller on its carrier |
 | M2.5 x 8 screw for plastic | 2 | Display clamp in the shell |
-| M2 x 5 machine screw | 3 | Clamp on the display's brass posts. Longer ones can touch the board |
+| M2 x 5 machine screw | 2 | Clamp on the display's brass posts. Longer ones can touch the board |
 | Stick-on rubber foot, 8 mm wide, 3 mm high | 4 | Base |
-| Coins, steel washers or strip weights | see [PARTS.md](PARTS.md) | Weight in three robots |
+| Coins, steel washers or strip weights | see [PARTS.md](PARTS.md) | Weight in Raster |
 | CA glue, small cable ties | a little | Accents, plugs on the carrier |
 
 Tools: PH1 screwdriver with a 100 mm shaft, small screwdriver for M2, 10 mm spanner for the dial nut (check yours), tweezers.
@@ -41,7 +45,7 @@ Tools: PH1 screwdriver with a 100 mm shaft, small screwdriver for M2, 10 mm span
 ## Steps for every robot
 
 1. Glue the accents and diffusers that sit in the outer shell.
-2. Lay the display into its ribs from behind, picture side out, flex tail on the owner's left. Fix `shared_display_clamp` with three M2 screws, then two M2.5 x 8 screws into the posts. The open side of the clamp belongs to the display plug.
+2. Lay the display into its ribs from behind, picture side out, flex tail on the owner's left. Fix `shared_display_clamp` with two M2 screws, then two M2.5 x 8 screws into the posts. The open side of the clamp belongs to the display plug.
 3. Push the dial board through its hole, tighten the nut gently and push the knob on. It needs about 1 mm of travel.
 4. Click the Pause switch in from the front, then the key.
 5. Put each light into its round pocket with the LED facing the diffuser. A drop of hot glue holds it. Order: 0 and 1 eyes, 2 and 3 signature light.
@@ -52,17 +56,17 @@ Tools: PH1 screwdriver with a 100 mm shaft, small screwdriver for M2, 10 mm span
 
 ## Steps for each shell
 
-**Shiftforge.** Screw the arms to the chest from inside, then the head from inside. Screw the spine and both legs to the pad from below. Set the chest on the knees, lead the cables down through the spine and close the back with four screws. Lights 0 and 1 sit behind the face, 2 and 3 behind the light bar of the pad. Glue the weights inside the pad, beside the controller. The pose is fixed; there is no folding version.
+**Shiftforge.** Print the dark frame first, everything else hangs on it. Screw each axle to the chest from inside, slide the tyre on, then fix the shoulder with one screw from outside and push in the hub cap. Fill the chest from the back: display, dial, Pause, then the controller on the back cover with the USB socket pointing down. Two screws from below hold the chest on the frame. Glue the plates from the inside out: hips, thighs, calves, fenders, ankles, toes, then flanks and nose. Lights 0 and 1 go into the head, 2 and 3 into the shoulders from behind; their wires run through the shoulder. The small waist light is only a coloured inlay. The pose is fixed.
 
-**Nightveil.** Fill the slate first and screw it to the knee from inside the robe, two screws. Fix the dial in the sash housing. Screw the torso on from below through the robe. Lights 2 and 3 go through the chest into the scarf slab. Hood and mask are glued last. Service cover at the bottom.
+**Nightveil.** Fill the slate first and screw it to the knee from inside the robe, two screws. Fix the dial in the sash housing. Screw the torso on from below through the robe. Lights 2 and 3 go through the chest behind the lit fold of the scarf. Eyes go into the mask from behind, then hood, mask, collar and scarf are glued. Service cover at the bottom.
 
-**Tux Terminal.** Fill the terminal box, set it in front of the body and screw both to the ice floe from below. Lights 0 and 1 go into the head from the front and are covered by the white eyes. Lights 2 and 3 lie in the floe with the LED facing down. Seven screws from below open the robot: the floe is the service cover.
+**Tux Terminal.** Fill the terminal box, set it into the body and screw it on from below through the shelf. Lights 0 and 1 go into the head from the front and are covered by the white eyes. Glue pupils, glints, mouth and beak. Lights 2 and 3 lie in the floe and light it from inside. Screws from below open the robot: the floe is the service cover.
 
-**Raster.** Glue the feet into the underbody. Fill the case from the open rear. Lights 0 and 1 go into the box behind the amber slot. Lights 2 and 3 have no pocket: tape them inside, facing the side vents. Close the rear shell with four screws. This is the service seam.
+**Raster.** Glue the feet to the underbody. The black glass carries the display and goes in from behind with four M2.5 x 5 screws. Lights 0 and 1 go into the box behind the amber slot. Lights 2 and 3 have no pocket: tape them inside, facing the side vents. Close the rear shell with four screws. This is the service seam.
 
-**Keycap Cat.** Fill the keyboard from below. Lights 2 and 3 sit in rings under the deck and shine up into the tail. Screw the body on from below, lead two wires up through the neck, put lights 0 and 1 into the head before the visor goes on. Glue head, paws and tail. The right paw must not touch the dial.
+**Keycap Cat.** Fill the keyboard from below. Lights 2 and 3 sit in rings under the deck and shine up into the tail. Screw the body on from below, lead two wires up through the neck, put lights 0 and 1 into the head behind the face light, then glue the visor. Glue head, paws, hip and tail. The right paw must not touch the dial.
 
-**Vault Drake.** Fill the plinth from below, lights 2 and 3 in the rings beside the dial. Screw the body on from below. Wires run up inside the back into the head. In each eye: light, amber disc, then the green eyelid. Glue scales from the bottom up, then wings, tail and horns. Push the collar onto the dial and set the crystal in.
+**Vault Drake.** Fill the plinth from below, lights 2 and 3 in the rings beside the dial. Screw the body on from below. Wires run up inside the back into the head. Drop each eye into its socket from inside the head, then its light. Glue chin, belly, horns, claws, tail spikes and the wing. Glue the crystal on the hub of the bronze collar and push both onto the dial. The claws must not touch the crystal when it turns.
 
 ## Main sizes
 
@@ -72,20 +76,21 @@ Tools: PH1 screwdriver with a 100 mm shaft, small screwdriver for M2, 10 mm span
 | Gap around inlays, around covers | 0.20, 0.25 per side |
 | M3 pilot and clearance hole, M2.5 pilot | 2.6 and 3.4, 2.1 |
 | USB opening, free room behind it | 13.5 x 8, 35 straight plus the bend |
-| Screen lean, from upright | Shiftforge 10, Nightveil 26, Tux 18, Raster 8, Cat and Drake 35 degrees |
+| Screen lean, from upright | Shiftforge 5, Nightveil 16, Tux 14, Raster 7, Cat and Drake 46 degrees |
 
 [Cut views](img/sections.png) show walls, boards, plugs and the USB room at true proportions. Sources for the bought parts: [display drawing](https://www.waveshare.com/img/devkit/LCD/1.9inch-LCD-Module/1.9inch-LCD-Module-details-size.jpg) and [display STEP file](https://files.waveshare.com/upload/9/98/1.9inch_LCD_Module_3D.zip), [dial drawing](https://cdn-shop.adafruit.com/product-files/5880/P5880+-+EC11+drawing.pdf), [Pause switch drawing](https://cdn-shop.adafruit.com/product-files/5124/5124_Kailh-CPG151101S03_C404350.pdf), [controller board files](https://github.com/adafruit/Adafruit-Feather-RP2040-PCB).
 
-Two robots differ from the first targets. Tux is 112 mm deep instead of 100, because the terminal needs its depth in front of the body. Shiftforge, Nightveil, Tux, Cat and Drake are 122 to 136 mm tall instead of 120, because the screen, dial and Pause key set the size.
+The robots are bigger than the first 120 mm target. The real screen, dial and Pause key set the size, and the proportions of the original pictures need room around them. Sizes are in [PARTS.md](PARTS.md).
 
 ## What was checked, 2026-12-22
 
-- All six assemblies built from source: 121 pieces, counted with the shared parts in each robot.
-- All 110 STL files are closed, are one body each and fit a 220 mm printer.
-- 2,768 pairs of pieces, bought parts and the USB plug were tested for overlap. None overlaps by more than 1 cubic millimetre.
-- PrusaSlicer sliced all 110 files without an error. It printed a stability warning for many small or tall pieces when supports are off. Use a brim for those.
-- Tipping and sliding were calculated, not measured: [table](PARTS.md#pressing-a-control-without-holding-the-robot). Pause is safe on all six without a second hand. **The front dials of Shiftforge, Nightveil, Tux and Raster are not**: a thumb press can slide them, and can tip Shiftforge and Raster. Hold a finger behind them. Cat and Drake are pressed from above and stay put.
-- Seen exactly level from the front, the dial of Shiftforge and Tux covers part of the lowest screen line. From a normal seat, looking down, the line is free.
+- All six assemblies built from source: 186 pieces, counted with the three shared parts in each robot.
+- All 174 STL files, fit tests included, are closed and fit a 220 mm printer.
+- 6,008 pairs of pieces, bought parts and the USB plug were tested for overlap. None overlaps by more than 1 cubic millimetre.
+- The dial was turned through a full circle and pressed, and the Pause key pressed, in every robot model: nothing is hit, and no piece floats loose.
+- PrusaSlicer sliced all 174 files without an error, with tree support where the parts list says so. Small or tall pieces need a brim.
+- Tipping and sliding were calculated, not measured: [table](PARTS.md#pressing-a-control-without-holding-the-robot). Pause is safe on all six without a second hand. **The front dials of Shiftforge, Nightveil, Tux and Raster are not**: a thumb press can slide them, and can tip Shiftforge, Nightveil and Raster. Hold a finger behind them. Cat and Drake are pressed from above and stay put.
+- Seen from the front at eye level, no dial covers the screen in the pictures of the models.
 
 ## Still to be measured or tested
 
@@ -100,10 +105,10 @@ Two robots differ from the first targets. Tux is 112 mm deep instead of 100, bec
 
 ## If you want to sell them
 
-- **Start with Raster and Keycap Cat.** Raster has 10 pieces and the shortest print. Cat works from above, so it needs no second finger. Shiftforge has 31 pieces and about 21 hours of printing: sell it as a kit or at a higher price.
-- One printer makes about one robot per day. For more than some dozens a month, order the parts from a print service or in SLS nylon, which needs no supports.
+- **Start with Raster and Keycap Cat.** Raster has 14 pieces and the shortest print. Cat works from above, so it needs no second finger. Shiftforge has 71 pieces and about 36 hours of printing: sell it as a kit or at a higher price.
+- One printer makes a Raster in about 13 hours and a Shiftforge in about 36, so plan one to two days per robot. For more than some dozens a month, order the parts from a print service or in SLS nylon, which needs no supports.
 - Replace screws into plastic with brass heat inserts at the service cover, because buyers will open it more than once.
 - One custom board can replace the controller, dial board, light discs and soldered wires. This saves the most assembly work.
 - Glued small pieces such as horns, dummy keys and pupils can come loose. Say "14 and over, not a toy" and test it. Electronics approval such as FCC and CE needs a test lab.
 - Selling needs the permission of the owner of this repository ([licence](../README.md#licence)). Name Larry Ewing and The GIMP with every Tux.
-- No retail box insert has been drawn yet. All six fit an inner space of 125 x 125 x 150 mm, measured on the models. A shared insert must still be designed and drop tested.
+- No retail box insert has been drawn yet. All six fit an inner space of 170 x 125 x 180 mm, measured on the models. Glued spikes and horns need foam around them. A shared insert must still be designed and drop tested.

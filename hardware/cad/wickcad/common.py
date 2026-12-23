@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 import cadquery as cq
 
+from . import sculpt as S
 from .geo import *  # noqa: F401,F403
 from .geo import V, common, tilt_loc, wpt, box, cone, cut, cyl, fuse, hull, inset_poly, math, prism
 
@@ -29,12 +30,12 @@ LCD_X0, LCD_X1, LCD_Y = -27.61, 23.59, 13.65
 LCD_WIN = (43.4, 23.4)
 LCD_TIP = 6.0       # glass face to the tip of the M2 standoffs (maker's STEP file)
 LCD_POSTS = [(-24.81, 10.85), (20.79, 10.85), (-24.81, -10.85), (20.79, -10.85)]
-CLAMP_Y = 17.6
+CLAMP_POSTS = [(27.2, 9.0), (27.2, -9.0)]
 # Adafruit 5880 dial board
 DIAL_PCB, DIAL_BODY, DIAL_HOLE = 25.4, 6.5, 7.4
 SHAFT_TIP = 21.5
 # Kailh MX switch
-MX_HOLE, MX_PLATE, MX_WELL, MX_SINK = 14.0, 1.5, 18.8, 4.5
+MX_HOLE, MX_PLATE, MX_WELL, MX_SINK = 14.0, 1.5, 18.8, 6.5
 # Flora NeoPixel disc
 LED_D, LED_T, LED_POCKET = 12.7, 2.5, 13.1
 # Feather RP2040
@@ -74,14 +75,14 @@ class Robot:
 
 # ---------------------------------------------------------------- display
 def lcd_ribs(loc):
-    """Locating ribs and two clamp posts on the back of the panel."""
+    """Hook for the left edge of the module, locating ribs, two clamp posts on the right."""
     z1, z0 = -PANEL + 0.3, -PANEL - 3.0
     x0, x1, y = LCD_X0 - 0.35, LCD_X1 + 0.35, LCD_Y + 0.35
     r = 1.2
-    ribs = [box(x0 - r, x0, -8, 8, z0, z1), box(x1, x1 + r, -8, 8, z0, z1),
+    ribs = [box(x0 - r, x0, -10, 10, -PANEL - 5.2, z1), box(x0 - 0.2, x0 + 1.35, -8, 8, -PANEL - 5.2, -PANEL - 3.75),
             box(-16, 12, y, y + r, z0, z1), box(-20, -8, -y - r, -y, z0, z1)]
-    for x, _ in LCD_POSTS[:2]:
-        ribs.append(cyl((x, CLAMP_Y, z1), (0, 0, -1), 2.9, LCD_TIP - 0.1 + 0.3))
+    for p in CLAMP_POSTS:
+        ribs.append(cyl((*p, z1), (0, 0, -1), 2.9, LCD_TIP - 0.1 + 0.3))
     return fuse(*ribs).moved(loc)
 
 
@@ -92,23 +93,40 @@ def lcd_cuts(loc):
     win = [box(-w, w, -h, h, -PANEL - 0.2, 0.5),
            hull([(sx * (w + e), sy * (h + e), z) for sx in (-1, 1) for sy in (-1, 1)
                  for e, z in ((0, -b), (b + a, a))])]
-    win += [cyl((x, CLAMP_Y, -PANEL - LCD_TIP - 1), (0, 0, 1), M25_TAP / 2, LCD_TIP + 1.4) for x, _ in LCD_POSTS[:2]]
+    win += [cyl((*p, -PANEL - LCD_TIP - 1), (0, 0, 1), M25_TAP / 2, LCD_TIP + 1.4) for p in CLAMP_POSTS]
     return fuse(*win).moved(loc)
+
+
+LINED = (-23.9, 22.35, 12.35)       # wider window that takes a black liner
+
+
+def lcd_cuts_lined(loc):
+    x0, x1, h = LINED
+    return fuse(box(x0, x1, -h, h, -PANEL - 0.2, 0.5), *[cyl((*p, -PANEL - LCD_TIP - 1), (0, 0, 1), M25_TAP / 2, LCD_TIP + 1.4) for p in CLAMP_POSTS]).moved(loc)
+
+
+def lcd_liner(loc, w, h, r=3.0, sunk=1.2, proud=0.35):
+    """Gloss black frame that also lines the window, so no shell colour shows beside the glass."""
+    x0, x1, b = LINED
+    rr = [(sx * (w - r) + r * math.cos(a), sy * (h - r) + r * math.sin(a)) for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for a in np.radians(a0 + np.linspace(0, 90, 9))]
+    s = S.hullm([(*p, z) for p in rr for z in (-sunk, proud - 0.3)] + [(p[0] * 0.988, p[1] * 0.98, proud) for p in rr]) + S.boxm(x0 + 0.06, x1 - 0.06, -b + 0.06, b - 0.06, -PANEL, 0)
+    win = S.hullm([(sx * (21.6 + e), sy * (11.6 + e), z) for sx in (-1, 1) for sy in (-1, 1) for e, z in ((0, -4), (0, -0.7), (1.4, 0.5))])
+    return S.place(S.loc4(loc), s - win)
 
 
 def lcd_room(loc, bend=6.0):
     """Free space the module, its plug and the cable bend need behind the panel."""
-    return fuse(box(LCD_X0 - 1.7, LCD_X1 + 1.7, -LCD_Y - 1.7, 21.0, -PANEL - LCD_TIP - 3.3, -PANEL),
+    return fuse(box(LCD_X0 - 1.7, LCD_X1 + 7.2, -LCD_Y - 1.0, LCD_Y + 1.0, -PANEL - LCD_TIP - 3.3, -PANEL),
                 box(-18, 26, -10, 10, -PANEL - 7 - bend, -PANEL)).moved(loc)
 
 
 def lcd_clamp():
-    """C shaped clamp. The right side stays open for the display plug."""
+    """C shaped clamp for the right edge. The cable leaves through its open middle."""
     t = 3.0
-    s = fuse(prism([(-28, 7.8), (24, 7.8), (24, 18.6), (22, 20.6), (-26, 20.6), (-28, 18.6)], 0, t), box(-28, -21.6, -13.2, 12, 0, t))
-    holes = [cyl((x, y, -1), (0, 0, 1), M2_CLR / 2, t + 2) for x, y in LCD_POSTS[:3]]
-    holes += [cyl((x, CLAMP_Y, -1), (0, 0, 1), M25_CLR / 2, t + 2) for x, _ in LCD_POSTS[:2]]
-    return cut(s, *holes, box(-12, 17, 6, 10.2, -1, t + 1))
+    s = cut(prism([(17.6, -13.2), (27.5, -13.2), (30.2, -10.6), (30.2, 10.6), (27.5, 13.2), (17.6, 13.2)], 0, t), box(10, 24.6, -6.4, 6.4, -1, t + 1))
+    holes = [cyl((x, y, -1), (0, 0, 1), M2_CLR / 2, t + 2) for x, y in LCD_POSTS if x > 0]
+    holes += [cyl((*p, -1), (0, 0, 1), M25_CLR / 2, t + 2) for p in CLAMP_POSTS]
+    return cut(s, *holes)
 
 
 def lcd_mock(loc):
@@ -186,8 +204,8 @@ def pause_add(loc):
 
 
 def pause_cuts(loc):
-    a, b = MX_WELL / 2, MX_HOLE / 2
-    return fuse(box(-a, a, -a, a, -MX_SINK, 3), box(-b, b, -b, b, -MX_SINK - MX_PLATE - 1, 0)).moved(loc)
+    b = MX_HOLE / 2
+    return fuse(rbox(0, 0, MX_WELL, MX_WELL, -MX_SINK, 3, 3.0), box(-b, b, -b, b, -MX_SINK - MX_PLATE - 1, 0)).moved(loc)
 
 
 def pause_room(loc):
@@ -195,20 +213,18 @@ def pause_room(loc):
 
 
 def pause_cap(rune=False):
-    """MX keycap with a sunk pause symbol. Local Z = 0 is the front of the panel."""
-    z0, z1 = 0.6, 8.6
-    o = hull([(sx * 8.8, sy * 8.8, z0) for sx in (-1, 1) for sy in (-1, 1)] +
-             [(sx * a, sy * b, z1 - 1) for sx in (-1, 1) for sy in (-1, 1) for a, b in ((7.9, 6.9), (6.9, 7.9))] +
-             [(sx * 7.0, sy * 7.0, z1) for sx in (-1, 1) for sy in (-1, 1)])
-    i = hull([(sx * 7.6, sy * 7.6, z0 - 1) for sx in (-1, 1) for sy in (-1, 1)] +
-             [(sx * 6.9, sy * 6.9, z1 - 2.4) for sx in (-1, 1) for sy in (-1, 1)])
-    stem = cut(cyl((0, 0, 1.9), (0, 0, 1), 2.8, 5.0), box(-2.05, 2.05, -0.68, 0.68, 1.5, 5.75), box(-0.62, 0.62, -2.05, 2.05, 1.5, 5.75))
-    s = fuse(cut(o, i), stem)
-    bars = [box(-3.6, -1.3, -3.6, 3.6, z1 - 0.8, z1 + 1), box(1.3, 3.6, -3.6, 3.6, z1 - 0.8, z1 + 1)]
+    """MX keycap with round corners and a sunk pause symbol. Local Z = 0 is the front of the panel."""
+    dz = 4.5 - MX_SINK
+    z0, z1 = 0.6 + dz, 8.2 + dz
+    lay = lambda a, r, z: [S.cylm((sx * (a - r), sy * (a - r), z), (0, 0, 1), r, 0.02, n=48) for sx in (-1, 1) for sy in (-1, 1)]
+    o = S.md.Manifold.batch_hull(lay(8.8, 2.4, z0) + lay(8.5, 2.6, z1 - 2.6) + lay(8.0, 2.7, z1 - 0.7) + lay(7.3, 2.6, z1 - 0.02))
+    i = S.md.Manifold.batch_hull(lay(7.5, 1.6, z0 - 1) + lay(6.9, 1.6, z1 - 2.6))
+    stem = S.sub(S.cylm((0, 0, 1.9 + dz), (0, 0, 1), 2.8, 5.0), S.boxm(-2.05, 2.05, -0.68, 0.68, 1.5 + dz, 5.75 + dz), S.boxm(-0.62, 0.62, -2.05, 2.05, 1.5 + dz, 5.75 + dz))
+    bars = [S.boxm(a, b, -3.6, 3.6, z1 - 0.8, z1 + 1) for a, b in ((-3.4, -1.2), (1.2, 3.4))]
     if rune:
         for a in (45, 135, 225, 315):
-            bars.append(box(5.0, 6.3, -2.4, 2.4, z1 - 0.8, z1 + 1).rotate(V(0, 0, 0), V(0, 0, 1), a))
-    return cut(s, *bars)
+            bars.append(S.boxm(5.4, 6.4, -1.8, 1.8, z1 - 0.6, z1 + 1).rotate((0, 0, a)))
+    return S.sub(S.add(o - i, stem), *bars)
 
 
 def mx_mock(loc):
@@ -302,7 +318,7 @@ def neg(v):
     return tuple(-a for a in v)
 
 
-def fit_core(robot, lcd, dial, pause, tray, leds, dial_knob, knob_color, cap_color, cap_explode=None, ex=None, rune=False):
+def fit_core(robot, lcd, dial, pause, tray, leds, dial_knob, knob_color, cap_color, ex=None, rune=False, knob_mat="PLA or PETG, matte"):
     """Adds the bought parts and the shared printed parts to a robot."""
     ex = ex or {}
     f = lambda k, d: ex.get(k, d)
@@ -317,11 +333,11 @@ def fit_core(robot, lcd, dial, pause, tray, leds, dial_knob, knob_color, cap_col
     clamp_loc = lcd * cq.Location(V(0, 0, -PANEL - LCD_TIP - 3.0))
     P = robot.add
     P("shared_display_clamp", lcd_clamp().moved(clamp_loc), "#6d7078", shared=True, explode=f("clamp", (0, 30, 0)),
-      down=nrm(lcd), note="Print flat. Holds the display with three M2 screws.")
+      down=nrm(lcd), note="Print flat. Two M2 screws into the display, two M2.5 into the shell.")
     P("shared_controller_carrier", carrier().moved(tray), "#6d7078", shared=True, explode=f("tray", (0, 0, -40)),
       note="Print flat, posts up.")
-    P("drake_pause_rune" if rune else "shared_pause_key", pause_cap(rune).moved(pause), cap_color, shared=not rune, explode=f("cap", (0, -75, 0)), down=nrm(pause), note="Print symbol side down. Print a second one if the stem is loose.")
-    P(robot.key.split("_")[-1 if robot.key != "tux_terminal" else 0] + "_dial_knob", dial_knob.moved(dial), knob_color, explode=f("knob", (0, -75, 0)), down=neg(nrm(dial)), note="Print bore down, face up.")
+    P("drake_pause_rune" if rune else "shared_pause_key", S.place(S.loc4(pause), pause_cap(rune)), cap_color, shared=not rune, explode=f("cap", (0, -75, 0)), down=nrm(pause), note="Print symbol side down. Print a second one if the stem is loose.")
+    P(robot.key.split("_")[-1 if robot.key != "tux_terminal" else 0] + "_dial_knob", S.place(S.loc4(dial), S.exact(dial_knob)), knob_color, knob_mat, explode=f("knob", (0, -75, 0)), down=neg(nrm(dial)), note="Print bore down, face up.")
     robot.info.update(lcd=lcd, dial=dial, pause=pause, tray=tray)
 
 
@@ -329,7 +345,7 @@ def fit_core(robot, lcd, dial, pause, tray, leds, dial_knob, knob_color, cap_col
 def test_display_frame():
     """The real display opening with ribs and clamp posts, as a flat plate."""
     here = tilt_loc((0, 0, 0), 0)
-    s = fuse(box(-33, 29, 0, PANEL, -18.5, 23.4), common(lcd_ribs(here), box(-60, 60, 0, 60, -60, 60)))
+    s = fuse(box(-33, 33, 0, PANEL, -18.5, 18.5), common(lcd_ribs(here), box(-60, 60, 0, 60, -60, 60)))
     return cut(s, lcd_cuts(here))
 
 
@@ -350,3 +366,24 @@ def test_piece():
 def _loc(loc):
     from .geo import _mat
     return _mat(loc)
+
+
+def lift(robot, dz):
+    """Raises a finished robot. Lets the legs grow without touching the upper body numbers."""
+    up = cq.Location(V(0, 0, dz))
+    mv = lambda s: s.translate((0, 0, dz)) if isinstance(s, S.md.Manifold) else s.moved(up)
+    for p in robot.parts:
+        p.shape = mv(p.shape)
+    robot.electronics = [(n, mv(s), c, e) for n, s, c, e in robot.electronics]
+    I = robot.info
+    for k in ("lcd", "dial", "pause", "tray", "usb"):
+        if k in I:
+            I[k] = up * I[k]
+    I["leds"] = [((p[0], p[1], p[2] + dz), d) for p, d in I["leds"]]
+
+
+def clamp_room(loc, g=0.3):
+    """Space for the display clamp, to be cut out of tight shells."""
+    b = lcd_clamp().BoundingBox()
+    here = S.boxm(b.xmin - g, b.xmax + g, b.ymin - g, b.ymax + g, b.zmin - g, b.zmax + 0.1)
+    return S.place(S.loc4(loc * cq.Location(V(0, 0, -PANEL - LCD_TIP - 3.0))), here)

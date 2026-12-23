@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import trimesh
-from matplotlib.patches import PathPatch, Rectangle
+from matplotlib.patches import PathPatch, Polygon
 from matplotlib.path import Path as MP
 from wickcad import common as C
 
@@ -45,20 +45,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "out")
     out = ap.parse_args().out
-    fig, axs = plt.subplots(2, 6, figsize=(22, 8.4), dpi=130)
+    fig, axs = plt.subplots(2, 6, figsize=(22, 9.6), dpi=130)
     for i, k in enumerate(MODELS):
         d = pickle.load(open(out / k / "view.pkl", "rb"))
         tr, di = d["loc"]["tray"], d["loc"]["dial"]
         for j, (x, t) in enumerate(((float(tr[0][3]), "through USB and controller"), (float(di[0][3]), "through the dial"))):
             ax = axs[j][i]
             draw(ax, d, x)
-            y0, z = float(tr[1][3]), float(tr[2][3]) + C.USB_Z + FOOT
             if j == 0:
-                ax.add_patch(Rectangle((y0 + .6, z - 4), 35, 8, fc="none", ec="#d02020", lw=1, ls="--"))
-                ax.annotate("USB plug\n13.5 x 8 opening\n35 mm straight", (y0 + 20, z + 4), (y0 + 8, z + 22), fontsize=7, color="#d02020", arrowprops=dict(arrowstyle="-", color="#d02020", lw=.6))
+                q = [np.asarray(tr, float) @ (0, u, C.USB_Z + v, 1) + (0, 0, FOOT, 0) for u, v in ((0.6, -4), (35.6, -4), (35.6, 4), (0.6, 4))]
+                q = np.array([(p[1], p[2]) for p in q])
+                ax.add_patch(Polygon(q, fc="none", ec="#d02020", lw=1, ls="--"))
+                y, z = q.mean(0)
+                ax.annotate("USB plug\n13.5 x 8 opening\n35 mm straight", (y, z + 4), (min(y + 8, 48), z + 22) if np.ptp(q[:, 0]) > 20 else (y + 16, z - 8), fontsize=7, color="#d02020", arrowprops=dict(arrowstyle="-", color="#d02020", lw=.6))
             ax.axhline(0, color="#888", lw=1)
-            ax.set_xlim(-65, 95 if j == 0 else 65)
-            ax.set_ylim(-4, 142)
+            ax.set_xlim(-75, 90 if j == 0 else 65)
+            ax.set_ylim(-4, 180)
             ax.set_aspect("equal")
             ax.set_title(f"{d['title']}, cut {t}", fontsize=8)
             ax.tick_params(labelsize=6)
