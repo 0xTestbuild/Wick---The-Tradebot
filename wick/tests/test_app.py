@@ -22,6 +22,7 @@ from wick_companion import forecast, keys, live, record, rules
 from wick_companion.bots import BOTS, kind
 from wick_companion.bridge import MODELS, Bridge
 from wick_companion.desk import LiveRefused, Refused
+from wick_companion.platforms import PLATFORMS
 from wick_companion.practice import PracticeDesk
 from wick_companion.risk import HARD, LEVELS, Level, level, size
 
@@ -625,10 +626,12 @@ def test_the_key_goes_to_the_system_store_and_nowhere_else(window, monkeypatch):
         delete_password = staticmethod(lambda a, b: kept.pop((a, b)))
     monkeypatch.setattr(keys, "_store", lambda: Store)
     key, secret = "PK" + "A" * 18, "s3cr3t" * 7
-    code, said = window.do(action="stock_key", key=key, secret=secret)
+    monkeypatch.setattr(window.app, "make", lambda x, k, s: PLATFORMS[x](k, s, send=lambda m, u, h, b=None: (200, b'[]' if "positions" in u else b'{"status":"ACTIVE","trading_blocked":false,"account_blocked":false,"cash":"5","buying_power":"9"}')))
+    monkeypatch.setattr(window.app, "threads", False)
+    code, said = window.do(action="connect", platform=keys.DATA, key=key, secret=secret)
     assert code == 200 and keys.load(keys.DATA) == (key, secret)
     assert secret not in json.dumps(said) + json.dumps(window.state()) + json.dumps(window.app.settings.v) + json.dumps(window.app.events)
-    window.do(action="forget_key")
+    window.do(action="disconnect", platform=keys.DATA)
     assert not kept
 
 

@@ -84,6 +84,7 @@ class Feeds:
         self.quotes: dict[str, Quote] = {}
         self.bars: dict[str, Bars] = {}            # completed days
         self.four: dict[str, Bars] = {}            # completed bars of four hours, crypto only
+        self.hours: dict[str, Bars] = {}           # completed hours. Only a connected platform has them
         self.problem: dict[str, str] = {}          # by kind of market
         self.symbols: tuple[str, ...] = ()
         self.short = False                         # does the bot on duty look at bars of four hours?

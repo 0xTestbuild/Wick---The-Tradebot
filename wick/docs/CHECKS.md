@@ -34,6 +34,10 @@
 | Trade for me and Ask me first: one press, remembered for each bot and separately for real money. Trade for me goes on by itself after a start until the owner's own pause | PASSED | `test_app.py`, `test_live.py` |
 | An order that nobody answered is shown again with a fresh price | PASSED | `test_app.py` |
 | Real money path: purchase, resting stop, sale, fees in coins, lost answers, crash, partial fills, coins sold elsewhere, limits, first trade | PASSED against a simulated exchange only. No real order was made | `test_live.py` |
+| OANDA and Alpaca: orders, resting stops, lost answers, refusals, interest, foreign trades, two platforms for one bot | PASSED against simulated platforms only | `test_platforms.py` |
+| OANDA practice account: rules, prices, balance, 2,499 finished days and hours, one finished order of another bot looked up | READ on 2026-12-23 at 04:34 UTC. Nothing was sent | by hand |
+| Refusal of a wrong key at OANDA's real address and at Alpaca paper | PASSED on 2026-12-23 at 04:34 UTC | by hand |
+| The page in a browser: connect both platforms, trade, first real trade and limits, computer and phone width | PASSED with simulated platforms | by hand |
 | Rules, prices and the refusal of a wrong key at the real Binance.US | PASSED on 2026-12-23 at 04:05 UTC, without an account | by hand |
 | Real prices: ECB rates for four currencies, Alpaca quotes, daily and four hour prices of ten coins | READ on 2026-12-22, about 23:43 UTC | the running app |
 | Every section, a practice purchase and the live rehearsal, light and dark, 1240 and 390 pixels wide | PASSED, no script errors | Chromium |
@@ -43,7 +47,8 @@
 ## Not checked
 
 - The app on a person's own Windows or Mac, their warnings for unsigned programs, and a real robot on either: UNVERIFIED.
-- Stock prices with an Alpaca key: UNVERIFIED. No key was used.
+- Stock prices and orders with an Alpaca key: UNVERIFIED. No key was used.
+- Orders from the app at OANDA, practice or real: UNVERIFIED. Another bot uses the only practice account here, so the app has sent nothing there.
 - Keys in Windows Credential Manager, macOS Keychain and Secret Service: UNVERIFIED. The tests use a stand in.
 - The app running for days, through sleep and network loss: UNVERIFIED.
 - The Linux rule file and `doctor --reconnect` with a real cable: UNVERIFIED.
