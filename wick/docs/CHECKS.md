@@ -15,6 +15,7 @@
 | Horizon Lab with every entry approved gives the same trades as Horizon Lab alone | PASSED, two replay months of invented prices | adapter |
 | Horizon Lab records after use with Wick | PASSED, its audit finds no problem | adapter |
 | Serial driver, and silence before a valid hello | PASSED | Linux pseudo terminal |
+| Home screen: open profit or loss, SIM and the state in words | PASSED, also looked at on all six models | virtual robot |
 | Lights stay under 120 mA in every state, model and level | PASSED | calculation |
 | Robot program compiles for CircuitPython 11.0.1 | PASSED | mpy-cross 11.0.1 |
 | Horizon Lab's own tests, with the study fingerprint | PASSED | `bash run_tests.sh` |
@@ -46,7 +47,7 @@
 
 ## Bench tests before relying on a robot
 
-1. The program starts and has memory to spare on a real Feather RP2040.
+1. The program starts and has memory to spare on a real Feather RP2040. The letters of the screen take about 55 KB of its 264 KB.
 2. Picture position, rotation and colours of the display.
 3. Dial direction, clicks per step, and press travel and force with the knob on. The shells assume 4 N, because the maker gives no value.
    Also try quick taps: the program reads the keys once per round, so a tap during a slow screen redraw could be missed.

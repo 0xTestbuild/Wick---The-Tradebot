@@ -384,6 +384,9 @@ def cmd_shadow(a: argparse.Namespace) -> int:
         return 2
 
 
+SHADOW_BUDGET = Decimal(1000)                    # simulated dollars for each instrument on the control page. With $10 most crypto orders fall below the exchange's minimum
+
+
 def cmd_console(a: argparse.Namespace) -> int:
     """The control page of a running bot. Practice needs nothing, binance needs no key, --paper needs the practice account's key."""
     from .console import open_console, run_bot, run_practice
@@ -398,14 +401,16 @@ def cmd_console(a: argparse.Namespace) -> int:
                 print("stopped")
         return 0
     from .adapters.lease import LeaseHeld
-    from .adapters.paper import VENUE_SYMBOLS, MissingCredentials, NotReady, PaperRunner, connect
+    from .adapters.paper import PAPER_BUDGET, VENUE_SYMBOLS, MissingCredentials, NotReady, PaperRunner, connect, paper_run_id
     from .adapters.shadow import ShadowRunner, connect_shadow
     from .clock import SystemClock
     syms = tuple(a.symbols or VENUE_SYMBOLS[a.market])
     if wrong := [s for s in syms if s not in VENUE_SYMBOLS[a.market]]:
         raise SystemExit(f"{a.market} does not offer {', '.join(wrong)} here. Available: {', '.join(VENUE_SYMBOLS[a.market])}")
+    budget = a.budget or (PAPER_BUDGET[a.market] if a.paper else SHADOW_BUDGET)
     try:
-        r = PaperRunner(connect(a.market, Settings()), home(a), symbols=syms, run_id=a.run_id or "") if a.paper else ShadowRunner(connect_shadow(a.market, SystemClock().now), home(a), symbols=syms, run_id=a.run_id or "")
+        r = PaperRunner(connect(a.market, Settings()), home(a), symbols=syms, run_id=a.run_id or paper_run_id(a.market, budget), budget_usd=budget) if a.paper else ShadowRunner(
+            connect_shadow(a.market, SystemClock().now), home(a), symbols=syms, run_id=a.run_id or f"shadow-{a.market}" + ("" if budget == 10 else f"-{budget}"), budget_usd=budget)
     except MissingCredentials as e:
         print(f"UNVERIFIED: {e}")
         return 2
@@ -559,6 +564,7 @@ def parser() -> argparse.ArgumentParser:
     q = add("console", cmd_console, "control page: see a bot live and pause it, approve or decline its trades, close positions. Never live money")
     q.add_argument("market", nargs="?", default="practice", choices=["practice", "alpaca", "binance", "oanda"], help="practice: invented prices, fast time (default)")
     q.add_argument("--paper", action="store_true", help="trade on the broker's practice account instead of a simulated one")
+    q.add_argument("--budget", type=_dollars, help="dollars each instrument may use (default: 1000 simulated; with --paper 100 on oanda, 10 elsewhere)")
     q.add_argument("--hours", type=float, default=24)
     q.add_argument("--symbols", nargs="+", choices=list(INSTRUMENTS))
     q.add_argument("--run-id")

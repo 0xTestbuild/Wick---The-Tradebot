@@ -68,6 +68,19 @@ def test_entry_restart_and_exit_without_any_order_leaving(name, tmp_path):
         assert rd.mode_label == "SHADOW, live prices, simulated orders" and mode_sentence(rd) == "Shadow run, no orders were sent."
 
 
+def test_a_thousand_simulated_dollars(tmp_path):
+    sym, px, review = CASES["binance"]
+    clock = SteppingClock(review - timedelta(minutes=20))
+    ex = FakeExchange(clock, px)
+    r = runner("binance", tmp_path, ex, clock, run_id="shadow-binance-1000", budget_usd=D(1000))
+    eng = begin(r, Script(px), review + timedelta(days=3))
+    drive(r, clock, review + timedelta(minutes=3), step=60)
+    assert next(iter(eng.trades.values())).status == "OPEN" and 10 < eng.value(next(iter(eng.ledger.sleeves)))["exposure"] <= 1000
+    r.stop("test")
+    assert "MISMATCH" not in r.report()["reconciliations"]
+    nothing_left(ex)
+
+
 def test_fill_price_fee_and_cash_by_hand(tmp_path):
     """Bid 59994, ask 60006. Slippage 2 bp: buy at 60006 * 1.0002 = 60018.0012, rounded up to 60018.01. Fee 0.1% of the bitcoin bought."""
     clock = SteppingClock(utc(2024, 4, 2, 12))

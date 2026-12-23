@@ -240,13 +240,13 @@ See the bot live in the browser and steer it. It prints a link that holds a pass
 .venv/bin/python -m horizonlab console
 ```
 
-Live crypto prices with simulated money, no key needed:
+Live crypto prices with simulated money, $1,000 for each coin, no key needed. `--budget` sets another amount and starts a run of its own:
 
 ```bash
 .venv/bin/python -m horizonlab console binance
 ```
 
-Your OANDA practice account, with its entries in `.env`. Run only one bot on an account at a time:
+Your OANDA practice account, with its entries in `.env` and $100 for each currency pair, the same run as `paper oanda`. `--budget` changes the amount and starts a run of its own. Run only one bot on an account at a time:
 
 ```bash
 .venv/bin/python -m horizonlab console oanda --paper

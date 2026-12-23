@@ -1,5 +1,5 @@
 // The live panel. It draws the state that a bot reports and sends button presses. It decides nothing itself.
-// WickPanel(root, {send(name, arg, press) -> Promise<{ok, text}>}, {extra, overview, connections: elements, sections: [{id, name, el}]}) -> {show(state), lost(text)}
+// WickPanel(root, {send(name, arg, press) -> Promise<{ok, text}>}, {extra, overview, connections: elements, sections: [{id, name, el, first}]}) -> {show(state), lost(text)}
 // link.checked() -> Promise<{rows}> gives stored decisions of the real bot, for a page that has no bot behind it.
 // link.market() -> Promise<{groups: [{title, source, url, at, rows, error}]}> gives the genuine market prices with their sources.
 window.WickPanel = (root, link, opts = {}) => {
@@ -51,9 +51,10 @@ window.WickPanel = (root, link, opts = {}) => {
     connections: ['Connections', sec('This bot', connection), ...(opts.connections || [])],
     help: ['Help', ...help.map(([q, a]) => sec(q, $('p', {}, a)))]
   };
-  for (const x of opts.sections || []) views[x.id] = [x.name, x.el];
+  const order = [], extraViews = opts.sections || []; for (const x of extraViews) { views[x.id] = [x.name, x.el]; if (x.first) order.push(x.id); }
+  order.push(...Object.keys(views).filter(k => !order.includes(k)));
   const tabs = {}, panes = {}, menu = $('nav', {class: 'wp-menu', 'aria-label': 'Sections'}), body = $('div', {class: 'wp-body'});
-  for (const [id, [name, ...k]] of Object.entries(views)) { tabs[id] = $('button', {type: 'button', id: 'wp-go-' + id, onclick: () => go(id)}, name, id === 'overview' ? badge : null); menu.append(tabs[id]); body.append(panes[id] = $('div', {id: 'wp-' + id}, $('h2', {}, name), ...k)); }
+  for (const id of order) { const [name, ...k] = views[id]; tabs[id] = $('button', {type: 'button', id: 'wp-go-' + id, onclick: () => go(id)}, name, id === 'overview' ? badge : null); menu.append(tabs[id]); body.append(panes[id] = $('div', {id: 'wp-' + id}, $('h2', {}, name), ...k)); }
   const accounts = {practice: 'Practice', live: 'Live account'}, accTabs = Object.fromEntries(Object.entries(accounts).map(([id, name]) => [id, $('button', {type: 'button', role: 'tab', id: 'wp-tab-' + id, 'aria-controls': 'wp-acc-' + id, onclick: () => turn(id)}, name)]));
   const practice = $('div', {id: 'wp-acc-practice', role: 'tabpanel', 'aria-labelledby': 'wp-tab-practice'}, $('div', {class: 'wp-top'}, mode, state, clock, pause), note, warn, $('div', {class: 'wp-main'}, menu, body));
   const live = $('div', {id: 'wp-acc-live', role: 'tabpanel', 'aria-labelledby': 'wp-tab-live'}, $('div', {class: 'wp-top'}, $('span', {class: 'wp-mode'}, 'LIVE'), $('b', {class: 'wp-state off'}, 'Switched off')), $('h2', {}, 'No live account is connected'),
@@ -61,7 +62,7 @@ window.WickPanel = (root, link, opts = {}) => {
     sec('Before you think about real money', $('p', {}, 'In this project’s own study on past prices, buying and holding did better than the bot. A strategy that loses in practice will not get better with real money.')));
   root.replaceChildren($('div', {class: 'wp-tabs', role: 'tablist', 'aria-label': 'Account'}, ...Object.values(accTabs)), practice, live);
   noOffer.after(openMarket);
-  function go(id, keep) { if (!views[id]) id = 'overview'; section = id; for (const k in views) { panes[k].hidden = k !== id; tabs[k].setAttribute('aria-current', k === id ? 'page' : 'false'); } if (!keep) remember(); if (id === 'market') market(); if (s && id === 'overview') chart(); opts.onSection?.(id); }
+  function go(id, keep) { if (!views[id]) id = order[0]; section = id; for (const k in views) { panes[k].hidden = k !== id; tabs[k].setAttribute('aria-current', k === id ? 'page' : 'false'); } if (!keep) remember(); if (id === 'market') market(); if (s && id === 'overview') chart(); opts.onSection?.(id); }
   function turn(id, keep) { account = id; practice.hidden = id !== 'practice'; live.hidden = id !== 'live'; for (const k in accTabs) accTabs[k].setAttribute('aria-selected', k === id); if (!keep) remember(); if (s && id === 'practice') chart(); }
   const remember = () => { try { history.replaceState(null, '', '#/' + (account === 'live' ? 'live' : section)); } catch {} };
   let asked = 0;
@@ -97,7 +98,7 @@ window.WickPanel = (root, link, opts = {}) => {
   const TONE = {'BUY NOW': 'buy', 'SELL SHORT': 'buy', SELL: 'sell', 'BUY BACK': 'sell', HOLD: 'keep', WAIT: 'keep', PAUSE: 'halt'};
   const makeBottom = () => { const e = $('div', {class: 'wp-bottom'}); e.a = $('b'); e.w = $('strong'); e.y = $('span'); e.r = $('span', {class: 'wp-small'}); e.append(e.a, e.w, $('div', {}, e.y, e.r)); return e; };
   const fillBottom = (e, b) => { set(e.a, b.symbol); set(e.w, b.word, TONE[b.word] || 'keep'); set(e.y, b.why); const r = b.record;
-    set(e.r, [r && `How sure: ${r.sure}. ${r.n ? `${r.n} closed trade${r.n > 1 ? 's' : ''} here, ${r.won} gained, ${hide ? 'average hidden' : usd(r.mean, 1) + ' on average after costs'}.` : 'No closed trade here yet.'}`, b.price && `Price ${b.price}.`, b.at && `Decided ${when(b.at)}.`, b.source].filter(Boolean).join(' ')); };
+    set(e.r, [r && `${b.word === 'WAIT' || b.word === 'PAUSE' ? 'How sure when it says buy' : 'How sure'}: ${r.sure}. ${r.n ? `${r.n} closed trade${r.n > 1 ? 's' : ''} here, ${r.won} gained, ${hide ? 'average hidden' : usd(r.mean, 1) + ' on average after costs'}.` : 'No closed trade here yet.'}`, b.price && `Price ${b.price}.`, b.at && `Decided ${when(b.at)}.`, b.source].filter(Boolean).join(' ')); };
   const makeLine = () => { const e = $('div', {class: 'wp-line'}); e.a = $('span'); e.b = $('span'); e.append(e.a, e.b); return e; };
   function lock() {
     const dead = off || !s;
@@ -152,7 +153,7 @@ window.WickPanel = (root, link, opts = {}) => {
   }
   const lost = t => { off = true; set(state, t || 'No connection to the bot', 'wp-state off'); if (s) set(clock, `Last known state from ${when(s.now)}. The buttons are off.`); lock(); };
   if (link.checked) link.checked().then(r => list(realBottom, r.rows, b => b.symbol, makeBottom, fillBottom)).catch(() => realBottom.replaceChildren(small('The last check could not be loaded.')));
-  const at = location.hash.startsWith('#/') ? location.hash.slice(2) : ''; go(at === 'live' ? 'overview' : at || 'overview', true); turn(at === 'live' ? 'live' : 'practice', true);
+  const at = location.hash.startsWith('#/') ? location.hash.slice(2) : ''; go(at === 'live' ? order[0] : at || order[0], true); turn(at === 'live' ? 'live' : 'practice', true);
   lock();
   return {go, show, lost, say};
 };
