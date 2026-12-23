@@ -35,7 +35,7 @@ class PracticeDesk(SimDesk):
     mode, name = "PAPER", "Practice account"
     note = "Real market prices, pretend money."
 
-    def __init__(self, home: Path | str, bot: Bot, feeds: Feeds, *, budget: Decimal = D(1000), risk: str = "balanced", ai_veto: bool = True,
+    def __init__(self, home: Path | str, bot: Bot, feeds: Feeds, *, budget: Decimal = D(1000), risk: str = "balanced", ai_veto: bool = False,
                  clock: Callable[[], float] = time.monotonic, fill_after_s: float = 1.2):
         mem = str(home) == ":memory:"
         self.bot, self.feeds, self.risk, self.ai_veto = bot, feeds, risk, ai_veto
@@ -129,22 +129,30 @@ class PracticeDesk(SimDesk):
     def today(self) -> str:
         return f"{self.feeds.now():%Y-%m-%d}"
 
+    def ruled(self, symbol: str) -> rules.Bars | None:
+        """The bars that the bot's rules look at."""
+        return (self.feeds.four if self.bot.size == "4h" else self.feeds.bars).get(symbol)
+
+    def bar_of(self, at: str) -> str:
+        """The bar in which a moment lies. at is an ISO time in UTC."""
+        return f"{at[:11]}{int(at[11:13]) // 4 * 4:02}:00" if self.bot.size == "4h" else at[:10]
+
     def study(self, symbol: str) -> tuple[rules.Idea, Check, float] | None:
-        b = self.feeds.bars.get(symbol)
-        if b is None:
+        b, z = self.feeds.bars.get(symbol), self.ruled(symbol)
+        if b is None or z is None:
             return None
         cost = self.cost(symbol)
-        tag = (id(b), self.today(), round(cost, 4))
+        tag = (id(b), id(z), round(cost, 4))
         if self._seen.get(symbol) != tag:
             old = self._study.get(symbol)
             ai = old[1] if old and self._seen[symbol][0] == id(b) else check(b.c)
-            self._study[symbol] = (rules.look(self.bot, b, ai, cost, self.today()), ai, cost)
+            self._study[symbol] = (rules.look(self.bot, z), ai, cost)
             self._seen[symbol] = tag
         return self._study[symbol]
 
     def record(self, symbol: str) -> Record:
         """What this rule did on this market before, for "how sure"."""
-        b = self.feeds.bars.get(symbol)
+        b = self.ruled(symbol)
         if b is None:
             return Record()
         cost = round(self.cost(symbol), 3 if kind(symbol) == "crypto" else 4)
@@ -195,6 +203,8 @@ class PracticeDesk(SimDesk):
             return w
         if (x := self.study(symbol)) is None:
             return "Waiting for price history"
+        if not own and (at := self.get("sold " + symbol)) and self.ruled(symbol).day[-1] < self.bar_of(at):
+            return "Just sold, waits for a new bar"
         if self.ai_veto and not own and x[1].vetoes(x[2]):
             return "The AI check said no"
         return ""
@@ -204,7 +214,8 @@ class PracticeDesk(SimDesk):
         if eq is None or p is None:
             return D(0)
         k = kind(symbol)
-        q = size(level(self.risk), eq, self.free(), p, D(str(stop if stop is not None else self.study(symbol)[0].stop)), FEE_RATE[k], STEP[k])
+        lv = level(self.risk)
+        q = size(replace(lv, position=lv.position * D(str(self.bot.part))), eq, self.free(), p, D(str(stop if stop is not None else self.study(symbol)[0].stop)), FEE_RATE[k], STEP[k])
         return q if q * p >= MIN_ORDER else D(0)
 
     def free(self) -> Decimal:
@@ -239,7 +250,7 @@ class PracticeDesk(SimDesk):
         f = self.fee(s, q, p)
         idea, ai, _ = self.study(s)
         return Offer("BUY", s, q, "MARKET", p, f.quantize(CENT, ROUND_UP), q * p + f, True, plan.horizon,
-                     {"why": idea.why, "text": idea.text, "stop": idea.stop, "risk": self.risk, "ai": ai.forecast, "source": kind(s)})
+                     {"why": idea.why, "text": idea.text, "stop": idea.stop, "rule": idea.rule, "risk": self.risk, "ai": ai.forecast, "source": kind(s)})
 
     def own_pick(self, symbol: str) -> Offer:
         """A practice trade that the owner chose, not the bot. Same risk limits and stop. The AI check is shown but does not block it."""
@@ -253,7 +264,7 @@ class PracticeDesk(SimDesk):
             raise Refused("Too small for this money")
         f = self.fee(symbol, q, p)
         return Offer("BUY", symbol, q, "MARKET", p, f.quantize(CENT, ROUND_UP), q * p + f, True, self.bot.horizon,
-                     {"why": "Your own pick", "text": f"You chose this trade. {self.bot.name}'s rule: {x[0].why.lower()}.", "stop": stop, "risk": self.risk, "ai": x[1].forecast, "source": kind(symbol), "own": True})
+                     {"why": "Your own pick", "text": f"You chose this trade. {self.bot.name}'s rule: {x[0].why[0].lower() + x[0].why[1:]}.", "stop": stop, "risk": self.risk, "ai": x[1].forecast, "source": kind(symbol), "own": True})
 
     def exit_offer(self, h: Holding) -> Offer | None:
         lot, p = self.lot(h.symbol), self.side_price(h.symbol, "SELL")
@@ -321,6 +332,7 @@ class PracticeDesk(SimDesk):
         i, r = self.entry(symbol)
         c: Closed = replace(self.out.closed[-1], reason=self.reason(last).get("why", ""), extended=r.get("extended", ""))
         self.out.closed[-1] = c
+        self.put("sold " + symbol, self.feeds.now().isoformat(timespec="seconds"))
         self.db.execute("INSERT INTO finished(body) VALUES(?)", (json.dumps({**asdict(c), "at": self.feeds.now().isoformat(timespec="seconds"), "opened_because": r.get("why", ""), "ai": r.get("ai"), "risk": r.get("risk")}, default=str),))
 
     def finished(self) -> list[dict[str, Any]]:
@@ -330,11 +342,11 @@ class PracticeDesk(SimDesk):
     def exit_reason(self, s: str) -> tuple[str, dict[str, Any] | None]:
         """Why an open trade should end now, or an empty text. The second value holds the trade's changed dates when it goes on past its planned date."""
         p, (i, r) = self.side_price(s, "SELL"), self.entry(s)
-        b, x = self.feeds.bars.get(s), self.study(s)
+        b, x = self.ruled(s), self.study(s)
         if p is not None and p <= self.stop_price(s):
             return "Protective stop", None
-        if b is not None and x and not r.get("own") and b.day[-1] >= self.db.execute("SELECT at FROM reasons WHERE intent=?", (i,)).fetchone()[0][:10] and (w := rules.broken(self.bot, b, x[1], self.today())):
-            return w, None                                      # only a day that ended after the purchase can break the rule
+        if b is not None and x and not r.get("own") and b.day[-1] >= self.bar_of(self.db.execute("SELECT at FROM reasons WHERE intent=?", (i,)).fetchone()[0]) and (w := rules.broken(self.bot, b, r.get("rule", ""))):
+            return w, None                                      # only a bar that ended after the purchase can break the rule
         if self.today() < r["due"]:
             return "", None
         if self.bot.review and x and not r.get("own"):

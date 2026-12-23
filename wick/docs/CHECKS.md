@@ -25,15 +25,16 @@
 | Check | Result | How |
 | --- | --- | --- |
 | Risk levels, limits, stops, planned ends, daily and peak loss stops | PASSED | `test_app.py`, invented prices |
-| Bottom line repeats the rules, the limits and the AI check | PASSED | `test_app.py`, and looked at on the virtual robot |
+| Bottom line repeats the rules, the limits and, when switched on, the AI check | PASSED | `test_app.py`, and looked at on the virtual robot |
 | "How sure" counts the same rule as the bot, on earlier days only | PASSED | `test_app.py` |
-| Rules agree with Horizon Lab's formulas | PASSED | `test_app.py` |
-| AI check never uses later prices, and can only stop an entry | PASSED | `test_app.py` |
+| The rules never use later prices, and the app decides the same as the tested rules | PASSED | `test_app.py`, `test_active.py`, `test_popular.py` |
+| AI check never uses later prices, can only stop an entry, and does so only when switched on | PASSED | `test_app.py` |
 | A broker that is not the simulated one is refused, also after activation | PASSED | `test_app.py` |
 | The window refuses other sites and a missing token | PASSED | `test_app.py` |
-| Real prices: ECB rates for three currencies, Alpaca crypto quotes and daily prices | READ on 2026-12-22, about 20:48 | the running app |
+| Real prices: ECB rates for four currencies, Alpaca quotes, daily and four hour prices of ten coins | READ on 2026-12-22, about 23:43 UTC | the running app |
 | Every section, a practice purchase and the live rehearsal, light and dark, 1240 and 390 pixels wide | PASSED, no script errors | Chromium |
-| App without Python opens, shows real prices, closes | PASSED on Linux and on GitHub's Windows machine. macOS: see the pull request's checks | `try_app.py` |
+| App without Python opens, shows real prices, closes | PASSED on Linux and on GitHub's Windows and macOS machines (macOS: commit 036e878, 2026-12-22 23:06 UTC) | `try_app.py` |
+| Practice run of the six robots | PASSED: real prices from Alpaca, OANDA practice and Kraken, one run at 23:28 UTC on 2026-12-22, and 60 days replayed in one step and in 97 steps with the same trades. No order goes anywhere | `python -m wick_companion.six --dir FOLDER`, `test_active.py` |
 
 ## Not checked
 

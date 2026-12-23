@@ -1,0 +1,1042 @@
+{
+ "raster": {
+  "own": "ibs 1d",
+  "test": {
+   "ibs 1d": {
+    "trades": 1021,
+    "per_year": 127.6,
+    "won": 0.695,
+    "average": 0.003574,
+    "growth": 0.0527,
+    "end": 1507.98,
+    "fall": 0.1482,
+    "costs": 75.56,
+    "invested": 0.245,
+    "t": 5.24
+   },
+   "simple 1d": {
+    "trades": 361,
+    "per_year": 45.1,
+    "won": 0.668,
+    "average": 0.002473,
+    "growth": 0.0142,
+    "end": 1119.83,
+    "fall": 0.0878,
+    "costs": 25.12,
+    "invested": 0.426,
+    "t": 1.36
+   },
+   "connors 1d": {
+    "trades": 261,
+    "per_year": 32.6,
+    "won": 0.736,
+    "average": 0.00221,
+    "growth": 0.0142,
+    "end": 1119.46,
+    "fall": 0.0855,
+    "costs": 20.14,
+    "invested": 0.089,
+    "t": 1.85
+   },
+   "doublema 1d": {
+    "trades": 210,
+    "per_year": 26.2,
+    "won": 0.448,
+    "average": 0.007051,
+    "growth": 0.0097,
+    "end": 1080.39,
+    "fall": 0.1698,
+    "costs": 13.08,
+    "invested": 0.454,
+    "t": 1.67
+   }
+  },
+  "new": {
+   "ibs 1d": {
+    "trades": 115,
+    "per_year": 118.3,
+    "won": 0.687,
+    "average": 0.00241,
+    "growth": 0.0471,
+    "end": 1045.72,
+    "fall": 0.0535,
+    "costs": 4.54,
+    "invested": 0.306,
+    "t": 1.17
+   },
+   "simple 1d": {
+    "trades": 37,
+    "per_year": 38.1,
+    "won": 0.73,
+    "average": 0.002002,
+    "growth": 0.0085,
+    "end": 1008.26,
+    "fall": 0.0601,
+    "costs": 1.5,
+    "invested": 0.386,
+    "t": 0.43
+   },
+   "connors 1d": {
+    "trades": 44,
+    "per_year": 45.3,
+    "won": 0.864,
+    "average": 0.00792,
+    "growth": 0.0778,
+    "end": 1075.52,
+    "fall": 0.0144,
+    "costs": 1.78,
+    "invested": 0.1,
+    "t": 3.1
+   },
+   "doublema 1d": {
+    "trades": 31,
+    "per_year": 31.9,
+    "won": 0.323,
+    "average": 0.00646,
+    "growth": 0.0146,
+    "end": 1014.18,
+    "fall": 0.0608,
+    "costs": 1.25,
+    "invested": 0.362,
+    "t": 0.6
+   }
+  },
+  "together_test": {
+   "simple 1d": {
+    "trades": 949,
+    "per_year": 118.6,
+    "won": 0.684,
+    "average": 0.003576,
+    "growth": 0.0373,
+    "end": 1339.97,
+    "fall": 0.1733,
+    "costs": 64.51,
+    "invested": 0.526,
+    "t": 3.76
+   },
+   "connors 1d": {
+    "trades": 1069,
+    "per_year": 133.6,
+    "won": 0.694,
+    "average": 0.003197,
+    "growth": 0.0462,
+    "end": 1435.07,
+    "fall": 0.1482,
+    "costs": 80.02,
+    "invested": 0.262,
+    "t": 4.81
+   },
+   "doublema 1d": {
+    "trades": 714,
+    "per_year": 89.2,
+    "won": 0.64,
+    "average": 0.005974,
+    "growth": 0.0462,
+    "end": 1435.55,
+    "fall": 0.1979,
+    "costs": 48.12,
+    "invested": 0.516,
+    "t": 4.18
+   }
+  },
+  "together_new": {
+   "simple 1d": {
+    "trades": 98,
+    "per_year": 100.8,
+    "won": 0.724,
+    "average": 0.003958,
+    "growth": 0.0637,
+    "end": 1061.82,
+    "fall": 0.0719,
+    "costs": 3.73,
+    "invested": 0.521,
+    "t": 1.51
+   },
+   "connors 1d": {
+    "trades": 120,
+    "per_year": 123.5,
+    "won": 0.708,
+    "average": 0.002497,
+    "growth": 0.0532,
+    "end": 1051.7,
+    "fall": 0.0456,
+    "costs": 4.71,
+    "invested": 0.31,
+    "t": 1.27
+   },
+   "doublema 1d": {
+    "trades": 90,
+    "per_year": 92.6,
+    "won": 0.533,
+    "average": 0.003244,
+    "growth": 0.0186,
+    "end": 1018.1,
+    "fall": 0.084,
+    "costs": 3.42,
+    "invested": 0.501,
+    "t": 0.77
+   }
+  },
+  "hold_test": {
+   "growth": 0.0873,
+   "fall": 0.3415,
+   "end": 1952.76
+  },
+  "hold_new": {
+   "growth": 0.0684,
+   "fall": 0.1328,
+   "end": 1066.42
+  },
+  "gets": "simple 1d"
+ },
+ "nightveil": {
+  "own": "rsi2 1d up",
+  "test": {
+   "rsi2 1d up": {
+    "trades": 275,
+    "per_year": 34.4,
+    "won": 0.615,
+    "average": -0.001087,
+    "growth": -0.0094,
+    "end": 927.07,
+    "fall": 0.089,
+    "costs": 57.1,
+    "invested": 0.146,
+    "t": -1.7
+   },
+   "golden 1d": {
+    "trades": 80,
+    "per_year": 10.0,
+    "won": 0.275,
+    "average": -0.00334,
+    "growth": -0.0084,
+    "end": 934.62,
+    "fall": 0.1625,
+    "costs": 16.02,
+    "invested": 0.683,
+    "t": -0.88
+   }
+  },
+  "new": {
+   "rsi2 1d up": {
+    "trades": 39,
+    "per_year": 40.1,
+    "won": 0.564,
+    "average": -0.00232,
+    "growth": -0.023,
+    "end": 977.63,
+    "fall": 0.0311,
+    "costs": 9.55,
+    "invested": 0.173,
+    "t": -1.56
+   },
+   "golden 1d": {
+    "trades": 17,
+    "per_year": 17.5,
+    "won": 0.471,
+    "average": 0.005485,
+    "growth": 0.0229,
+    "end": 1022.25,
+    "fall": 0.0223,
+    "costs": 3.68,
+    "invested": 0.789,
+    "t": 0.83
+   }
+  },
+  "together_test": {
+   "golden 1d": {
+    "trades": 162,
+    "per_year": 20.2,
+    "won": 0.426,
+    "average": -0.003567,
+    "growth": -0.0194,
+    "end": 855.21,
+    "fall": 0.203,
+    "costs": 30.3,
+    "invested": 0.55,
+    "t": -1.91
+   }
+  },
+  "together_new": {
+   "golden 1d": {
+    "trades": 33,
+    "per_year": 34.0,
+    "won": 0.455,
+    "average": -0.000986,
+    "growth": -0.0082,
+    "end": 992.02,
+    "fall": 0.0372,
+    "costs": 8.14,
+    "invested": 0.661,
+    "t": -0.36
+   }
+  },
+  "hold_test": {
+   "growth": -0.0097,
+   "fall": 0.1216,
+   "end": 925.2
+  },
+  "hold_new": {
+   "growth": -0.0119,
+   "fall": 0.0334,
+   "end": 988.47
+  },
+  "gets": null
+ },
+ "drake": {
+  "own": "momentum 4h",
+  "test": {
+   "momentum 4h": {
+    "trades": 983,
+    "per_year": 491.8,
+    "won": 0.29,
+    "average": 0.017173,
+    "growth": 0.4895,
+    "end": 2217.44,
+    "fall": 0.3919,
+    "costs": 1117.78,
+    "invested": 0.275,
+    "t": 2.28
+   },
+   "sar 4h": {
+    "trades": 1758,
+    "per_year": 879.6,
+    "won": 0.361,
+    "average": -0.001779,
+    "growth": -0.2696,
+    "end": 533.76,
+    "fall": 0.6734,
+    "costs": 813.79,
+    "invested": 0.377,
+    "t": -0.73
+   },
+   "ppo 4h": {
+    "trades": 1351,
+    "per_year": 676.0,
+    "won": 0.366,
+    "average": 0.00338,
+    "growth": -0.0861,
+    "end": 835.25,
+    "fall": 0.583,
+    "costs": 776.18,
+    "invested": 0.382,
+    "t": 0.93
+   },
+   "doublema 4h": {
+    "trades": 1196,
+    "per_year": 598.4,
+    "won": 0.344,
+    "average": 0.007663,
+    "growth": -0.0292,
+    "end": 942.46,
+    "fall": 0.6869,
+    "costs": 948.78,
+    "invested": 0.395,
+    "t": 1.38
+   }
+  },
+  "new": {
+   "momentum 4h": {
+    "trades": 411,
+    "per_year": 422.9,
+    "won": 0.219,
+    "average": -0.004194,
+    "growth": -0.2686,
+    "end": 737.81,
+    "fall": 0.4526,
+    "costs": 245.47,
+    "invested": 0.328,
+    "t": -1.28
+   },
+   "sar 4h": {
+    "trades": 659,
+    "per_year": 678.0,
+    "won": 0.284,
+    "average": -0.006835,
+    "growth": -0.4467,
+    "end": 562.56,
+    "fall": 0.47,
+    "costs": 361.54,
+    "invested": 0.486,
+    "t": -3.4
+   },
+   "ppo 4h": {
+    "trades": 530,
+    "per_year": 545.3,
+    "won": 0.257,
+    "average": -0.009899,
+    "growth": -0.4487,
+    "end": 560.64,
+    "fall": 0.5113,
+    "costs": 276.4,
+    "invested": 0.504,
+    "t": -3.47
+   },
+   "doublema 4h": {
+    "trades": 465,
+    "per_year": 478.4,
+    "won": 0.239,
+    "average": -0.01098,
+    "growth": -0.486,
+    "end": 523.66,
+    "fall": 0.5164,
+    "costs": 225.87,
+    "invested": 0.471,
+    "t": -3.82
+   }
+  },
+  "together_test": {
+   "sar 4h": {
+    "trades": 1980,
+    "per_year": 990.7,
+    "won": 0.33,
+    "average": 0.000337,
+    "growth": -0.2081,
+    "end": 627.34,
+    "fall": 0.7162,
+    "costs": 1210.61,
+    "invested": 0.419,
+    "t": 0.11
+   },
+   "ppo 4h": {
+    "trades": 1634,
+    "per_year": 817.6,
+    "won": 0.337,
+    "average": 0.003575,
+    "growth": -0.1028,
+    "end": 805.03,
+    "fall": 0.6128,
+    "costs": 1018.24,
+    "invested": 0.435,
+    "t": 1.0
+   },
+   "doublema 4h": {
+    "trades": 1512,
+    "per_year": 756.5,
+    "won": 0.313,
+    "average": 0.009933,
+    "growth": 0.1087,
+    "end": 1229.11,
+    "fall": 0.6948,
+    "costs": 1564.17,
+    "invested": 0.42,
+    "t": 1.97
+   }
+  },
+  "together_new": {
+   "sar 4h": {
+    "trades": 763,
+    "per_year": 785.0,
+    "won": 0.265,
+    "average": -0.006198,
+    "growth": -0.5004,
+    "end": 509.4,
+    "fall": 0.5216,
+    "costs": 401.77,
+    "invested": 0.523,
+    "t": -3.28
+   },
+   "ppo 4h": {
+    "trades": 652,
+    "per_year": 670.8,
+    "won": 0.239,
+    "average": -0.008554,
+    "growth": -0.5184,
+    "end": 491.62,
+    "fall": 0.5681,
+    "costs": 326.35,
+    "invested": 0.548,
+    "t": -3.44
+   },
+   "doublema 4h": {
+    "trades": 619,
+    "per_year": 636.9,
+    "won": 0.215,
+    "average": -0.009412,
+    "growth": -0.5828,
+    "end": 427.53,
+    "fall": 0.6,
+    "costs": 276.15,
+    "invested": 0.495,
+    "t": -4.21
+   }
+  },
+  "hold_test": {
+   "growth": 0.7371,
+   "fall": 0.8916,
+   "end": 3015.37
+  },
+  "hold_new": {
+   "growth": -0.4032,
+   "fall": 0.5328,
+   "end": 605.51
+  },
+  "gets": null
+ },
+ "keycap": {
+  "own": "break55 4h",
+  "test": {
+   "break55 4h": {
+    "trades": 276,
+    "per_year": 138.1,
+    "won": 0.355,
+    "average": 0.059902,
+    "growth": 0.3611,
+    "end": 1851.89,
+    "fall": 0.3779,
+    "costs": 298.8,
+    "invested": 0.265,
+    "t": 2.28
+   },
+   "sar 4h": {
+    "trades": 1758,
+    "per_year": 879.6,
+    "won": 0.361,
+    "average": -0.001779,
+    "growth": -0.2696,
+    "end": 533.76,
+    "fall": 0.6734,
+    "costs": 813.79,
+    "invested": 0.377,
+    "t": -0.73
+   },
+   "ppo 4h": {
+    "trades": 1351,
+    "per_year": 676.0,
+    "won": 0.366,
+    "average": 0.00338,
+    "growth": -0.0861,
+    "end": 835.25,
+    "fall": 0.583,
+    "costs": 776.18,
+    "invested": 0.382,
+    "t": 0.93
+   },
+   "doublema 4h": {
+    "trades": 1196,
+    "per_year": 598.4,
+    "won": 0.344,
+    "average": 0.007663,
+    "growth": -0.0292,
+    "end": 942.46,
+    "fall": 0.6869,
+    "costs": 948.78,
+    "invested": 0.395,
+    "t": 1.38
+   }
+  },
+  "new": {
+   "break55 4h": {
+    "trades": 97,
+    "per_year": 99.8,
+    "won": 0.299,
+    "average": -0.005565,
+    "growth": -0.0217,
+    "end": 978.86,
+    "fall": 0.2844,
+    "costs": 64.96,
+    "invested": 0.3,
+    "t": -0.53
+   },
+   "sar 4h": {
+    "trades": 659,
+    "per_year": 678.0,
+    "won": 0.284,
+    "average": -0.006835,
+    "growth": -0.4467,
+    "end": 562.56,
+    "fall": 0.47,
+    "costs": 361.54,
+    "invested": 0.486,
+    "t": -3.4
+   },
+   "ppo 4h": {
+    "trades": 530,
+    "per_year": 545.3,
+    "won": 0.257,
+    "average": -0.009899,
+    "growth": -0.4487,
+    "end": 560.64,
+    "fall": 0.5113,
+    "costs": 276.4,
+    "invested": 0.504,
+    "t": -3.47
+   },
+   "doublema 4h": {
+    "trades": 465,
+    "per_year": 478.4,
+    "won": 0.239,
+    "average": -0.01098,
+    "growth": -0.486,
+    "end": 523.66,
+    "fall": 0.5164,
+    "costs": 225.87,
+    "invested": 0.471,
+    "t": -3.82
+   }
+  },
+  "together_test": {
+   "sar 4h": {
+    "trades": 1671,
+    "per_year": 836.1,
+    "won": 0.357,
+    "average": 0.002283,
+    "growth": -0.1174,
+    "end": 779.16,
+    "fall": 0.6602,
+    "costs": 1076.58,
+    "invested": 0.404,
+    "t": 0.54
+   },
+   "ppo 4h": {
+    "trades": 1291,
+    "per_year": 645.9,
+    "won": 0.36,
+    "average": 0.00634,
+    "growth": -0.0403,
+    "end": 921.05,
+    "fall": 0.582,
+    "costs": 844.83,
+    "invested": 0.412,
+    "t": 1.16
+   },
+   "doublema 4h": {
+    "trades": 1169,
+    "per_year": 584.9,
+    "won": 0.342,
+    "average": 0.012161,
+    "growth": 0.0703,
+    "end": 1145.4,
+    "fall": 0.6873,
+    "costs": 1142.57,
+    "invested": 0.407,
+    "t": 1.71
+   }
+  },
+  "together_new": {
+   "sar 4h": {
+    "trades": 632,
+    "per_year": 650.2,
+    "won": 0.285,
+    "average": -0.00696,
+    "growth": -0.4349,
+    "end": 574.25,
+    "fall": 0.4669,
+    "costs": 347.73,
+    "invested": 0.504,
+    "t": -3.32
+   },
+   "ppo 4h": {
+    "trades": 510,
+    "per_year": 524.7,
+    "won": 0.255,
+    "average": -0.011126,
+    "growth": -0.4618,
+    "end": 547.62,
+    "fall": 0.5218,
+    "costs": 259.63,
+    "invested": 0.531,
+    "t": -3.9
+   },
+   "doublema 4h": {
+    "trades": 442,
+    "per_year": 454.8,
+    "won": 0.235,
+    "average": -0.011483,
+    "growth": -0.4847,
+    "end": 525.0,
+    "fall": 0.5252,
+    "costs": 211.47,
+    "invested": 0.488,
+    "t": -3.79
+   }
+  },
+  "hold_test": {
+   "growth": 0.7371,
+   "fall": 0.8916,
+   "end": 3015.37
+  },
+  "hold_new": {
+   "growth": -0.4032,
+   "fall": 0.5328,
+   "end": 605.51
+  },
+  "gets": null
+ },
+ "shiftforge": {
+  "own": "rsi2 1d",
+  "test": {
+   "rsi2 1d": {
+    "trades": 1196,
+    "per_year": 92.0,
+    "won": 0.628,
+    "average": 0.002585,
+    "growth": 0.0381,
+    "end": 1625.83,
+    "fall": 0.2179,
+    "costs": 173.36,
+    "invested": 0.302,
+    "t": 3.06
+   },
+   "connors 1d": {
+    "trades": 891,
+    "per_year": 68.5,
+    "won": 0.632,
+    "average": 0.00223,
+    "growth": 0.0336,
+    "end": 1536.98,
+    "fall": 0.1346,
+    "costs": 121.4,
+    "invested": 0.217,
+    "t": 2.9
+   },
+   "simple 1d": {
+    "trades": 730,
+    "per_year": 56.2,
+    "won": 0.547,
+    "average": 0.004212,
+    "growth": 0.0441,
+    "end": 1752.68,
+    "fall": 0.1557,
+    "costs": 86.16,
+    "invested": 0.667,
+    "t": 2.72
+   },
+   "doublema 1d": {
+    "trades": 437,
+    "per_year": 33.6,
+    "won": 0.478,
+    "average": 0.008342,
+    "growth": 0.0467,
+    "end": 1810.46,
+    "fall": 0.2569,
+    "costs": 53.36,
+    "invested": 0.68,
+    "t": 2.89
+   }
+  },
+  "new": {
+   "rsi2 1d": {
+    "trades": 104,
+    "per_year": 107.0,
+    "won": 0.577,
+    "average": 0.001672,
+    "growth": 0.0595,
+    "end": 1057.78,
+    "fall": 0.0664,
+    "costs": 9.91,
+    "invested": 0.375,
+    "t": 0.61
+   },
+   "connors 1d": {
+    "trades": 81,
+    "per_year": 83.3,
+    "won": 0.543,
+    "average": 0.002354,
+    "growth": 0.0438,
+    "end": 1042.56,
+    "fall": 0.0708,
+    "costs": 7.94,
+    "invested": 0.283,
+    "t": 0.99
+   },
+   "simple 1d": {
+    "trades": 73,
+    "per_year": 75.1,
+    "won": 0.479,
+    "average": 0.000642,
+    "growth": 0.0313,
+    "end": 1030.41,
+    "fall": 0.0989,
+    "costs": 6.99,
+    "invested": 0.598,
+    "t": 0.15
+   },
+   "doublema 1d": {
+    "trades": 34,
+    "per_year": 35.0,
+    "won": 0.618,
+    "average": 0.017717,
+    "growth": 0.1845,
+    "end": 1178.89,
+    "fall": 0.0487,
+    "costs": 3.36,
+    "invested": 0.642,
+    "t": 1.65
+   }
+  },
+  "together_test": {
+   "connors 1d": {
+    "trades": 1198,
+    "per_year": 92.2,
+    "won": 0.629,
+    "average": 0.0026,
+    "growth": 0.0385,
+    "end": 1634.99,
+    "fall": 0.2146,
+    "costs": 174.54,
+    "invested": 0.302,
+    "t": 3.08
+   },
+   "simple 1d": {
+    "trades": 1313,
+    "per_year": 101.0,
+    "won": 0.601,
+    "average": 0.004783,
+    "growth": 0.0854,
+    "end": 2900.21,
+    "fall": 0.2178,
+    "costs": 219.85,
+    "invested": 0.79,
+    "t": 4.46
+   },
+   "doublema 1d": {
+    "trades": 942,
+    "per_year": 72.5,
+    "won": 0.577,
+    "average": 0.006045,
+    "growth": 0.067,
+    "end": 2323.44,
+    "fall": 0.2717,
+    "costs": 139.79,
+    "invested": 0.782,
+    "t": 3.83
+   }
+  },
+  "together_new": {
+   "connors 1d": {
+    "trades": 104,
+    "per_year": 107.0,
+    "won": 0.567,
+    "average": 0.001559,
+    "growth": 0.0564,
+    "end": 1054.75,
+    "fall": 0.0691,
+    "costs": 9.89,
+    "invested": 0.376,
+    "t": 0.57
+   },
+   "simple 1d": {
+    "trades": 131,
+    "per_year": 134.8,
+    "won": 0.504,
+    "average": 0.000219,
+    "growth": 0.05,
+    "end": 1048.56,
+    "fall": 0.0795,
+    "costs": 11.84,
+    "invested": 0.649,
+    "t": 0.07
+   },
+   "doublema 1d": {
+    "trades": 76,
+    "per_year": 78.2,
+    "won": 0.592,
+    "average": 0.01203,
+    "growth": 0.2513,
+    "end": 1243.45,
+    "fall": 0.0467,
+    "costs": 7.02,
+    "invested": 0.705,
+    "t": 2.3
+   }
+  },
+  "hold_test": {
+   "growth": 0.1168,
+   "fall": 0.3417,
+   "end": 4204.19
+  },
+  "hold_new": {
+   "growth": 0.1186,
+   "fall": 0.0524,
+   "end": 1115.04
+  },
+  "gets": "connors 1d"
+ },
+ "tux": {
+  "own": "ibs 1d up",
+  "test": {
+   "ibs 1d up": {
+    "trades": 884,
+    "per_year": 110.5,
+    "won": 0.665,
+    "average": 0.002663,
+    "growth": 0.0289,
+    "end": 1256.14,
+    "fall": 0.1501,
+    "costs": 111.14,
+    "invested": 0.194,
+    "t": 0.6
+   },
+   "simple 1d": {
+    "trades": 572,
+    "per_year": 71.5,
+    "won": 0.649,
+    "average": 0.004833,
+    "growth": 0.0202,
+    "end": 1173.09,
+    "fall": 0.2727,
+    "costs": 99.73,
+    "invested": 0.455,
+    "t": 0.86
+   },
+   "ppo 1d": {
+    "trades": 471,
+    "per_year": 58.9,
+    "won": 0.433,
+    "average": 0.026463,
+    "growth": 0.0658,
+    "end": 1664.9,
+    "fall": 0.2753,
+    "costs": 106.59,
+    "invested": 0.414,
+    "t": 1.67
+   },
+   "connors 1d": {
+    "trades": 336,
+    "per_year": 42.0,
+    "won": 0.679,
+    "average": 0.005843,
+    "growth": 0.0145,
+    "end": 1121.8,
+    "fall": 0.1056,
+    "costs": 38.15,
+    "invested": 0.093,
+    "t": 0.48
+   }
+  },
+  "new": {
+   "ibs 1d up": {
+    "trades": 154,
+    "per_year": 158.4,
+    "won": 0.578,
+    "average": -0.010524,
+    "growth": -0.0771,
+    "end": 924.97,
+    "fall": 0.1335,
+    "costs": 24.27,
+    "invested": 0.332,
+    "t": -2.3
+   },
+   "simple 1d": {
+    "trades": 120,
+    "per_year": 123.5,
+    "won": 0.617,
+    "average": -0.000199,
+    "growth": -0.0028,
+    "end": 997.32,
+    "fall": 0.1266,
+    "costs": 36.49,
+    "invested": 0.49,
+    "t": -0.02
+   },
+   "ppo 1d": {
+    "trades": 109,
+    "per_year": 112.1,
+    "won": 0.321,
+    "average": -0.004795,
+    "growth": -0.0118,
+    "end": 988.56,
+    "fall": 0.1345,
+    "costs": 28.36,
+    "invested": 0.515,
+    "t": -0.53
+   },
+   "connors 1d": {
+    "trades": 79,
+    "per_year": 81.3,
+    "won": 0.734,
+    "average": 0.00277,
+    "growth": 0.0757,
+    "end": 1073.54,
+    "fall": 0.0431,
+    "costs": 15.03,
+    "invested": 0.125,
+    "t": 0.7
+   }
+  },
+  "together_test": {
+   "simple 1d": {
+    "trades": 957,
+    "per_year": 119.6,
+    "won": 0.655,
+    "average": 0.006046,
+    "growth": 0.034,
+    "end": 1306.43,
+    "fall": 0.316,
+    "costs": 157.08,
+    "invested": 0.512,
+    "t": 1.2
+   },
+   "ppo 1d": {
+    "trades": 922,
+    "per_year": 115.2,
+    "won": 0.564,
+    "average": 0.014801,
+    "growth": 0.0888,
+    "end": 1974.68,
+    "fall": 0.3154,
+    "costs": 201.57,
+    "invested": 0.483,
+    "t": 1.83
+   },
+   "connors 1d": {
+    "trades": 946,
+    "per_year": 118.2,
+    "won": 0.661,
+    "average": 0.001286,
+    "growth": 0.0177,
+    "end": 1150.63,
+    "fall": 0.1725,
+    "costs": 115.56,
+    "invested": 0.212,
+    "t": 0.31
+   }
+  },
+  "together_new": {
+   "simple 1d": {
+    "trades": 189,
+    "per_year": 194.5,
+    "won": 0.603,
+    "average": -0.004724,
+    "growth": -0.0493,
+    "end": 952.09,
+    "fall": 0.1603,
+    "costs": 48.01,
+    "invested": 0.592,
+    "t": -0.69
+   },
+   "ppo 1d": {
+    "trades": 179,
+    "per_year": 184.2,
+    "won": 0.441,
+    "average": -0.00363,
+    "growth": -0.0138,
+    "end": 986.56,
+    "fall": 0.1402,
+    "costs": 39.46,
+    "invested": 0.626,
+    "t": -0.58
+   },
+   "connors 1d": {
+    "trades": 163,
+    "per_year": 167.7,
+    "won": 0.589,
+    "average": -0.010465,
+    "growth": -0.0842,
+    "end": 918.07,
+    "fall": 0.1315,
+    "costs": 26.01,
+    "invested": 0.334,
+    "t": -2.43
+   }
+  },
+  "hold_test": null,
+  "hold_new": {
+   "growth": -0.2693,
+   "fall": 0.3712,
+   "end": 737.2
+  },
+  "gets": "simple 1d"
+ }
+}

@@ -7,6 +7,7 @@ import json
 import urllib.error
 import urllib.request
 import zipfile
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal as D
 
@@ -30,7 +31,7 @@ class World:
 
     def __init__(self, bot="drake", **kw):
         self.now, self.t = NOW, 100.0
-        self.bot = BOTS[bot]
+        self.bot = BOTS[bot] if isinstance(bot, str) else bot
         self.f = F.Feeds(now=lambda: self.now, get=self.no)
         for s in self.bot.symbols:
             self.history(s, np.linspace(50, 100, 700))
@@ -46,6 +47,8 @@ class World:
         c = np.asarray(c, float)
         end = end or self.now.date() - timedelta(days=1)
         self.f.bars[s] = rules.Bars([(end - timedelta(days=len(c) - 1 - i)).isoformat() for i in range(len(c))], c * 1.0001, c * 0.995, c)
+        last = self.now.replace(hour=self.now.hour // 4 * 4, minute=0, second=0) - timedelta(hours=4)
+        self.f.four[s] = rules.Bars([f"{last - timedelta(hours=4 * (len(c) - 1 - i)):%Y-%m-%dT%H:%M}" for i in range(len(c))], c * 1.0001, c * 0.995, c)
 
     def price(self, s, p, spread="0.001"):
         p, g = D(str(p)), D(spread)
@@ -104,6 +107,27 @@ def test_crypto_needs_no_key_and_the_running_day_is_left_out():
     assert all(u.startswith("https://data.alpaca.markets/") and not h for u, h in asked)
 
 
+def test_four_hour_bars_leave_the_running_one_out():
+    def get(url, h=None):
+        if "latest" in url:
+            return b'{"quotes":{}}'
+        if "4Hour" in url:
+            return json.dumps({"bars": {"BTC/USD": [{"t": f"2026-12-22T{h:02}:00:00Z", "h": 3, "l": 1, "c": h} for h in (12, 16, 20)]}}).encode()
+        return b'{"bars":{}}'
+    f = F.Feeds(now=lambda: NOW + timedelta(minutes=5), get=get)
+    f.watch(("BTC/USD",), True)
+    f.refresh()
+    assert f.four["BTC/USD"].day == ["2026-12-22T12:00", "2026-12-22T16:00"]
+    kept = f.four["BTC/USD"]
+    f.again()
+    f.refresh()
+    assert f.four["BTC/USD"] is kept
+    f.four["BTC/USD"] = rules.Bars(["2026-12-22T08:00", "2026-12-22T12:00"], *(np.array([1.0, 1.0]) for _ in "hlc"))
+    f.again()
+    f.refresh()
+    assert f.four["BTC/USD"].day == ["2026-12-22T08:00", "2026-12-22T12:00", "2026-12-22T16:00"] and list(f.four["BTC/USD"].c) == [1, 12, 16]
+
+
 def test_missing_key_dead_source_and_old_price_are_said_not_filled():
     f = F.Feeds(now=lambda: NOW, get=lambda *a: (_ for _ in ()).throw(OSError("down")))
     f.symbols = ("SPY", "BTC/USD")
@@ -126,21 +150,39 @@ def test_indicators_equal_horizon_lab():
         assert np.allclose(a, z, equal_nan=True)
 
 
+SITUATIONS = {                       # the last closing prices, after a slow rise
+    "rsi2": [.98, .96, .94], "ibs": [1, 1, .97], "break55": [1, 1, 1.08], "momentum": [1, 1.02, 1.04], "connors": [.98, .96, .94], "simple": [1.01, 1.03, 1.02, 1.04, 1.03, 1.05]}
+
+
 @pytest.mark.parametrize("key", MODELS)
 def test_every_bot_has_a_situation_to_buy_and_one_to_wait(key):
     bot, n = BOTS[key], 700
-    up = 100 * np.exp(np.linspace(0, 1.2, n) + 0.03 * np.sin(np.arange(n) / 9))
-    up[-1] = up.max() * 1.05
-    wave = 100 + np.sin(np.arange(n) / 9)
-    drop = np.r_[wave[:-6], wave[-7] * np.array([.99, .98, .965, .94, .90, .84])]
-    good = forecast.Check(True, "", .01, .8, 1.0, .6, 250)
-    mk = lambda c: rules.Bars([(NOW.date() - timedelta(days=n - i)).isoformat() for i in range(n)], c * 1.01, c * .99, c)      # noqa: E731
+
+    def mk(end, close=.5):
+        c = 100 * np.exp(np.linspace(0, 1, n))
+        c = np.r_[c[:-len(end)], c[-len(end) - 1] * np.array(end)]
+        return rules.Bars([(NOW.date() - timedelta(days=n - i)).isoformat() for i in range(n)], c * (1 + .02 * (1 - close)), c * (1 - .02 * close), c)
+    i = rules.look(bot, mk(SITUATIONS[bot.rule], .05 if bot.rule == "ibs" else .5))
+    assert i.buy and i.rule == bot.rule and i.stop > 0 and len(i.why) <= 30 and i.text
+    falling = mk([1 - k / 500 for k in range(1, 120)] + [.77, .775, .78])
+    j = rules.look(bot, falling)
+    assert not j.buy and len(j.why) <= 30 and j.text
+    assert len(rules.look(bot, rules.Bars(falling.day[:150], falling.h[:150], falling.l[:150], falling.c[:150])).why) <= 30
     if bot.above200:
-        drop[:-60] *= .7                     # the fall comes after a rise, so the price stays above its 200 day average
-    buy, wait = (drop, up) if bot.rule == "stretched" else (up, drop)
-    i = rules.look(bot, mk(buy), good, .0002, "2026-12-22")
-    assert i.buy and i.stop > 0 and not rules.look(bot, mk(wait), good, .0002, "2026-12-22").buy
-    assert len(i.why) <= 30
+        x = mk(SITUATIONS[bot.rule], .05)
+        x.c[:-3] *= 3
+        assert not rules.look(bot, x).buy
+
+
+def test_a_second_rule_buys_and_ends_its_own_trades():
+    bot = BOTS["raster"]
+    c = 100 + np.sin(np.arange(700) / 5)
+    c[-8:] = [101, 102, 101.8, 103, 104, 103.8, 105, 105.5]
+    b = rules.Bars([""] * 700, c * 1.001, c * .98, c)
+    i = rules.look(bot, b)
+    assert i.buy and i.rule in ("simple", "ibs")
+    assert {k: bool(rules.signals(bot, k, b)[1][-1]) for k in bot.rules} == {k: bool(rules.broken(bot, b, k)) for k in bot.rules}
+    assert rules.broken(bot, b, "unknown") == rules.broken(bot, b)                      # trades from before the rules had names
 
 
 def walk(n=900, seed=3, drift=.0004):
@@ -150,22 +192,17 @@ def walk(n=900, seed=3, drift=.0004):
 
 
 @pytest.mark.parametrize("key", MODELS)
-def test_the_record_follows_the_same_rule_as_the_bot(key):
+def test_the_signals_of_a_day_do_not_change_later(key):
     bot, b = BOTS[key], walk(700)
-    buy, leave, stop = record.signals(bot, b, .0002)
-    bought = 0
-    for i in range(250, len(b.c), 1 if key == "nightveil" else 7):
-        cut = rules.Bars(b.day[:i + 1], b.h[:i + 1], b.l[:i + 1], b.c[:i + 1])
-        ai, tomorrow = forecast.Check(True, "", .01, .8, 1.0, .6, 250), (datetime.fromisoformat(b.day[i]) + timedelta(days=1)).date().isoformat()
-        # a month counts as completed one day later in the record, when the next month's first price is there
-        now = b.day[i] if bot.rule == "monthly" else tomorrow
-        x = rules.look(bot, cut, ai, .0002, now)
-        assert x.buy == bool(buy[i])
-        if x.buy:
+    full, bought = {k: rules.signals(bot, k, b) for k in bot.rules}, 0
+    for i in range(250, len(b.c), 3):
+        x = rules.look(bot, rules.Bars(b.day[:i + 1], b.h[:i + 1], b.l[:i + 1], b.c[:i + 1]))
+        first = next((k for k in bot.rules if full[k][0][i]), "")
+        assert x.rule == first and x.buy == bool(first)
+        if first:
             bought += 1
-            assert x.stop == pytest.approx(stop[i])
-        assert bool(rules.broken(bot, cut, ai, now)) == bool(leave[i])
-    assert bought or key == "nightveil"
+            assert x.stop == pytest.approx(full[first][2][i])
+    assert bought
 
 
 def test_how_sure_is_low_unless_the_past_is_clearly_better_than_luck():
@@ -178,9 +215,9 @@ def test_how_sure_is_low_unless_the_past_is_clearly_better_than_luck():
 
 
 def test_the_bottom_line_repeats_what_the_rules_decided():
-    w = World()
+    w = World(ai_veto=True)
     s = w.bot.symbols[0]
-    assert w.d.advice(s) == ("BUY NOW", "New 55 day high") and w.d.plans()[0].headline.startswith("BUY NOW $") and w.d.plans()[0].lines[1].startswith("SURE: ")
+    assert w.d.advice(s) == ("BUY NOW", "Higher than four days ago") and w.d.plans()[0].headline.startswith("BUY NOW $") and w.d.plans()[0].lines[1].startswith("SURE: ")
     w.d.set_paused(True, "")
     assert w.d.advice(s)[0] == "BUY NOW"                             # the owner's pause is shown beside the word
     w.d.put("halted_until", (w.now + timedelta(hours=1)).isoformat())
@@ -203,22 +240,34 @@ def test_the_bottom_line_repeats_what_the_rules_decided():
         assert len(x.headline) <= 17 and all(len(line) <= 30 for line in x.lines)
 
 
-def test_keycap_goes_on_past_its_planned_date_while_the_rule_holds():
+def test_a_trade_goes_on_past_its_planned_date_while_the_rule_holds():
     w = World("keycap")
-    s = "EUR/USD"
-    c = 1 + .3 * np.linspace(0, 1, 700) + .01 * np.sin(np.arange(700) / 3)
-    c[-1] = c.max() * 1.01
-    w.history(s, c)
-    w.price(s, c[-1], "0.0001")
-    o = w.d.offer(next(p for p in w.d.plans() if p.symbol == s and p.ready))
-    w.d.submit("a", o)
-    w.go()
-    first, = w.d.holdings()
+    s = w.buy().symbol
+    first = next(h for h in w.d.holdings() if h.symbol == s)
     w.later(31)
-    w.history(s, c)
+    w.history(s, np.linspace(50, 100, 700))
     assert not w.go()
-    h, = w.d.holdings()
+    h = next(h for h in w.d.holdings() if h.symbol == s)
     assert h.due > first.due and not h.extended and h.advice == "HOLD"
+
+
+def test_after_a_sale_the_same_bar_does_not_buy_again():
+    w = World()
+    s = w.buy().symbol
+    w.price(s, float(w.d.stop_price(s)) * .99)
+    assert w.go()[0].reason == "Protective stop"
+    w.price(s, 101)
+    assert w.d.advice(s) == ("WAIT", "Just sold, waits for a new bar")
+    w.now += timedelta(hours=4)
+    w.history(s, np.linspace(50, 100, 700))
+    w.price(s, 101)
+    assert w.d.advice(s)[0] == "BUY NOW"
+
+
+def test_one_trade_gets_at_most_a_quarter_at_balanced():
+    w = World()
+    o = w.buy()
+    assert o.total <= 252 and LEVELS["balanced"].position * D(str(w.bot.part)) == D("0.25")
 
 
 def test_no_level_is_looser_than_the_hard_limits():
@@ -248,7 +297,8 @@ def test_the_ai_never_sees_the_future():
 def test_the_ai_can_only_say_no():
     src = inspect.getsource(forecast)
     assert "submit" not in src and "Offer" not in src and "import" in src
-    w = World()
+    assert World().d.ai_veto is False                                # an opinion, until the owner lets it stop trades
+    w = World(ai_veto=True)
     s = w.bot.symbols[0]
     q = w.d.amount(s)
     idea, _, cost = w.d.study(s)
@@ -270,7 +320,7 @@ def test_buy_stop_and_ledger():
     w.price(s, float(w.d.stop_price(s)) * .99)
     c, = w.go()
     assert c.reason == "Protective stop" and c.net < 0 and w.d.balance() == D(1000) + c.net and not w.d.held()
-    assert abs(c.net) < D("0.05") * 1000 and w.d.finished()[0]["opened_because"] == "New 55 day high"
+    assert abs(c.net) < D("0.05") * 1000 and w.d.finished()[0]["opened_because"] == "Higher than four days ago"
 
 
 def test_price_must_be_usable_for_a_fill():
@@ -296,21 +346,21 @@ def test_rule_exit_needs_a_completed_day_after_the_purchase():
     w.later(1)
     w.history(o.symbol, c)
     x, = w.go()
-    assert x.reason == "The price fell below its 20 day low"
+    assert x.reason == "The price is lower than four days ago"
 
 
 @pytest.mark.parametrize("still", [True, False])
 def test_planned_end_and_one_extension(still):
-    w = World()
+    w = World(replace(BOTS["drake"], review=False))
     o = w.buy()
     w.later(30)
-    w.history(o.symbol, np.linspace(50, 100, 700) if still else np.r_[np.linspace(50, 101, 700), [99] * 5])
+    w.history(o.symbol, np.linspace(50, 100, 700) if still else np.r_[np.linspace(50, 101, 700), [99] * 30])
     got = w.go()
     if not still:
         assert got[0].reason == "Planned end date"
         return
     h, = w.d.holdings()
-    assert not got and h.extended and h.why.startswith("Its rule still says buy") and h.first_due < h.due and h.horizon == "MID"
+    assert not got and h.extended and h.why.startswith("Its rule still says buy") and h.first_due < h.due and h.horizon == "SHORT"
     w.later(7)
     w.history(o.symbol, np.linspace(50, 100, 700))
     assert w.go()[0].reason == "Planned end date"

@@ -60,7 +60,7 @@ class App:
         self.bridge = Bridge(self.practice, lambda m: self.link.send(m) if self.link else None, model=settings.v.get("model"), level=settings.v.get("level", 4),
                              quiet=settings.v.get("quiet", False), streaming=settings.v.get("streaming", False), save=settings.save, log=self.log)
         self.bridge.reconcile()
-        self.feeds.watch(self.bot.symbols)
+        self.feeds.watch(self.bot.symbols, self.bot.size == "4h")
         self.stop = threading.Event()
 
     def log(self, text: str) -> None:
@@ -70,7 +70,7 @@ class App:
     # --- accounts ---
     def _practice(self) -> PracticeDesk:
         v = self.settings.v
-        return PracticeDesk(self.data / "practice" / self.bot.key, self.bot, self.feeds, budget=D(v.get("budget", 1000)), risk=v.get("risk", DEFAULT), ai_veto=v.get("ai_veto", True))
+        return PracticeDesk(self.data / "practice" / self.bot.key, self.bot, self.feeds, budget=D(v.get("budget", 1000)), risk=v.get("risk", DEFAULT), ai_veto=v.get("ai_veto", False))
 
     def use(self, desk: PracticeDesk) -> None:
         """Change the account that the robot and the buttons work with. New entries are paused by the change."""
@@ -95,7 +95,7 @@ class App:
         o = b.offer
         out: dict[str, Any] = {
             "version": __version__, "account": "rehearsal" if d is reh and reh else "practice", "live_released": live.RELEASED,
-            "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text} for x in BOTS.values()], "names": NAMES,
+            "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text, "week": x.week, "tested": x.tested} for x in BOTS.values()], "names": NAMES,
             "paused": b.paused, "pause_why": b.why, "checking": b.checking, "auto": b.auto, "streaming": hide, "level": b.level, "quiet": b.quiet,
             "robot": {"text": self.robot, "linked": b.linked, "shell": self.model_seen},
             "risk": d.risk, "levels": {k: {"name": v.name, "text": v.text, "risk": float(v.risk), "position": float(v.position), "daily": float(v.daily), "fall": float(v.fall)} for k, v in LEVELS.items()},
@@ -241,7 +241,7 @@ class App:
         self.practice = self._practice()
         self.use(self.practice)
         old.close()
-        self.feeds.watch(self.bot.symbols)
+        self.feeds.watch(self.bot.symbols, self.bot.size == "4h")
         self.log(f"{self.bot.name} is on duty")
 
     def _reset(self, m: dict[str, Any]) -> str:
