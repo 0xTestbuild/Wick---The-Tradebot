@@ -43,7 +43,7 @@ class Simulator:
         """Half an hour further. False while a preview waits, and at the end of the practice market."""
         c, eng = self.control, self.eng
         with c.lock:
-            if c.previews or c.stop_requested or self.done:
+            if c.previews and not c.auto or c.stop_requested or self.done:
                 return False
             te = next(self._times, None)
             if te is None:
