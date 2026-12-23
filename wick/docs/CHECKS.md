@@ -31,6 +31,7 @@
 | AI check never uses later prices, can only stop an entry, and does so only when switched on | PASSED | `test_app.py` |
 | A broker that is not the simulated one is refused, also after activation | PASSED | `test_app.py` |
 | The window refuses other sites and a missing token | PASSED | `test_app.py` |
+| Ask me first and Trade for me: chosen per bot, remembered, paused at each start, never carried over to the live rehearsal | PASSED, also once by hand with Vault Drake on real prices at 01:45 UTC on 2026-12-23: two purchases by itself, pretend money | `test_app.py` |
 | Real prices: ECB rates for four currencies, Alpaca quotes, daily and four hour prices of ten coins | READ on 2026-12-22, about 23:43 UTC | the running app |
 | Every section, a practice purchase and the live rehearsal, light and dark, 1240 and 390 pixels wide | PASSED, no script errors | Chromium |
 | App without Python opens, shows real prices, closes | PASSED on Linux and on GitHub's Windows and macOS machines (macOS: commit 036e878, 2026-12-22 23:06 UTC) | `try_app.py` |

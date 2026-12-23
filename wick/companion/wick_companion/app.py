@@ -59,6 +59,7 @@ class App:
         self.rehearsal: live.Rehearsal | None = None
         self.bridge = Bridge(self.practice, lambda m: self.link.send(m) if self.link else None, model=settings.v.get("model"), level=settings.v.get("level", 4),
                              quiet=settings.v.get("quiet", False), streaming=settings.v.get("streaming", False), save=settings.save, log=self.log)
+        self._mode()
         self.bridge.reconcile()
         self.feeds.watch(self.bot.symbols, self.bot.size == "4h")
         self.stop = threading.Event()
@@ -76,13 +77,17 @@ class App:
         """Change the account that the robot and the buttons work with. New entries are paused by the change."""
         b = self.bridge
         b.pause("ACCOUNT CHANGED")
-        b.set_auto(False)
         b.working = b.pinned = None
         b.used, b.view, b.editing = {}, 0, None
         b.use(desk)
+        self._mode()
         b.reconcile()
         b.status()
         b.show(force=True)
+
+    def _mode(self) -> None:
+        """Practice follows the choice that the owner made for this bot. Anything else starts with asking first."""
+        self.bridge.set_auto(self.bridge.desk is self.practice and self.bot.key in self.settings.v.get("auto", []), AUTO_PHRASE)
 
     def idle(self) -> bool:
         """No order on its way in any account."""
@@ -95,7 +100,7 @@ class App:
         o = b.offer
         out: dict[str, Any] = {
             "version": __version__, "account": "rehearsal" if d is reh and reh else "practice", "live_released": live.RELEASED,
-            "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text, "week": x.week, "tested": x.tested} for x in BOTS.values()], "names": NAMES,
+            "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text, "week": x.week, "tested": x.tested, "auto": x.key in self.settings.v.get("auto", [])} for x in BOTS.values()], "names": NAMES,
             "paused": b.paused, "pause_why": b.why, "checking": b.checking, "auto": b.auto, "streaming": hide, "level": b.level, "quiet": b.quiet,
             "robot": {"text": self.robot, "linked": b.linked, "shell": self.model_seen},
             "risk": d.risk, "levels": {k: {"name": v.name, "text": v.text, "risk": float(v.risk), "position": float(v.position), "daily": float(v.daily), "fall": float(v.fall)} for k, v in LEVELS.items()},
@@ -163,11 +168,17 @@ class App:
                 raise Refused(" ".join((b.pinned or {}).get("lines", ["Not sent"])))
             return "Order sent. The account changes when the broker reports the fill."
         elif a == "auto":
-            if not m.get("on"):
+            on = m.get("on") is True
+            if d is self.practice:                  # pretend money: one press, remembered for this bot
+                self.settings.save("auto", sorted({k for k in self.settings.v.get("auto", []) if k in BOTS and k != self.bot.key} | ({self.bot.key} if on else set())))
+                self._mode()
+            elif not on:
                 b.set_auto(False)
             elif not b.set_auto(True, str(m.get("phrase", "")).strip()):
                 raise ValueError(f"Type exactly: {AUTO_PHRASE}")
-            self.log("Automatic trading on, simulated money" if b.auto else "Automatic trading off")
+            self._drop_offer()
+            b.status()
+            self.log(f"{self.bot.name} " + ("buys by itself, simulated money" if b.auto else "asks before each purchase"))
         elif a == "risk":
             if m.get("level") not in LEVELS:
                 raise ValueError("Unknown level")

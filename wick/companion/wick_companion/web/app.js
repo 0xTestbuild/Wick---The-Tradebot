@@ -56,6 +56,16 @@ function bottom(m, buttons) {
     buttons && w === "BUY NOW" && btn("See the exact order", { action: "look", symbol: m.symbol }, "primary"), buttons && held && btn("Sell", { action: "sell", symbol: m.symbol })];
 }
 
+// Who presses the button for a purchase. Practice needs one press, the rehearsal of live trading its sentence.
+function choice() {
+  const b = s.bot.name, real = s.account === "rehearsal", pick = (on, title, text, m) => el("button", { class: "pick", "aria-pressed": String(s.auto === on), onclick: () => s.auto !== on && act(m()) }, el("b", {}, title), el("p", {}, text));
+  return [el("h2", {}, `How ${b} trades`), el("div", { class: "cards" },
+    pick(false, "Ask me first", `${b} recommends a trade with its reason, stop and cost. Nothing is bought until you approve it.`, () => ({ action: "auto", on: false })),
+    pick(true, "Trade for me", `${b} buys by itself when its strategy finds a trade within your risk limits.` + (s.auto && s.paused ? " It is waiting: press Resume to let it start." : ""), () => ({ action: "auto", on: true, phrase: real ? $("#autophrase").value : "" }))),
+    real && !s.auto && el("label", {}, "For Trade for me, type first: " + s.phrases.auto, el("input", { id: "autophrase", autocomplete: "off" })),
+    el("p", { class: "dim" }, "In both, sales by the stop, the strategy or the planned date happen by themselves while Wick runs. Pause stops new purchases at any time, and after each start Wick waits for Resume.")];
+}
+
 const pages = {
   "Overview": () => {
     if (s.streaming) return h1("On stream", "Money is hidden and approvals are locked. Leave streaming mode under Robot.");
@@ -65,7 +75,8 @@ const pages = {
     return [h1(s.account === "rehearsal" ? "Live rehearsal" : "Practice account", s.account === "rehearsal" ? "Simulated broker. No real order can leave." : "Real market prices, pretend money."),
       el("section", { class: "panel" }, el("div", { class: "row" }, el("div", { class: "grow" }, el("small", {}, "Account value"), el("div", { class: "big" }, v == null ? "Waiting for prices" : usd(v)),
         v != null && el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`)), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while the companion runs."))),
-        facts({ "Started with": usd(s.budget), "Free cash": usd(s.cash), "Risk level": s.levels[s.risk].name, "New trades": s.auto ? "Automatic" : "You approve each one" })),
+        facts({ "Started with": usd(s.budget), "Free cash": usd(s.cash), "Risk level": s.levels[s.risk].name, "New trades": !s.auto ? "You approve each one" : s.paused ? "Automatic, paused" : "Automatic" })),
+      choice(),
       el("h2", {}, "Bottom line"), now.length ? el("div", { class: "cards" }, now.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))) : null,
       Object.entries(quiet).map(([w, whys]) => el("section", { class: "panel" }, el("div", { class: "word" + (w === "PAUSE" ? " warn" : "") }, w), Object.entries(whys).map(([why, who]) => el("p", {}, el("b", {}, dot(why) + " "), who.join(", "))))),
       !ideas.length && el("p", { class: "dim" }, `${s.bot.name} made about ${s.bot.week < 1 ? "one trade" : Math.round(s.bot.week) + " trades"} a week in our test. Some weeks have none. Want to try a trade today? Choose your own under Market.`),
@@ -94,23 +105,21 @@ const pages = {
     el("div", { class: "cards" }, Object.entries(s.levels).map(([k, l]) => el("button", { class: "pick", "aria-pressed": String(s.risk === k), onclick: () => act({ action: "risk", level: k }) }, el("b", {}, l.name), el("p", {}, l.text),
       facts({ "Lost if a stop is hit": "up to " + pct(l.risk), "Largest position": pct(l.position * s.bot.part, 0), "Daily loss stop": pct(l.daily, 0), "Fall stop": pct(l.fall, 0) })))),
     el("p", { class: "dim" }, "All parts are parts of your account value. After a daily loss stop, new trades wait 24 hours. After a fall stop they wait until you continue. A price can jump over a stop, so a loss can be larger than planned. Wick never borrows money and never sells what it does not own."),
-    !s.streaming && el("section", { class: "panel" }, el("h2", {}, "Automatic trading"), s.auto ? [el("p", {}, "On. New trades are sent without asking you, until you pause, change the account or close the companion."), btn("Switch off", { action: "auto", on: false })]
-      : [el("p", {}, "Off. You approve each new trade. To let the bot buy without asking, type the sentence. It is off again at every start."), el("label", {}, s.phrases.auto, el("input", { id: "autophrase", autocomplete: "off" })), btn("Switch on for this session", () => ({ action: "auto", on: true, phrase: $("#autophrase").value }))]),
     !s.streaming && s.account === "practice" && el("section", { class: "panel" }, el("h2", {}, "Start practice again"), el("p", {}, "Sets a new amount of pretend money. The old records are kept in a folder."), el("label", {}, "Pretend money in dollars", el("input", { id: "budget", type: "number", min: 10, max: 100000, value: s.budget })), btn("Start again", () => ({ action: "reset", budget: $("#budget").value })))],
   "Robot": () => [h1("Robot", s.robot.text), !s.robot.linked && s.robot.shell && el("div", { class: "bar" }, el("span", {}, "The robot is not connected. New trades stay paused."), btn("Use without robot", { action: "without_robot" })),
     el("section", { class: "panel" }, el("label", {}, `Brightness ${s.level} of 10`, el("input", { type: "range", min: 1, max: 10, value: s.level, onchange: (e) => act({ action: "light", level: Number(e.target.value) }) })),
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.quiet, onchange: (e) => act({ action: "quiet", on: e.target.checked }) }), el("span", {}, "Quiet lights: dim and without blinking")),
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.streaming, onchange: (e) => act({ action: "streaming", on: e.target.checked }) }), el("span", {}, "Streaming mode: hides money on the robot and in this window, and locks approvals"))),
-    el("h2", {}, "Who is on duty"), el("p", { class: "dim" }, "Each bot has its own practice account."), el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === s.bot.key), onclick: () => b.key !== s.bot.key && act({ action: "bot", key: b.key }) },
-      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("p", { class: "dim" }, `About ${b.week} trades a week in the 2026 test. ${b.tested}`), el("small", {}, b.symbols.map(name).join(", ")))))],
+    el("h2", {}, "Who is on duty"), el("p", { class: "dim" }, "Each bot has its own practice account and its own choice between Ask me first and Trade for me, set under Overview. One bot is on duty at a time."), el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === s.bot.key), onclick: () => b.key !== s.bot.key && act({ action: "bot", key: b.key }) },
+      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("p", { class: "dim" }, `About ${b.week} trades a week in the 2026 test. ${b.tested}`), el("p", {}, el("span", { class: "tag" }, b.auto ? "Trades for you" : "Asks you first")), el("small", {}, b.symbols.map(name).join(", ")))))],
   "Connections": () => [h1("Connections", "Where the prices come from."), el("div", { class: "cards" }, Object.entries(s.sources).map(([k, x]) => el("section", { class: "panel" }, el("b", {}, { fx: "Currencies", crypto: "Crypto", stock: "Stocks" }[k]),
       el("p", {}, el("a", { href: x.url, target: "_blank", rel: "noreferrer" }, x.name)), el("p", { class: "dim" }, x.note), s.problems[k] && el("p", { class: "warn" }, s.problems[k])))),
     !s.streaming && el("section", { class: "panel" }, el("h2", {}, "Alpaca paper account for stock prices"), s.stock_key ? [el("p", {}, "A key is saved in this computer's key store."), btn("Remove the key", { action: "forget_key" })] : [
       el("p", {}, "Create a free account at ", el("a", { href: "https://alpaca.markets/", target: "_blank", rel: "noreferrer" }, "alpaca.markets"), ", open the paper account and create a key there. Wick uses it to read prices only."),
       el("label", {}, "Key (starts with PK)", el("input", { id: "akey", autocomplete: "off", spellcheck: "false" })), el("label", {}, "Secret", el("input", { id: "asecret", type: "password", autocomplete: "off" })),
       btn("Save in this computer's key store", () => ({ action: "stock_key", key: $("#akey").value, secret: $("#asecret").value }), "primary"), el("p", {}, el("small", {}, "Never enter the key of an account with real money. This release refuses it."))])],
-  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["Press Resume. New trades always start paused.", "Read the bottom line on Overview. At BUY NOW, open the exact order.", "Hold the button until the bar is full. On the robot, hold the dial.", "Watch the trade under Trades. The stop and the planned end work by themselves while the companion runs."].map((x) => el("li", {}, x)))),
-    el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule and your limits agree, and the AI check too if you let it stop trades. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. You decide about each purchase. Sales by the stop or the rule happen by themselves."],
+  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["Under Overview, choose Ask me first or Trade for me.", "Press Resume. New trades always start paused.", "With Ask me first, read the bottom line. At BUY NOW, open the exact order and hold the button until the bar is full. On the robot, hold the dial.", "Watch the trade under Trades. The stop and the planned end work by themselves while the companion runs."].map((x) => el("li", {}, x)))),
+    el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule and your limits agree, and the AI check too if you let it stop trades. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. With Ask me first you decide about each purchase, with Trade for me the bot buys by itself. Sales by the stop or the rule happen by themselves."],
       ["How sure is the bot?", "It counts what the same rule did on the same market before, after costs. Medium needs at least 20 trades and a gain that is larger than luck often gives. Everything else is low. There is no high."],
       ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars of a day or four hours. Under Robot you see how often each bot traded in the test. The reason for each market is on the Overview page."],
       ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
@@ -172,7 +181,7 @@ function draw(force) {
   document.documentElement.style.setProperty("--ink", matchMedia("(prefers-color-scheme:light)").matches ? "#fff" : "#12151b");
   $("#face").replaceChildren(face(s.bot.accent)); $("#botname").textContent = s.bot.name; $("#botline").textContent = s.bot.line;
   for (const t of ["practice", "live"]) $("#tab-" + t).setAttribute("aria-selected", String(t === tab));
-  $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : "Ready";
+  $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : s.auto ? "Trading for you" : "Asks you first";
   $("#pause").textContent = s.paused ? "Resume" : "Pause"; $("#pause").className = s.paused ? "primary" : "";
   $("#side").hidden = tab === "live"; $(".body").classList.toggle("wide", tab === "live");
   $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": x === part && tab === "practice" ? "page" : false, onclick: () => { part = x; tab = "practice"; draw(true); $("#main").focus(); scrollTo(0, 0); } }, x)));

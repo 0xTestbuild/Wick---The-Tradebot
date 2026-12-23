@@ -529,9 +529,6 @@ def test_rehearsal_and_settings_in_the_window(window):
     assert s["account"] == "rehearsal" and s["paused"] and s["budget"] == "100.00" and not s["live_released"]
     w.do(action="account", to="practice")
     assert w.state()["account"] == "practice" and w.state()["budget"] == "1000"
-    assert w.do(action="auto", on=True, phrase="ok")[0] == 400 and not w.state()["auto"]
-    w.do(action="auto", on=True, phrase="TRADE WITHOUT ASKING ME")
-    assert w.state()["auto"]
     w.do(action="rehearse", stop=True)
     for bad in ("5", "NaN", "Infinity", "x"):
         assert w.do(action="reset", budget=bad)[0] == 400
@@ -540,6 +537,54 @@ def test_rehearsal_and_settings_in_the_window(window):
     w.do(action="bot", key="keycap")
     s = w.state()
     assert s["bot"]["name"] == "Keycap Cat" and s["risk"] == "safe" and not s["auto"]
+
+
+def test_ask_first_or_trade_by_itself(window):
+    w = window
+
+    def turn():
+        w.app.bridge.desk._next = 0
+        w.app.step()
+
+    def bought():
+        return [o for o in w.state()["orders"] if o["side"] == "BUY"]
+    w.do(action="resume")
+    turn()
+    assert not w.state()["auto"] and any(p["ready"] for p in w.state()["plans"]) and not bought()       # it recommends and waits
+    assert w.do(action="pause")[0] == 200 and w.do(action="auto", on=True)[0] == 200 and w.state()["auto"]
+    turn()
+    assert not bought()                                                                                 # chosen, but still paused
+    w.do(action="resume")
+    turn()
+    assert len(bought()) == 1 and bought()[0]["intent"].startswith("auto-")
+    w.do(action="auto", on=False)
+    for _ in range(3):
+        turn()
+    assert len(bought()) == 1
+
+
+def test_the_choice_belongs_to_one_bot_and_never_to_live(window, tmp_path):
+    w = window
+    w.do(action="auto", on=True)
+    w.do(action="bot", key="keycap")
+    s = w.state()
+    assert not s["auto"] and s["paused"] and {b["key"] for b in s["bots"] if b["auto"]} == {"drake"}
+    w.do(action="bot", key="drake")
+    assert w.state()["auto"] and w.state()["paused"]
+    w.do(action="rehearse", phrase=live.PHRASE, **OK)
+    assert w.state()["account"] == "rehearsal" and not w.state()["auto"]
+    assert w.do(action="auto", on=True)[0] == 400 and w.do(action="auto", on=True, phrase="ok")[0] == 400 and not w.state()["auto"]
+    w.do(action="auto", on=True, phrase=live.AUTO_PHRASE)
+    assert w.state()["auto"]
+    w.do(action="account", to="practice")
+    w.do(action="auto", on=False)
+    w.do(action="account", to="rehearsal")
+    assert not w.state()["auto"]
+    w.do(action="account", to="practice")
+    w.do(action="auto", on=True)
+    b = appmod.App(Settings(**w.app.settings.v), tmp_path / "second", feeds=w.f, log=lambda s: None)     # the next start
+    assert b.bridge.auto and b.bridge.paused
+    b.close()
 
 
 def test_the_key_goes_to_the_system_store_and_nowhere_else(window, monkeypatch):

@@ -55,7 +55,7 @@ Size, stop and loss limits are Wick's own and the originals' timed profit target
 
 The app follows the same rules as the practice run, with these differences:
 
-- It buys and sells only while it runs, and only after your approval unless you switch automatic trading on.
+- It trades only while it runs, with one bot on duty at a time. It buys after your approval (Ask me first) or by itself (Trade for me). Sales by the stop, the rule or the planned end need no approval.
 - Nightveil watches the four pairs that are quoted in dollars. The European Central Bank gives one price a day without high and low, so the stop uses twice the average move from close to close.
 - Raster and Tux use the index funds SPY, QQQ, DIA and IWM instead of the indices. Prices of funds and shares come from the IEX exchange and need the owner's free Alpaca key.
 - After a sale, the same market is bought again only after a new bar.

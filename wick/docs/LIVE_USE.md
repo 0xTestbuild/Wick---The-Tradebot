@@ -8,7 +8,7 @@ The Live account tab runs these on a simulated broker with real prices:
 
 - Limits per order, per day, in total, and for the loss in a day. The highest possible are $500, $1,000 and $2,000.
 - Activation by typing `I CAN LOSE THIS MONEY`. It ends after 24 hours, and a new limit needs a new activation.
-- Automatic trading by typing `TRADE WITHOUT ASKING ME`. It is off at every start.
+- Automatic trading by typing `TRADE WITHOUT ASKING ME`. It is off at every start, whatever was chosen for practice.
 - Pause and a lost cable stop new entries. Exits go on.
 - Keys go into the system's credential store. This release takes only an Alpaca paper key, used to read stock prices.
 
