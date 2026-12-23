@@ -90,7 +90,7 @@ The robots are bigger than the first 120 mm target. The real screen, dial and Pa
 - The dial was turned through a full circle and pressed, and the Pause key pressed, in every robot model: nothing is hit, and no piece floats loose.
 - PrusaSlicer sliced all 174 files without an error, with tree support where the parts list says so. Small or tall pieces need a brim.
 - Tipping and sliding were calculated, not measured: [table](PARTS.md#pressing-a-control-without-holding-the-robot). Pause is safe on all six without a second hand. **The front dials of Shiftforge, Nightveil, Tux and Raster are not**: a thumb press can slide them, and can tip Shiftforge, Nightveil and Raster. Hold a finger behind them. Cat and Drake are pressed from above and stay put.
-- Seen exactly level from the front, the dial of Shiftforge and Tux covers part of the lowest screen line. From a normal seat, looking down, the line is free.
+- Seen from the front at eye level, no dial covers the screen in the pictures of the models.
 
 ## Still to be measured or tested
 

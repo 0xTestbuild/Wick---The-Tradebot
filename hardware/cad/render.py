@@ -368,11 +368,14 @@ def exploded(key, out, path, res=1500):
     light((-500, -600, 700), (0, 0, 60), 4.0e6, 400)
     light((600, -300, 300), (0, 0, 60), 1.2e6, 400)
     d = pickle.load(open(out / key / "view.pkl", "rb"))
-    lo = np.min([np.asarray(x[1]).min(0) + x[4] for x in d["view"]], axis=0)
-    hi = np.max([np.asarray(x[1]).max(0) + x[4] for x in d["view"]], axis=0)
-    c = (lo + hi) / 2
     v = mathutils.Vector((-0.45, -0.85, 0.30)).normalized()
-    camera(tuple(mathutils.Vector(c.tolist()) + v * 1200), tuple(c.tolist()), ortho=float(np.linalg.norm(hi - lo)) * 0.66)
+    turn = v.to_track_quat("Z", "Y").to_matrix()
+    # the robot as the camera sees it: right, up, towards the camera
+    q = np.vstack([np.asarray(x[1])[::5] + x[4] for x in d["view"]]) + (0, 0, FOOT)
+    q = q @ np.array(turn)
+    lo, hi = q.min(0), q.max(0)
+    c = turn @ mathutils.Vector(((lo + hi) / 2).tolist())
+    camera(tuple(c + v * 1200), tuple(c), ortho=float((hi - lo)[:2].max()) * 1.04)
     bpy.context.scene.render.film_transparent = True
     shoot(path, res, res)
 
