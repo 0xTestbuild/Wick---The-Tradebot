@@ -258,7 +258,7 @@ class Bridge:
         self.show_order(self.desk.find(intent))
 
     def set_auto(self, on: bool, phrase: str = "") -> bool:
-        """Automatic entries are off at every start and need the full phrase. They stop with every pause."""
+        """Automatic entries need the full phrase and stop with every pause. The app gives the phrase itself for a practice account whose owner chose it."""
         self.auto = bool(on and phrase == AUTO_PHRASE)
         return self.auto
 

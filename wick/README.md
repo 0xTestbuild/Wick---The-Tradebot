@@ -14,7 +14,7 @@ python3 -m venv .venv                              # skip this line if setup.sh 
 
 It opens a window in your browser that only this computer can reach. The robot is optional.
 
-- **Practice** tab: a pretend account for each of the six bots, on real market prices. You approve each purchase by holding a button or the robot's dial. If the bot has no idea, you can buy your own pick under the same limits.
+- **Practice** tab: a pretend account for each of the six bots, on real market prices. You choose for each bot, on the first page. **Ask me first**: it recommends a trade, and you approve it by holding a button or the robot's dial. **Trade for me**: it buys by itself within your limits. The choice is remembered, one bot is on duty at a time, and after each start purchases wait until you press Resume. If the bot has no idea, you can buy your own pick under the same limits.
 - **Live account** tab: switched off. It shows the safeguards and offers a rehearsal on a simulated broker. See [docs/LIVE_USE.md](docs/LIVE_USE.md).
 - **Bottom line** for each market: BUY NOW, HOLD, SELL, WAIT or PAUSE, with the reason, the costs and how sure the bot is. "How sure" counts what the same rule did on that market before: low or medium, never high.
 - **Prices**, named beside each price: the European Central Bank's daily reference rates for currencies, Alpaca's crypto data without an account, and Alpaca's IEX data for stocks with your own free paper key. Nightveil, Keycap Cat and Vault Drake show real prices at once, and Tux Terminal does for its coins. Shiftforge, Raster and Tux's index funds need the key.
