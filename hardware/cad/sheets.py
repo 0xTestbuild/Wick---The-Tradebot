@@ -75,16 +75,6 @@ def comparison(out, dst):
     s.save(dst / "comparison.jpg", quality=90)
 
 
-def beside(k, ref, out, dst):
-    """Reference picture and render side by side."""
-    a, b = Image.open(ref).convert("RGB"), Image.open(out / k / "img" / "hero.png").convert("RGB")
-    h = 1100
-    a, b = (x.resize((round(x.width * h / x.height), h), Image.LANCZOS) for x in (a, b))
-    s = Image.new("RGB", (a.width + b.width + 12, h), "#ffffff")
-    s.paste(a, (0, 0)); s.paste(b, (a.width + 12, 0))
-    s.save(dst / f"{k}.jpg", quality=90)
-
-
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "out")
