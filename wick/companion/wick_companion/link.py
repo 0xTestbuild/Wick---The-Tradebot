@@ -4,8 +4,11 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterator
 
-import serial
-from serial.tools import list_ports
+try:
+    import serial
+    from serial.tools import list_ports
+except ImportError:             # a phone has no robot on USB
+    serial = list_ports = None
 
 from . import wick_proto as proto
 
@@ -14,6 +17,8 @@ BOARD = (0x239A, 0x80F2)         # Adafruit Feather RP2040 running CircuitPython
 
 def candidates() -> list[str]:
     """Ports that name themselves Wick first, then other Feather RP2040 boards. Nothing else is touched."""
+    if list_ports is None:
+        return []
     named, board = [], []
     for p in list_ports.comports():
         if (p.product or "").startswith("Wick") or (p.manufacturer or "") == "Wick":

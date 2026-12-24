@@ -6,7 +6,6 @@ the bot's rule, the risk level and the AI check. Exits (stop, broken rule, plann
 from __future__ import annotations
 
 import json
-import time
 from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
@@ -14,7 +13,7 @@ from decimal import ROUND_UP, Decimal
 from pathlib import Path
 from typing import Any
 
-from . import rules
+from . import pace, rules
 from .bots import Bot, kind
 from .desk import CENT, FILLED, D, Closed, Events, Holding, Offer, Plan, Refused, money, usd
 from .feeds import SOURCES, Feeds
@@ -36,7 +35,7 @@ class PracticeDesk(SimDesk):
     note = "Real market prices, pretend money."
 
     def __init__(self, home: Path | str, bot: Bot, feeds: Feeds, *, budget: Decimal = D(1000), risk: str = "balanced", ai_veto: bool = False,
-                 clock: Callable[[], float] = time.monotonic, fill_after_s: float = 1.2, broker: Any = None):
+                 clock: Callable[[], float] = pace.now, fill_after_s: float = 1.2, broker: Any = None):
         mem = str(home) == ":memory:"
         self.bot, self.feeds, self.risk, self.ai_veto = bot, feeds, risk, ai_veto
         self.clock = clock

@@ -9,7 +9,12 @@ class NoStore(RuntimeError):
     pass
 
 
+STORE = None                        # the phone app puts the phone's own key store here
+
+
 def _store():
+    if STORE is not None:
+        return STORE
     import keyring
     from keyring.backends import fail, null
     k = keyring.get_keyring()

@@ -42,3 +42,19 @@ dialog .facts{grid-template-columns:1fr 1fr}
 @media (max-width:760px){header{padding:12px 16px;position:static}.tabs{order:3;width:100%}.tabs button{flex:1}.body{display:block}.side{position:static;flex-direction:row;overflow-x:auto;padding:10px 12px}.side button{white-space:nowrap}.side button[aria-current]{box-shadow:inset 0 -3px var(--accent)}main{padding:16px}.big{font-size:34px}}
 @media (prefers-reduced-motion:reduce){.hold.on i{transition:transform 1.2s steps(6)}}
 .word { font-size: 1.7rem; font-weight: 750; line-height: 1.25; }
+/* Inside the phone app */
+.phone{padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+.phone header{position:sticky;gap:10px 12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.phone #botline{display:none}.phone .who{flex:1 1 auto;gap:10px}.phone #face svg{width:46px;height:27px}
+.phone .run{gap:10px}.phone .run span{font-size:14px;text-align:right;line-height:1.2;max-width:110px}
+.phone button{min-height:44px;touch-action:manipulation}.phone label input:not([type=range]):not([type=checkbox]){font-size:16px;max-width:none}
+.phone .side{position:fixed;z-index:3;top:auto;bottom:0;left:0;right:0;gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);display:flex;overflow:visible}
+.phone .side button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;line-height:1.3;min-height:52px}
+.phone .side button[aria-current]{background:none;box-shadow:none;color:var(--accent)}
+.phone .side svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.phone .side svg path[d^="M5 12h"]{stroke-width:3.5}
+.phone #note{bottom:calc(92px + env(safe-area-inset-bottom));width:max-content}
+.phone .scroll{margin:0 -16px;padding:0 16px}.phone h1{font-size:24px}.phone .cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.phone .hold{min-height:60px;-webkit-user-select:none;-webkit-touch-callout:none}
+.head{display:flex;align-items:center;gap:10px}.head svg{width:44px;height:25px;border-radius:5px;background:#000}
+.welcome header,.welcome .side{display:none}.phone.welcome{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.phone.welcome main{padding-top:calc(24px + env(safe-area-inset-top))}
+.start{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}.start button{width:100%;min-height:52px}

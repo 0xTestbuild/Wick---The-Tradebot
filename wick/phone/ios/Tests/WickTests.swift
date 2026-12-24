@@ -1,0 +1,44 @@
+import XCTest
+
+/// Starts the real app on a simulator, with real prices from the internet, and uses it like an owner.
+final class WickTests: XCTestCase {
+    private func picture(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    func testFirstStartPricesAndBackground() {
+        continueAfterFailure = false
+        let app = XCUIApplication(), web = app.webViews
+        app.launch()
+        let start = web.buttons["Start with Keycap Cat"]
+        XCTAssertTrue(start.waitForExistence(timeout: 90))
+        picture("1 first start")
+        start.tap()
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if board.buttons["Allow"].waitForExistence(timeout: 10) { board.buttons["Allow"].tap() }
+        XCTAssertTrue(web.staticTexts["Trading for you"].waitForExistence(timeout: 60))
+        XCTAssertTrue(web.staticTexts["$1,000.00"].firstMatch.waitForExistence(timeout: 60))
+        picture("2 home")
+        web.buttons["Market"].tap()
+        XCTAssertTrue(web.staticTexts["Bitcoin"].waitForExistence(timeout: 20))
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Up ' OR label BEGINSWITH 'Down '")).firstMatch.waitForExistence(timeout: 90), "no live price")
+        picture("3 market")
+        XCUIDevice.shared.press(.home)
+        sleep(25)
+        app.activate()
+        web.buttons["More"].tap()
+        XCTAssertTrue(web.staticTexts["Phone"].waitForExistence(timeout: 20))
+        web.staticTexts["Phone"].tap()
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last look in the background'")).firstMatch.waitForExistence(timeout: 20))
+        picture("4 background")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(web.staticTexts["Trading for you"].waitForExistence(timeout: 90), "it does not go on after a restart")
+        web.buttons["Live account"].tap()
+        XCTAssertTrue(web.staticTexts["Binance.US"].waitForExistence(timeout: 20))
+        picture("5 live account")
+    }
+}
