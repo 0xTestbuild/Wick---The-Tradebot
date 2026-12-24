@@ -226,6 +226,16 @@ An activity test with demo money, asked for by the owner because the main rules 
 
 Without `--check` one start does one pass: it sells what has recovered, buys dips, and ends. Start it once an hour, within 25 minutes after the full hour. Each of the seven pairs has $1,000. A purchase carries its stop to OANDA, so the stop works while nothing runs here. The limits of 5% a day and 15% from the highest value stop new purchases, for each pair and for all together. It refuses to buy while the account holds anything it did not create, so do not run `paper oanda` or `console oanda --paper` on the same account.
 
+### Live watcher
+
+A page on your own computer with the practice account's prices and the hourly bot's trades, read about once a second. A stop that OANDA carries out between two hourly passes shows here at once. It only reads: its one connection sends nothing but GET to the practice host. It needs Python 3.9 or newer and none of the packages. On a Mac, double click `watch.command`; elsewhere:
+
+```bash
+python3 src/horizonlab/watch.py
+```
+
+The first start asks for the practice key without showing it and keeps it in `.env` as `OANDA_SHADOW_TOKEN`. The page is http://localhost:8602/ and only this computer can open it. `Control C` stops it.
+
 ### Shadow mode
 
 The same bot on live prices, with an account that exists only in this program. No order is sent to anyone, so its fills are simulated and prove nothing about a broker. Binance prices need no key:
