@@ -22,7 +22,16 @@ static PyMethodDef hostDef = {"host", host, METH_VARARGS, "What only the phone c
 @implementation WickPython
 
 + (NSError *)failure:(NSString *)what {
-    if (PyErr_Occurred()) PyErr_Print();
+    PyObject *e = PyErr_GetRaisedException();
+    if (e) {
+        PyObject *text = PyObject_Repr(e);
+        const char *t = text ? PyUnicode_AsUTF8(text) : NULL;
+        if (t) what = [NSString stringWithFormat:@"%@: %s", what, t];
+        PyErr_Clear();
+        Py_XDECREF(text);
+        PyErr_DisplayException(e);                  // the whole story goes to the system's log
+        Py_DECREF(e);
+    }
     return [NSError errorWithDomain:@"Wick" code:1 userInfo:@{NSLocalizedDescriptionKey: what}];
 }
 
@@ -45,17 +54,18 @@ static PyMethodDef hostDef = {"host", host, METH_VARARGS, "What only the phone c
     config.install_signal_handlers = 0;
     if (!PyStatus_Exception(st)) st = [self set:&config.home of:&config to:[bundle stringByAppendingPathComponent:@"python"]];
     if (!PyStatus_Exception(st)) st = PyConfig_Read(&config);
-    for (NSString *part in @[@"app", @"app_packages"]) {
-        if (PyStatus_Exception(st)) break;
-        wchar_t *w = Py_DecodeLocale([bundle stringByAppendingPathComponent:part].UTF8String, NULL);
-        st = PyWideStringList_Append(&config.module_search_paths, w);
-        PyMem_RawFree(w);
-    }
     if (!PyStatus_Exception(st)) st = Py_InitializeFromConfig(&config);
     PyConfig_Clear(&config);
     if (PyStatus_Exception(st)) {
         if (error) *error = [NSError errorWithDomain:@"Wick" code:1 userInfo:@{NSLocalizedDescriptionKey: @(st.err_msg ?: "Python did not start")}];
         return NO;
+    }
+    // Only now: Py_InitializeFromConfig works out the search path itself and would drop folders that were added before
+    PyObject *path = PySys_GetObject("path");       // borrowed
+    for (NSString *part in @[@"app", @"app_packages"]) {
+        PyObject *f = PyUnicode_FromString([bundle stringByAppendingPathComponent:part].UTF8String);
+        if (path && f) PyList_Append(path, f);
+        Py_XDECREF(f);
     }
     phone = PyImport_ImportModule("wick_companion.phone");
     PyObject *h = phone ? PyCFunction_New(&hostDef, NULL) : NULL;

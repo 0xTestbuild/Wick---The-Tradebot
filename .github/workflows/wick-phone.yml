@@ -69,14 +69,15 @@ jobs:
           xcodebuild -version
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$id" || true
-          xcrun simctl spawn "$id" log stream --predicate 'process == "Wick"' > "$RUNNER_TEMP/wick.log" 2>/dev/null &
+          xcrun simctl spawn "$id" log stream --predicate 'process == "Wick" AND NOT sender CONTAINS "XCT"' > "$RUNNER_TEMP/wick.log" 2>/dev/null &
           set -o pipefail
           xcodebuild test -project Wick.xcodeproj -scheme Wick -destination "id=$id" -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGN_IDENTITY=- | grep -E "error|warning: Wick|Test |\*\*|failed|passed" 
       - if: always()
         working-directory: wick/phone/ios
         run: |
           xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
-          tail -c 200000 "$RUNNER_TEMP/wick.log" > build/pictures/wick.log || true
+          cp "$RUNNER_TEMP/wick.log" build/pictures/wick.log || true
+          grep -A15 -E "Traceback|Error|Wick: " "$RUNNER_TEMP/wick.log" | head -80 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-pictures, path: wick/phone/ios/build/pictures, retention-days: 14 }
