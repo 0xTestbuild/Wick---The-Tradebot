@@ -9,11 +9,19 @@ final class WickTests: XCTestCase {
         add(a)
     }
 
-    /// Touches the middle of the element on the screen. XCTest's own `tap` gives up after the app was in the background, because iOS then
-    /// has an empty text input window over the page. The touch itself is a real one: if the page did not react, the next step would fail.
-    private func touch(_ e: XCUIElement) {
-        XCTAssertTrue(e.waitForExistence(timeout: 20))
-        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    /// The first button or text that starts like this. Text inside a button belongs to the button's label.
+    private func thing(_ app: XCUIApplication, _ start: String, _ kind: XCUIElement.ElementType = .any) -> XCUIElement {
+        app.webViews.descendants(matching: kind).matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
+    /// Touches the middle of a button. After the app was in the background XCTest's own `tap` finds no point to touch, and a coordinate
+    /// taken from the element lands on its corner. So the point is counted from the corner of the screen.
+    private func touch(_ app: XCUIApplication, _ start: String) {
+        let e = thing(app, start, .button)
+        XCTAssertTrue(e.waitForExistence(timeout: 30), "no button \(start)")
+        var f = e.frame
+        for _ in 0..<10 where f.isInfinite || f.isNull || f.isEmpty { usleep(300_000); f = e.frame }      // the page drew itself anew just now
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
     }
 
     func testFirstStartPricesAndBackground() {
@@ -42,15 +50,15 @@ final class WickTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         sleep(25)
         app.activate()
-        touch(web.buttons["More"])
-        touch(web.staticTexts["Phone"])
-        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last look in the background'")).firstMatch.waitForExistence(timeout: 20))
+        touch(app, "More")
+        touch(app, "Phone")
+        XCTAssertTrue(thing(app, "Last look in the background").waitForExistence(timeout: 20), "no look in the background")
         picture("4 background")
         app.terminate()
         app.launch()
         XCTAssertTrue(web.staticTexts["Trading for you"].waitForExistence(timeout: 90), "it does not go on after a restart")
-        touch(web.buttons["Live account"])
-        XCTAssertTrue(web.staticTexts["Binance.US"].waitForExistence(timeout: 20))
+        touch(app, "Live account")
+        XCTAssertTrue(thing(app, "Binance.US").waitForExistence(timeout: 20), "no choice of platforms")
         picture("5 live account")
     }
 }

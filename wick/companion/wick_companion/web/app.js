@@ -13,7 +13,7 @@ function tell(what, arg) {
 }
 const post = async (m) => PHONE ? JSON.parse(await tell("do", JSON.stringify(m))) : (await fetch("/api/do", { method: "POST", headers: { "Content-Type": "application/json", "X-Wick": token }, body: JSON.stringify(m) })).json();
 const get = async () => PHONE ? JSON.parse(await tell("state", "")) : (await fetch("/api/state", { headers: { "X-Wick": token } })).json();
-let s = null, tab = "practice", part = "Overview", shown = "", noteTimer = 0, busy = false;
+let s = null, tab = "practice", part = "Overview", shown = "", menu = "", noteTimer = 0, busy = false;
 
 // Text from the companion is always set as text, never as markup.
 function el(tag, attrs, ...kids) {
@@ -329,7 +329,8 @@ function draw(force) {
   $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : s.auto ? "Trading for you" : "Asks you first";
   $("#pause").textContent = s.paused ? "Resume" : "Pause"; $("#pause").className = s.paused ? "primary" : "";
   $("#side").hidden = !PHONE && tab === "live"; document.body.classList.toggle("welcome", !!s.phone?.first || !s.terms.agreed); $(".body").classList.toggle("wide", tab === "live");
-  $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": (x === part || (x === "More" && part in MORE)) && tab === "practice" ? "page" : false, onclick: () => go(x) }, PHONE && icon(x), PHONE ? { Overview: "Home", Connections: "Accounts" }[x] || x : x)));
+  if (menu !== tab + part) $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": (x === part || (x === "More" && part in MORE)) && tab === "practice" ? "page" : false, onclick: () => go(x) }, PHONE && icon(x), PHONE ? { Overview: "Home", Connections: "Accounts" }[x] || x : x)));
+  menu = tab + part;
   order();
   if (!s.terms.agreed) { agree(); return; }
   if (s.phone?.first) { welcome(force); return; }
@@ -344,13 +345,17 @@ function draw(force) {
   for (const [id, v] of Object.entries(kept)) { const x = document.getElementById(id); if (x) x.value = v; }          // what the owner typed survives a refresh
   if (at >= 0) m.querySelectorAll("button")[at]?.focus();
 }
-let lost = 0;
+// A click counts only if its button is still there when the finger leaves it. So no refresh while one is down, for at most 1.5 seconds.
+let lost = 0, still = 0;
+addEventListener("pointerdown", () => { still = performance.now() + 1500; }, true);
+for (const x of ["pointerup", "pointercancel"]) addEventListener(x, () => { still = performance.now() + 300; }, true);
 async function load(force) {
   try {
     const a = await get();
     if (a.error && PHONE) { if (++lost > 5) note(a.error); return; }
     if (a.error) { $("#main").textContent = a.error; return; }
-    s = a; lost = 0; draw(force);
+    s = a; lost = 0;
+    if (force || performance.now() > still) draw(force);
   } catch (e) { if (e instanceof TypeError && ++lost === 3) note("The companion does not answer. Is it still running?", true); else if (!(e instanceof TypeError)) throw e; }
 }
 $("#pause").addEventListener("click", () => act({ action: s.paused ? "resume" : "pause" }));
