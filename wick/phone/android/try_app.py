@@ -94,7 +94,11 @@ def service() -> bool:
 
 def main() -> None:
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-    find("Who trades for you", 120)
+    find("Please read the Terms of Use first", 120)
+    picture("0-terms")
+    tap("I am 18 or older")
+    tap("^Agree and continue$")
+    find("Who trades for you", 60)
     picture("1-first-start")
     tap("Start with Keycap Cat")
     tap("^Allow$", 20)

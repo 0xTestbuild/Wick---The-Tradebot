@@ -2,8 +2,8 @@
 const token = location.hash.slice(1), $ = (s) => document.querySelector(s);
 // Inside the phone app there is no web server: the page talks to the app around it.
 const PHONE = window.WickPhone ? "android" : window.webkit?.messageHandlers?.wick ? "ios" : "";
-const SECTIONS = PHONE ? ["Overview", "Market", "Trades", "Connections", "More"] : ["Overview", "Market", "Trades", "AI check", "Risk", "Robot", "Connections", "Help"];
-const MORE = { Bots: "Choose who trades", Risk: "Safe, Balanced or Aggressive", "AI check": "A second opinion on every idea", Phone: "Background, notifications, streaming mode", Help: "First steps and answers" };
+const SECTIONS = PHONE ? ["Overview", "Market", "Trades", "Connections", "More"] : ["Overview", "Market", "Trades", "Reports", "Alerts", "AI check", "Risk", "Robot", "Connections", "Wick Plus", "Help"];
+const MORE = { Bots: "Choose who trades", Risk: "Safe, Balanced or Aggressive", "AI check": "A small model on this phone checks every idea", Alerts: "What Wick tells you by itself", Reports: "Your month, trade by trade", "Wick Plus": "Second opinion, more alerts, reports", Phone: "Background, notifications, streaming mode", Help: "First steps and answers" };
 const HERE = PHONE ? "phone" : "computer", answers = {};
 let asked = 0;
 window.wickAnswer = (n, text) => { answers[n]?.(text); delete answers[n]; };
@@ -59,11 +59,22 @@ function chart(points, label) {
 const source = (m) => el("small", {}, "Source: ", el("a", { href: m.source.url, target: "_blank", rel: "noreferrer" }, m.source.name), m.at ? ". Price of " + clock(m.at) + "." : ".");
 
 const sure = (m) => m.record && el("p", { class: "dim" }, el("b", {}, `${m.advice.word === "BUY NOW" ? "How sure" : "How sure when it says buy"}: ${m.record.sure.toLowerCase()}. `), m.record.text + ". Past trades do not promise the next one.");
+// The second opinion of Wick's own AI. It is only shown: no trade waits for it.
+const TONES = { agree: "good", doubt: "bad", unclear: "warn" };
+function second(y, small) {
+  const o = s.opinions[y];
+  if (s.streaming || (!o && s.plus.ai_off)) return null;
+  if (!o) return small ? null : el("p", {}, btn("Ask OG", { action: "ask_ai", symbol: y }));
+  if (o.state === "asking") return el("p", { class: "dim" }, "OG is looking at it. This can take a minute.");
+  if (o.state === "failed") return [el("p", { class: "dim" }, `${dot(o.text)} ${s.bot.name} goes on by its rules as always.`), !small && el("p", {}, btn("Ask again", { action: "ask_ai", symbol: y }))];
+  return el("div", { class: "second" }, el("p", {}, el("b", {}, "AI second opinion by OG "), el("span", { class: "tag " + TONES[o.view] }, o.says)), el("p", {}, o.reason), !small && el("p", {}, el("b", {}, "What to watch: "), o.watch),
+    el("small", {}, "Written by OG, Wick's own AI, from finished prices alone. It can be wrong, and it changes no trade."));
+}
 function bottom(m, buttons) {
   const w = m.advice.word, held = w === "HOLD" || w === "SELL";
   return [el("div", { class: "word " + { "BUY NOW": "good", SELL: "bad", PAUSE: "warn" }[w] }, w), el("p", {}, dot(m.advice.why)), sure(m),
     m.price != null && m.cost != null && el("p", { class: "dim" }, `Buying and selling once costs about ${pct(m.cost, 2)}.`), source(m),
-    buttons && w === "BUY NOW" && s.paused && el("p", {}, "New trades are paused. Press Resume first."),
+    buttons && second(m.symbol, w !== "BUY NOW"), buttons && w === "BUY NOW" && s.paused && el("p", {}, "New trades are paused. Press Resume first."),
     buttons && w === "BUY NOW" && btn("See the exact order", { action: "look", symbol: m.symbol }, "primary"), buttons && held && btn("Sell", { action: "sell", symbol: m.symbol })];
 }
 
@@ -133,20 +144,46 @@ const pages = {
     el("div", { class: "row" }, el("b", { class: "grow" }, name(m.symbol)), m.change != null && el("span", { class: tone(m.change * 100) }, (m.change > 0 ? "Up " : m.change < 0 ? "Down " : "") + pct(Math.abs(m.change), 2))),
     el("div", { class: "big" }, m.price ? (m.kind === "fx" ? "$" + m.price : "$" + Number(m.price).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })) : "No price"),
     m.problem && el("p", { class: "warn" }, m.problem), chart(m.chart, name(m.symbol) + ", last 120 days"),
-    !s.streaming && [el("p", {}, el("b", {}, m.advice.word + ". "), dot(m.advice.why) + " ", m.rule && el("span", { class: "dim" }, m.rule.text)), sure(m)], source(m), m.assumed && el("p", {}, el("small", {}, m.assumed + ".")),
+    !s.streaming && [el("p", {}, el("b", {}, m.advice.word + ". "), dot(m.advice.why) + " ", m.rule && el("span", { class: "dim" }, m.rule.text)), sure(m), m.rule && second(m.symbol)], source(m), m.assumed && el("p", {}, el("small", {}, m.assumed + ".")),
     !s.streaming && el("div", { class: "row" }, el("button", { onclick: () => act({ action: "look", symbol: m.symbol, own: true }), disabled: !!m.problem || !m.rule }, "Buy as my own pick")))))],
   "Trades": () => s.streaming ? pages.Overview() : [h1("Trades"), el("h2", {}, "Open"), holdings(), el("h2", {}, "Finished"), s.finished.length ? s.finished.map(result) : el("p", { class: "dim" }, "None yet."),
     el("h2", {}, "All orders"), s.orders.length ? el("div", { class: "scroll" }, el("table", {}, el("tr", {}, ["Time", "Order", "Amount", "Filled", "State", "Reason"].map((x) => el("th", {}, x))), s.orders.map((o) => {
       const b = o.body ? JSON.parse(o.body) : {};
       return el("tr", {}, el("td", {}, o.at ? clock(o.at) : ""), el("td", {}, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)), el("td", {}, o.qty), el("td", {}, o.filled), el("td", {}, word(o.state)), el("td", { class: "wrap" }, o.reason || b.why || ""));
     }))) : el("p", { class: "dim" }, "None yet."), el("h2", {}, "Log"), el("ul", { class: "steps" }, s.events.slice(0, 30).map((e) => el("li", {}, el("small", {}, clock(e.at) + " "), e.text)))],
-  "AI check": () => [h1("AI check", "A small machine learning model on this " + HERE + ". It gives a second opinion on every idea."),
+  "AI check": () => [h1("AI check", "A small machine learning model on this " + HERE + " that checks every idea."),
     el("section", { class: "panel" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.ai_veto, onchange: (e) => act({ action: "ai_veto", on: e.target.checked }) }), el("span", {}, el("b", {}, "Let the AI stop new trades"), el("br"), el("span", { class: "dim" }, "Off at first, because it made results slightly worse in our test. When it is on, it says no if it expects a fall larger than the cost of buying and selling. It can't start a trade, make one bigger, or touch a sale.")))),
     el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), !m.ai ? el("p", { class: "dim" }, m.problem || "Waiting for data, or hidden on stream.") : !m.ai.ready ? el("p", {}, m.ai.text + ".") : [
       el("p", {}, el("span", { class: "tag " + (m.ai.veto ? "bad" : "good") }, m.ai.veto ? "Says no" : "No objection")),
       facts({ "Forecast, next day": (m.ai.forecast > 0 ? "+" : "") + pct(m.ai.forecast, 2), "Average miss": pct(m.ai.error, 2), "Miss of no change": pct(m.ai.naive, 2), "Right direction": pct(m.ai.hits, 0) }), el("p", {}, m.ai.text + ".")]))),
     el("section", { class: "panel" }, el("h2", {}, "How to read the score"), el("p", {}, "The model is tested on the last 250 days as if they were the future. Its average miss is compared with the simplest guess: the price stays the same. If the misses are nearly equal, the model knows little about that market. That is common, because daily prices are very hard to forecast."),
-      el("p", {}, "It learns from past prices only. It reads no news, and no chatbot decides anything here."))],
+      el("p", {}, "It learns from past prices only. It reads no news, and no chatbot decides anything here. The AI second opinion in words is a different one, see " + (PHONE ? "More, " : "") + "Wick Plus."))],
+  "Reports": () => {
+    if (s.streaming) return [h1("Reports"), el("p", {}, "Hidden on stream.")];
+    const r = s.reports, x = r && r.shown;
+    if (!r) return [h1("Reports", "Each month: what every account did, and why each trade was opened and closed."), needPlus()];
+    if (!x) return [h1("Reports"), el("p", { class: "dim" }, "Your first report starts with the first hour that Wick runs.")];
+    return [h1(`Report for ${x.title}`, "Counted from Wick's own records of your accounts, after fees."), r.months.length > 1 && el("div", { class: "row" }, r.months.map((m) => el("button", { "aria-pressed": String(m.key === x.month), class: m.key === x.month ? "primary" : "", onclick: () => act({ action: "report", month: m.key }) }, m.title))),
+      x.accounts.map((a) => el("section", { class: "panel" }, el("h2", {}, `${a.name}, ${a.kind_text}` + (a.over ? ", ended" : "")),
+        facts({ "Value at the start": usd(a.start), [x.month === r.months[0].key ? "Latest value" : "Value at the end"]: a.end == null ? "Not known" : usd(a.end), "Change": a.change == null ? "Not known" : el("span", { class: tone(a.change) }, usd(a.change, true)), "Lowest value": a.low == null ? "Not known" : usd(a.low), "Purchases": String(a.bought), "Finished trades": `${a.finished}, ${a.gained} gained, ${a.lost} lost`, "Finished trades, after fees": el("span", { class: tone(a.net) }, usd(a.net, true)), "Fees of these trades": usd(a.fees) }),
+        a.trades.length ? [el("h2", {}, "Journal"), el("div", { class: "scroll" }, el("table", {}, el("tr", {}, ["Closed", "Market", "Bought at", "Sold at", "Result", "Opened because", "Closed because"].map((h) => el("th", {}, h))), a.trades.map((t) => el("tr", {}, el("td", {}, clock(t.at)), el("td", {}, name(t.symbol)), el("td", {}, t.bought), el("td", {}, t.sold), el("td", { class: tone(t.net) }, usd(t.net, true)), el("td", { class: "wrap" }, t.opened), el("td", { class: "wrap" }, t.closed)))))] : el("p", { class: "dim" }, "No finished trade in this month."))),
+      !PHONE && btn("Save the journal for a spreadsheet", { action: "save_report" })];
+  },
+  "Alerts": () => [h1("Alerts", PHONE ? "Wick tells you by a notification." : "Wick shows a notification on your screen."),
+    el("section", { class: "panel" }, s.alerts.kinds.map((k) => el("label", { class: "switch" }, el("input", { type: "checkbox", checked: k.on && (!k.plus || s.plus.on), disabled: (k.plus && !s.plus.on) || s.streaming, onchange: (e) => act({ action: "alert", kind: k.key, on: e.target.checked }) }), el("span", {}, k.text, k.plus && !s.plus.on && el("small", {}, " (Wick Plus)")))),
+      !s.streaming && btn("Send a test", { action: "alert_test" })),
+    !PHONE && !s.streaming && el("section", { class: "panel" }, el("h2", {}, "On your phone too"), !s.plus.on ? needPlus() : s.alerts.phone ? [el("ol", { class: "steps" }, el("li", {}, "Install the free app ntfy on your phone."), el("li", {}, "Press + there and enter this name: ", el("code", {}, s.alerts.phone)), el("li", {}, "Press Send a test above.")),
+        el("p", {}, el("small", {}, "Whoever knows this name can read the alerts, so keep it to yourself. They never contain amounts of money. They travel through ntfy.sh, a service of its own.")), btn("Stop sending to the phone", { action: "alert_phone", on: false })]
+      : [el("p", {}, "Through the free app ntfy, without an account. Not needed if Wick itself trades on your phone."), btn("Set it up", { action: "alert_phone", on: true })]),
+    el("h2", {}, "Latest"), s.alerts.list.length ? el("ul", { class: "steps" }, s.alerts.list.map((a) => el("li", {}, el("small", {}, clock(a.at) + " "), el("b", {}, dot(a.title)), " ", a.text))) : el("p", { class: "dim" }, "None yet.")],
+  "Wick Plus": () => [h1("Wick Plus", s.plus.on ? `On until ${day(s.plus.until)}, ${s.plus.left} ${s.plus.left === 1 ? "day" : "days"} left.` : s.plus.until ? `Ended on ${day(s.plus.until)}. ${s.bot.name} keeps running its rule without it.` : "90 days come with every Wick robot."),
+    s.streaming ? el("p", {}, "Hidden on stream.") : [
+    el("section", { class: "panel" }, el("h2", {}, "What it adds"), el("ul", { class: "steps" }, [["AI second opinion. ", "OG, Wick's own AI, reads each idea and says in plain words what speaks for it and against it."], ["More alerts. ", "New ideas, prices close to a stop, large moves, new reports" + (PHONE ? "." : ", and all of them on your phone.")], ["Monthly report. ", "Every account and every trade, with its reason."]].map(([a, b]) => el("li", {}, el("b", {}, a), b))),
+      el("p", { class: "dim" }, "Rules, limits, stops, and alerts about your orders and losses never need it.")),
+    el("section", { class: "panel" }, el("h2", {}, s.plus.until ? "Add more days" : "Enter your code"), field("plus-code", "Your code, it starts with WICK-PLUS", { spellcheck: "false", autocapitalize: "off" }), el("button", { class: "primary", onclick: async () => { const code = $("#plus-code").value; $("#plus-code").value = ""; if (!(await act({ action: "plus_code", code }))) $("#plus-code").value = code; } }, "Switch on"),
+      el("p", {}, el("small", {}, s.plus.on ? "New days are added at the end." : "The days start when you enter it."))),
+    el("section", { class: "panel" }, el("h2", {}, "AI second opinion"), el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.plus.ai, onchange: (e) => act({ action: "ai_outside", on: e.target.checked }) }), el("span", {}, "Ask OG about every idea")),
+      s.plus.on && s.plus.ai && s.plus.ai_off && el("p", {}, dot(s.plus.ai_off)), el("p", {}, el("small", {}, `It runs on the maker's own equipment, not on this ${HERE}. Wick sends your Plus code, the market, and rounded changes of finished prices. Your keys, balances, amounts and orders never leave.`)))]],
   "Risk": () => [h1("Risk", "One choice for all new trades. Open trades keep their stop."),
     el("div", { class: "cards" }, Object.entries(s.levels).map(([k, l]) => el("button", { class: "pick", "aria-pressed": String(s.risk === k), onclick: () => act({ action: "risk", level: k }) }, el("b", {}, l.name), el("p", {}, l.text),
       facts({ "Lost if a stop is hit": "up to " + pct(l.risk), "Largest position": pct(l.position * s.bot.part, 0), "Daily loss stop": pct(l.daily, 0), "Fall stop": pct(l.fall, 0) })))),
@@ -177,9 +214,28 @@ const pages = {
       [PHONE ? "What happens while the app is closed?" : "What happens when the companion is closed?", PHONE ? "Wick looks at the market in the background, see More, Phone. With real money, and at a connected practice account, the stop of every open trade rests at the platform and works even with the phone off. Stops of Wick's own practice account are checked only when Wick looks." : "Nothing is bought, and stops of Wick's own practice account are not watched. With real money, and at a connected practice account, the stop of every open trade rests at the platform and also works while the computer is off. After the next start Wick checks all open trades first."],
       ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
       ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, no bot that gained did better than simply holding the same markets, but most fell less on the way. On currencies every active rule lost money, and in 2026 the crypto bots lost too. The results are public in wick/docs/ACTIVITY.md."], ["Which strategies are inside?", "Known ideas such as Connors RSI2 and price breakouts, and two rules of popular open source bots that passed our test: RSI2 of jesse (MIT licence) and Simple of freqtrade (GPL-3.0). Those projects have not checked or endorsed Wick. Sources: wick/docs/ACTIVITY.md."], ["Is Wick open source?", "The software is: GPL-3.0, so anyone can read, change and share it. The robot designs are public too, but not for resale: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
+    el("section", { class: "panel" }, el("h2", {}, "Terms and licences"), el("p", {}, `You accepted version ${s.terms.version} of the Terms of Use on ${day(s.terms.at)}.`), el("details", {}, el("summary", {}, "Read the terms"), termsText()),
+      el("details", {}, el("summary", {}, "Open source licences"), el("p", {}, "Wick's software is under the GNU General Public License, version 3. It is built with:"), el("ul", { class: "steps" }, LICENCES.map(([a, b, c]) => el("li", {}, el("a", { href: c, target: "_blank", rel: "noreferrer" }, a), `, ${b}`))))),
     !PHONE && el("section", { class: "panel" }, el("h2", {}, "Close Wick"), el("p", {}, "Closing this tab leaves Wick running, so stops stay watched. This button ends it."), btn("Close Wick", { action: "quit" })),
     el("p", { class: "dim" }, `Wick ${s.version}. This is not investment advice.`)],
 };
+
+const day = (iso) => new Date(iso).toLocaleDateString([], { dateStyle: "long" });
+const needPlus = () => el("div", {}, el("p", {}, s.plus.until ? "Your Wick Plus has ended." : "Part of Wick Plus. 90 days come with every Wick robot."), el("button", { onclick: () => go("Wick Plus") }, s.plus.until ? "Add more days" : "Enter your code"));
+const LICENCES = [["Python", "Python Software Foundation License", "https://docs.python.org/3/license.html"], ["NumPy", "BSD 3-Clause", "https://github.com/numpy/numpy/blob/main/LICENSE.txt"], ["tzdata", "Apache License 2.0", "https://github.com/python/tzdata"], ["certifi", "Mozilla Public License 2.0", "https://github.com/certifi/python-certifi"],
+  ...(PHONE === "android" ? [["Chaquopy", "MIT License", "https://github.com/chaquo/chaquopy"]] : PHONE ? [["Python Apple Support", "MIT License", "https://github.com/beeware/Python-Apple-support"]] : [["pySerial", "BSD 3-Clause", "https://github.com/pyserial/pyserial"], ["keyring", "MIT License", "https://github.com/jaraco/keyring"], ["PyInstaller", "GPL 2.0 with an exception for packed apps", "https://github.com/pyinstaller/pyinstaller"]]),
+  ["jesse, the rule RSI2", "MIT License", "https://github.com/jesse-ai/jesse"], ["freqtrade, the rule Simple", "GPL 3.0", "https://github.com/freqtrade/freqtrade-strategies"]];
+const termsText = () => el("div", { class: "terms", tabindex: 0 }, el("p", {}, `Version ${TERMS.version}. Effective ${TERMS.date}.`), el("p", {}, el("b", {}, TERMS.first)), TERMS.parts.map(([t, ...ps]) => [el("h2", {}, t), ps.map((p) => el("p", {}, p))]));
+// Before anything else. Until it is accepted Wick opens no trade, but what is held can be sold.
+function agree() {
+  const m = $("#main");
+  if (shown === "terms") return;
+  shown = "terms";
+  const next = el("button", { class: "primary", disabled: true, onclick: () => act({ action: "agree", version: TERMS.version, yes: true }) }, "Agree and continue");
+  m.replaceChildren(...[h1(s.terms.at ? "The Terms of Use have changed" : "Welcome to Wick", "Please read the Terms of Use first."), termsText(),
+    s.holdings?.length ? [el("p", {}, "Your open trades keep their stops while you read."), holdings()] : null,
+    el("div", { class: "start" }, el("label", { class: "switch" }, el("input", { type: "checkbox", id: "terms-yes", onchange: (e) => (next.disabled = !e.target.checked) }), el("span", {}, "I am 18 or older, I have read the Terms of Use, and I accept them.")), next)].flat(9).filter(Boolean));
+}
 
 const field = (id, text, more) => el("label", {}, text, el("input", { id, autocomplete: "off", ...more }));
 const FIRST = [["order", "Most for one trade", 25], ["day", "Most for all new trades of a day", 50], ["total", "Money for this bot in total", 100], ["loss", "Loss in a day that stops new trades", 10]];
@@ -251,9 +307,10 @@ function order() {
     d.replaceChildren(el("span", { class: "tag" }, real() ? "Real money" : s.account === "rehearsal" ? "Rehearsal, simulated broker" : "Practice, pretend money"), el("h1", { id: "order-title" }, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)),
       ...s.markets.filter((m) => m.symbol === o.symbol && o.opens).map((m) => el("p", {}, el("b", {}, `Bottom line: ${m.advice.word}. `), `${m.advice.why}. How sure: ${m.record ? m.record.sure.toLowerCase() : "low"}.`)),
       el("p", {}, o.text || o.why), facts({ "Amount": o.qty, "Order": "At market price", "Price now": o.price, "Fee": o.fee, [o.side === "BUY" ? "Total, estimated" : "You get, estimated"]: o.total, ...(o.stop ? { "Protective stop": o.stop } : {}) }),
-      el("p", {}, el("small", { id: "left" })), go, el("p", {}), el("button", { class: "quietbtn", onclick: () => act({ action: "cancel" }) }, "Cancel"));
+      el("div", { id: "second" }), el("p", {}, el("small", { id: "left" })), go, el("p", {}), el("button", { class: "quietbtn", onclick: () => act({ action: "cancel" }) }, "Cancel"));
     if (!d.open) d.showModal();
   }
+  $("#second").replaceChildren(...[o.opens && second(o.symbol, true)].flat(9).filter(Boolean));
   $("#left").textContent = `New price in ${o.left} seconds. Not sent if the price moves more than 0.5%.`;
 }
 $("#order").addEventListener("cancel", (e) => { e.preventDefault(); act({ action: "cancel" }); });
@@ -271,17 +328,18 @@ function draw(force) {
   for (const t of ["practice", "live"]) $("#tab-" + t).setAttribute("aria-selected", String(t === tab));
   $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : s.auto ? "Trading for you" : "Asks you first";
   $("#pause").textContent = s.paused ? "Resume" : "Pause"; $("#pause").className = s.paused ? "primary" : "";
-  $("#side").hidden = !PHONE && tab === "live"; document.body.classList.toggle("welcome", !!s.phone?.first); $(".body").classList.toggle("wide", tab === "live");
+  $("#side").hidden = !PHONE && tab === "live"; document.body.classList.toggle("welcome", !!s.phone?.first || !s.terms.agreed); $(".body").classList.toggle("wide", tab === "live");
   $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": (x === part || (x === "More" && part in MORE)) && tab === "practice" ? "page" : false, onclick: () => go(x) }, PHONE && icon(x), PHONE ? { Overview: "Home", Connections: "Accounts" }[x] || x : x)));
-  if (s.phone?.first) { welcome(force); return; }
   order();
+  if (!s.terms.agreed) { agree(); return; }
+  if (s.phone?.first) { welcome(force); return; }
   // Leave the page alone while somebody types or when nothing changed.
   const { offer, ...rest } = s, key = tab + part + JSON.stringify(rest, (k, v) => (k === "age" ? undefined : v)), m = $("#main"), typing = m.contains(document.activeElement) && document.activeElement.matches("input");
   if (m.querySelector(".hold.on") || (!force && (key === shown || typing))) return;
   const kept = Object.fromEntries([...m.querySelectorAll("input[id]")].filter((x) => x.value !== x.defaultValue).map((x) => [x.id, x.value]));
   shown = key;
   const at = [...m.querySelectorAll("button")].indexOf(document.activeElement);
-  const bars = [tab === "practice" && real() ? el("div", { class: "bar" }, el("span", {}, el("b", {}, "Real money. "), `The buttons${PHONE ? "" : " and the robot"} use your account at ${s.account_name}.`), btn("Back to practice", { action: "account", to: "practice" })) : null, s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
+  const bars = [tab === "practice" && real() ? el("div", { class: "bar" }, el("span", {}, el("b", {}, "Real money. "), `The buttons${PHONE ? "" : " and the robot"} use your account at ${s.account_name}.`), btn("Back to practice", { action: "account", to: "practice" })) : null, s.plus.soon && !s.streaming ? el("div", { class: "bar" }, el("span", {}, `Wick Plus ends in ${s.plus.left} ${s.plus.left === 1 ? "day" : "days"}. The bot keeps running its rule without it.`)) : null, s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
   m.replaceChildren(...[bars, tab === "live" ? live() : pages[part]()].flat(9).filter(Boolean));
   for (const [id, v] of Object.entries(kept)) { const x = document.getElementById(id); if (x) x.value = v; }          // what the owner typed survives a refresh
   if (at >= 0) m.querySelectorAll("button")[at]?.focus();
@@ -299,7 +357,7 @@ $("#pause").addEventListener("click", () => act({ action: s.paused ? "resume" : 
 for (const t of ["practice", "live"]) $("#tab-" + t).addEventListener("click", () => { tab = t; draw(true); });
 if (PHONE) {
   // Android's back key: close the order, then the inner page, then leave Wick.
-  window.wickBack = () => { if (s?.offer) act({ action: "cancel" }); else if (!s || s.phone.first || (tab === "practice" && part === "Overview")) return false; else go(part in MORE && tab === "practice" ? "More" : "Overview"); return true; };
+  window.wickBack = () => { if (s?.offer) act({ action: "cancel" }); else if (!s || !s.terms.agreed || s.phone.first || (tab === "practice" && part === "Overview")) return false; else go(part in MORE && tab === "practice" ? "More" : "Overview"); return true; };
   document.body.classList.add("phone", PHONE);
   // Pages of the platforms open in the phone's browser, never inside Wick.
   addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (a) { e.preventDefault(); tell("open", a.href); } });

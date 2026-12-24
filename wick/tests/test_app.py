@@ -18,7 +18,7 @@ import pytest
 
 from wick_companion import app as appmod
 from wick_companion import feeds as F
-from wick_companion import forecast, keys, live, record, rules
+from wick_companion import forecast, keys, live, record, rules, terms
 from wick_companion.bots import BOTS, kind
 from wick_companion.bridge import MODELS, Bridge
 from wick_companion.desk import LiveRefused, Refused
@@ -463,7 +463,7 @@ def test_rehearsal_daily_loss():
 # --- the window ---
 class Settings:
     def __init__(self, **v):
-        self.v = v
+        self.v = {"terms": {"version": terms.VERSION, "at": "2026-12-01T12:00:00+00:00"}, **v}
 
     def save(self, k, v):
         self.v[k] = v

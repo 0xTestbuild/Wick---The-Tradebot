@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
       - run: python -m pip install numpy==${{ matrix.numpy }} tzdata certifi pyserial keyring pytest
-      - run: python -m pytest -q wick/tests/test_phone.py wick/tests/test_app.py wick/tests/test_live.py wick/tests/test_platforms.py wick/tests/test_signin.py wick/tests/test_active.py wick/tests/test_popular.py
+      - run: python -m pytest -q wick/tests/test_phone.py wick/tests/test_app.py wick/tests/test_live.py wick/tests/test_platforms.py wick/tests/test_signin.py wick/tests/test_active.py wick/tests/test_popular.py wick/tests/test_plus.py
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 45

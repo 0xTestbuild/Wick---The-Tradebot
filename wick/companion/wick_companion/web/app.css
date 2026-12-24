@@ -23,7 +23,7 @@ h1{font-size:26px;margin:0 0 4px;line-height:1.25}h2{font-size:18px;margin:28px 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 16px}
 .big{font-size:40px;font-weight:650;line-height:1.15;letter-spacing:-.01em}
 .row{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}.row>.grow{flex:1 1 220px;min-width:0}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 24px;margin:16px 0 0}.facts dt{color:var(--dim);font-size:14px}.facts dd{margin:0;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 24px;margin:16px 0 0}.facts+*{margin-top:14px}.facts dt{color:var(--dim);font-size:14px}.facts dd{margin:0;font-weight:600}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}.cards .panel{margin:0}
 .panel>h2:first-child{margin-top:0}a{color:inherit}.cards+*{margin-top:16px}.pick{text-align:left;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;padding:16px;border-radius:14px}.pick[aria-pressed=true]{border:2px solid var(--accent);padding:15px}.pick b{display:block}
 .bar{padding:12px 16px;border-radius:12px;border:1px solid var(--warn);margin:0 0 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
@@ -41,6 +41,9 @@ dialog .facts{grid-template-columns:1fr 1fr}
 #note{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;max-width:min(560px,calc(100vw - 32px));z-index:9}#note:empty{display:none}
 @media (max-width:760px){header{padding:12px 16px;position:static}.tabs{order:3;width:100%}.tabs button{flex:1}.body{display:block}.side{position:static;flex-direction:row;overflow-x:auto;padding:10px 12px}.side button{white-space:nowrap}.side button[aria-current]{box-shadow:inset 0 -3px var(--accent)}main{padding:16px}.big{font-size:34px}}
 @media (prefers-reduced-motion:reduce){.hold.on i{transition:transform 1.2s steps(6)}}
+.second{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px}.second p{margin:0 0 6px}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}summary{cursor:pointer;padding:8px 0;min-height:40px}
+.terms{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;margin:0 0 16px}.terms h2{font-size:16px;margin:20px 0 6px}
 .word { font-size: 1.7rem; font-weight: 750; line-height: 1.25; }
 /* Inside the phone app */
 .phone{padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
@@ -57,4 +60,5 @@ dialog .facts{grid-template-columns:1fr 1fr}
 .phone .hold{min-height:60px;-webkit-user-select:none;-webkit-touch-callout:none}
 .head{display:flex;align-items:center;gap:10px}.head svg{width:44px;height:25px;border-radius:5px;background:#000}
 .welcome header,.welcome .side{display:none}.phone.welcome{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.phone.welcome main{padding-top:calc(24px + env(safe-area-inset-top))}
+.welcome .body{display:block}.welcome main{max-width:860px;margin:0 auto;padding-bottom:150px}.welcome .terms{max-height:none}.start label{max-width:860px;margin:0 auto 12px}.start>button{display:block;max-width:860px;margin:0 auto}
 .start{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}.start button{width:100%;min-height:52px}

@@ -70,12 +70,12 @@ class Account:
     total: dict[str, Decimal] = field(default_factory=dict)
 
 
-def http(method: str, url: str, headers: dict[str, str], body: bytes | None = None) -> tuple[int, bytes]:
+def http(method: str, url: str, headers: dict[str, str], body: bytes | None = None, wait: float = 8) -> tuple[int, bytes]:
     if not url.startswith("https://"):
         raise ValueError("only https")
     r = urllib.request.Request(url, data=body, headers={"User-Agent": "Wick-Companion", **headers}, method=method)
     try:
-        with urllib.request.urlopen(r, timeout=8, context=trust()) as a:
+        with urllib.request.urlopen(r, timeout=wait, context=trust()) as a:
             return a.status, a.read(20_000_000)
     except urllib.error.HTTPError as e:
         return e.code, e.read(1_000_000)
