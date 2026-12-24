@@ -28,11 +28,27 @@ Raster has the fewest pieces, and its screen, dial and Pause key sit on one flat
 
 Swappable accents: Shiftforge nose panels and plates, Nightveil sash, Raster feet, cat hip patch, drake wing membrane.
 
+## Ready plates
+
+`hardware/cad/plates.py` arranges the pieces of each robot on plates, one filament per plate, writes them as 3MF and slices each one. Near colours share a roll: 19 rolls cover all six robots. Four plates use 0.16 mm layers and two are solid, as listed in the script.
+
+| Robot | Plates | Hours | Grams |
+| --- | ---: | ---: | ---: |
+| Raster | 7 | 13.7 | 149 |
+| Keycap Cat | 10 | 21.8 | 236 |
+| Tux Terminal | 9 | 22.3 | 281 |
+| Vault Drake | 11 | 23.6 | 234 |
+| Nightveil | 9 | 31.9 | 364 |
+| Shiftforge | 7 | 36.8 | 380 |
+
+Slicer estimates from 2026-12-24 at 60 mm/s, with tree support and a 3 mm brim. Nothing has been printed.
+
 ## Shell shopping list
 
 | Item | Quantity per robot | Used for |
 | --- | ---: | --- |
-| M3 x 8 screw for plastic, pan head | 9 to 13, see [PARTS.md](PARTS.md) | Covers, body, carrier. Shiftforge takes 12 mm for the two hip screws and the four shoulder screws |
+| M3 x 8 screw for plastic, pan head | 9 to 13, see [PARTS.md](PARTS.md) | Covers, body, carrier. Shiftforge takes 12 mm for the two hip screws and the four shoulder screws, Raster 10 mm for its four rear screws, Drake 10 mm for the two body screws |
+| M2.5 x 5 screw for plastic | 4, Raster only | Black glass in the case |
 | M2.5 x 6 screw for plastic | 4 | Controller on its carrier |
 | M2.5 x 8 screw for plastic | 2 | Display clamp in the shell |
 | M2 x 5 machine screw | 2 | Clamp on the display's brass posts. Longer ones can touch the board |

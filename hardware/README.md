@@ -32,6 +32,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python motion.py                   # loose parts, turning dial, pressed keys
 .venv/bin/python build.py --model raster     # one robot only
 sudo apt install prusa-slicer && .venv/bin/python slice_estimate.py
+.venv/bin/python plates.py                    # ready plates as 3MF, one colour each
 .venv/bin/python stability.py && .venv/bin/python make_docs.py
 .venv/bin/python sections.py --out out
 .venv/bin/python render.py && .venv/bin/python render.py --lineup && .venv/bin/python sheets.py
