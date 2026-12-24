@@ -27,19 +27,10 @@ def place(node: str) -> tuple[int, int] | None:
     return ((a + c) // 2, (b + d) // 2) if c > a and d > b else None
 
 
-def other_program_hangs(x: str) -> bool:
-    """A slow emulator puts "Pixel Launcher isn't responding" over the app: answer Wait. If Wick hangs, the test fails."""
-    box = re.search(r' text="([^"]*) isn(?:\'|&apos;|&#39;|’)t responding"', x)
-    if not box:
-        return False
-    if box[1].startswith("Wick"):
-        picture("failed")
-        raise SystemExit("Wick does not respond")
-    wait = re.search(r'<node [^>]* text="Wait"[^>]*>', x)
-    if wait and place(wait[0]):
-        print(f"{box[1]} did not respond, answered Wait")
-        adb("shell", "input", "tap", *map(str, place(wait[0])))
-    return True
+def wick_failed() -> str:
+    """Android's own records of a crash or a hang of Wick. They outlive a restart of the phone."""
+    x = "".join(adb("shell", "dumpsys", "dropbox", "--print", tag, check=False).decode(errors="replace") for tag in ("data_app_anr", "data_app_crash", "data_app_native_crash"))
+    return x[-6000:] if APP in x else ""
 
 
 def find(pattern: str, seconds: float = 60) -> tuple[int, int]:
@@ -47,9 +38,6 @@ def find(pattern: str, seconds: float = 60) -> tuple[int, int]:
     end = time.monotonic() + seconds
     while True:
         x = screen()
-        if other_program_hangs(x):
-            time.sleep(1)
-            x = screen()
         for n in re.findall(r"<node [^>]*>", x):
             t = re.search(r' text="([^"]*)"', n)[1] or re.search(r'content-desc="([^"]*)"', n)[1]
             if re.search(pattern, t) and place(n):
@@ -57,6 +45,7 @@ def find(pattern: str, seconds: float = 60) -> tuple[int, int]:
         if time.monotonic() > end:
             picture("failed")
             print(re.findall(r' text="([^"]+)"', x))
+            print(wick_failed())
             print(adb("logcat", "-d", "-t", "400", check=False).decode(errors="replace"))
             raise SystemExit(f"Not on the screen: {pattern}")
         time.sleep(1)
@@ -83,6 +72,7 @@ def until(what: str, done, seconds: float) -> None:
     while not done():
         if time.monotonic() > end:
             picture("failed")
+            print(wick_failed())
             print(adb("logcat", "-d", "-t", "400", check=False).decode(errors="replace"))
             raise SystemExit(f"Did not happen: {what}. Notification: {notification()}")
         time.sleep(2)
@@ -93,6 +83,9 @@ def service() -> bool:
 
 
 def main() -> None:
+    # On a slow emulator "Pixel Launcher isn't responding" would lie over the app and catch the touches. Hangs of Wick are looked up at the end
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+    adb("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher", check=False)      # closes such a box that is already there
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
     find("Who trades for you", 120)
     picture("1-first-start")
@@ -140,8 +133,9 @@ def main() -> None:
     adb("shell", "input", "keyevent", "82", check=False)
     until("trading after a restart of the phone", lambda: service() and "Keycap Cat is trading for you" in notification(), 180)
     print("Goes on after a restart of the phone:", notification())
-    errors = [x for x in adb("logcat", "-d").decode(errors="replace").splitlines() if "FATAL EXCEPTION" in x or "Traceback" in x or f"ANR in {APP}" in x]
+    errors = [x for x in adb("logcat", "-d").decode(errors="replace").splitlines() if "FATAL EXCEPTION" in x or "Traceback" in x]
     assert not errors, errors
+    assert not wick_failed(), wick_failed()
     print("Everything worked")
 
 
