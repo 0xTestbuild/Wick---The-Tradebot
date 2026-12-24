@@ -56,7 +56,7 @@ jobs:
         if: always()
         with: { name: android-pictures, path: pictures, retention-days: 14 }
   iphone:
-    runs-on: macos-latest
+    runs-on: macos-15-intel          # GitHub often has none of its newer Macs free
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

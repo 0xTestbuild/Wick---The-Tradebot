@@ -13,6 +13,7 @@ Python package `horizonlab` (in `src/`): trading research platform and paper tra
 - `.venv/bin/python -m horizonlab --help`: everything else; examples are in `README.md`
 - `.venv/bin/python -m horizonlab hourly`: one pass of the hourly bot on the OANDA practice account, `--check` sends nothing. Only one bot per account, and one thread runs it: see the project memory
 - `.venv/bin/wick`: the companion app, real prices and pretend money
+- `wick/phone`: the same program as an Android and iPhone app, see `wick/phone/README.md`. A change in `wick/companion` changes the phone apps too
 - `bash wick/run_tests.sh`: tests of the Wick robot program and companion, about 45 seconds. Needs `pip install -e "wick/companion[virtual]"` and one run of `wick/tools/build_firmware.py`. Start with `wick/README.md`
 
 ## Rules from the owner's assignment

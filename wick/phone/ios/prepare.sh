@@ -12,8 +12,10 @@ fetch() {   # address, checksum
 fetch "https://www.python.org/ftp/python/$PY/python-$PY-iOS-XCframework.tar.gz" 68e98ab35cc0643ba3a227a8c7768da45c2a5e67dbe1bc26598537e96680fd19
 if [ ! -d support/Python.xcframework ]; then tar xzf "support/get/python-$PY-iOS-XCframework.tar.gz" -C support; rm -rf support/testbed; fi
 for k in iphoneos iphonesimulator; do
+  arch=arm64
+  if [ "$k" = iphonesimulator ]; then arch=$(uname -m); fi        # the simulator runs on the processor of this Mac
   rm -rf "support/app_packages.$k"
-  python3 -m pip install -q --disable-pip-version-check --no-deps --require-hashes --only-binary=:all: --platform "ios_17_0_arm64_$k" --python-version 3.15 --implementation cp --abi cp315 \
+  python3 -m pip install -q --disable-pip-version-check --no-deps --require-hashes --only-binary=:all: --platform "ios_17_0_${arch}_$k" --python-version 3.15 --implementation cp --abi cp315 \
     --index-url https://pypi.org/simple --extra-index-url https://pypi.anaconda.org/beeware/simple --target "support/app_packages.$k" -r ../requirements-ios.txt
   rm -rf "support/app_packages.$k/bin" "support/app_packages.$k"/numpy/{_core,lib,linalg,fft,random,ma,polynomial,matrixlib,typing,testing,f2py}/tests "support/app_packages.$k"/numpy/{tests,f2py}
 done
