@@ -22,17 +22,38 @@ def screen() -> str:
     return adb("exec-out", "cat", "/sdcard/screen.xml", check=False).decode(errors="replace")
 
 
+def place(node: str) -> tuple[int, int] | None:
+    a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+    return ((a + c) // 2, (b + d) // 2) if c > a and d > b else None
+
+
+def other_program_hangs(x: str) -> bool:
+    """A slow emulator puts "Pixel Launcher isn't responding" over the app: answer Wait. If Wick hangs, the test fails."""
+    box = re.search(r' text="([^"]*) isn(?:\'|&apos;|&#39;|’)t responding"', x)
+    if not box:
+        return False
+    if box[1].startswith("Wick"):
+        picture("failed")
+        raise SystemExit("Wick does not respond")
+    wait = re.search(r'<node [^>]* text="Wait"[^>]*>', x)
+    if wait and place(wait[0]):
+        print(f"{box[1]} did not respond, answered Wait")
+        adb("shell", "input", "tap", *map(str, place(wait[0])))
+    return True
+
+
 def find(pattern: str, seconds: float = 60) -> tuple[int, int]:
     """The middle of the first thing on the screen whose text fits."""
     end = time.monotonic() + seconds
     while True:
         x = screen()
+        if other_program_hangs(x):
+            time.sleep(1)
+            x = screen()
         for n in re.findall(r"<node [^>]*>", x):
             t = re.search(r' text="([^"]*)"', n)[1] or re.search(r'content-desc="([^"]*)"', n)[1]
-            if re.search(pattern, t):
-                a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
-                if c > a and d > b:
-                    return (a + c) // 2, (b + d) // 2
+            if re.search(pattern, t) and place(n):
+                return place(n)
         if time.monotonic() > end:
             picture("failed")
             print(re.findall(r' text="([^"]+)"', x))
@@ -119,7 +140,7 @@ def main() -> None:
     adb("shell", "input", "keyevent", "82", check=False)
     until("trading after a restart of the phone", lambda: service() and "Keycap Cat is trading for you" in notification(), 180)
     print("Goes on after a restart of the phone:", notification())
-    errors = [x for x in adb("logcat", "-d").decode(errors="replace").splitlines() if "FATAL EXCEPTION" in x or "Traceback" in x]
+    errors = [x for x in adb("logcat", "-d").decode(errors="replace").splitlines() if "FATAL EXCEPTION" in x or "Traceback" in x or f"ANR in {APP}" in x]
     assert not errors, errors
     print("Everything worked")
 
