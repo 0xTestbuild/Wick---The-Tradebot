@@ -77,7 +77,7 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
           cp "$RUNNER_TEMP/wick.log" build/pictures/wick.log || true
-          grep -A15 -E "Traceback|Error|Wick: " "$RUNNER_TEMP/wick.log" | head -80 || true
+          grep -A15 -E "Traceback|\(Python\)" "$RUNNER_TEMP/wick.log" | head -80 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-pictures, path: wick/phone/ios/build/pictures, retention-days: 14 }
