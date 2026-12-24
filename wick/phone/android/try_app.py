@@ -22,6 +22,12 @@ def screen() -> str:
     return adb("exec-out", "cat", "/sdcard/screen.xml", check=False).decode(errors="replace")
 
 
+def attribute(node: str, name: str) -> str:
+    """Android writes a value that holds a double quote between single ones."""
+    m = re.search(rf""" {name}=(?:"([^"]*)"|'([^']*)')""", node)
+    return (m[1] or m[2] or "") if m else ""
+
+
 def place(node: str) -> tuple[int, int] | None:
     a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
     return ((a + c) // 2, (b + d) // 2) if c > a and d > b else None
@@ -51,7 +57,7 @@ def find(pattern: str, seconds: float = 60) -> tuple[int, int]:
             time.sleep(1)
             x = screen()
         for n in re.findall(r"<node [^>]*>", x):
-            t = re.search(r' text="([^"]*)"', n)[1] or re.search(r'content-desc="([^"]*)"', n)[1]
+            t = attribute(n, "text") or attribute(n, "content-desc")
             if re.search(pattern, t) and place(n):
                 return place(n)
         if time.monotonic() > end:
