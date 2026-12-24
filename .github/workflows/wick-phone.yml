@@ -82,6 +82,7 @@ jobs:
         if: always()
         with: { name: iphone-pictures, path: wick/phone/ios/build/pictures, retention-days: 14 }
       - name: Build for a real iPhone, without a signature
+        if: always()
         working-directory: wick/phone/ios
         run: |
           set -o pipefail
