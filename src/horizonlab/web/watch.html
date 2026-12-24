@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wick live watcher</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14161a);--panel:light-dark(#f2f5fa,#1d2127);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5b626c,#a5abb4);--line:light-dark(#dde1e7,#343940);--blue:light-dark(#1b63b8,#8ec0f8);--red:light-dark(#b3292a,#ff8f8f);--green:light-dark(#17713a,#67d483);--amber:light-dark(#7d5200,#f0c460);--amberbg:light-dark(#fff3d4,#3a2d0c)}
+*{box-sizing:border-box;min-width:0}body{margin:0 auto;max-width:1120px;padding:20px 20px 60px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:var(--panel);padding:12px 16px;border-radius:8px}h1{font-size:19px;margin:0}h2{font-size:21px;margin:30px 0 8px}
+#s::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--green);margin-right:8px}#s.off{color:var(--red);font-weight:600}#s.off::before{background:var(--red);border-radius:2px}
+.demo{margin-left:auto;color:var(--soft)}.sum{display:flex;flex-wrap:wrap;gap:8px 44px;margin:20px 0 0}.sum span{display:block;color:var(--soft);font-size:15px}.sum b{font-size:32px;line-height:1.2}
+#news{background:var(--amberbg);color:var(--amber);border-radius:8px;padding:12px 16px;margin:16px 0 0;font-weight:600}
+.row{display:grid;gap:4px 18px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.px{grid-template-columns:90px minmax(60px,1fr) 100px 100px 120px}.tr{grid-template-columns:90px minmax(0,1fr) 110px}
+.row>:last-child{text-align:right}.soft{color:var(--soft);font-size:15px}.pos{color:var(--blue)}.neg{color:var(--red)}.num{text-align:right;border-radius:5px;padding:2px 6px;transition:background-color .6s}.num.up{background:color-mix(in srgb,var(--green) 28%,transparent);transition:none}.num.down{background:color-mix(in srgb,var(--red) 28%,transparent);transition:none}
+svg{display:block;width:100%;height:34px}polyline{fill:none;stroke:var(--blue);stroke-width:1.6;vector-effect:non-scaling-stroke}.stale{opacity:.5}p{max-width:72ch}[hidden]{display:none!important}
+@media(max-width:640px){h2+.px{display:none}.px{grid-template-columns:76px 1fr 1fr}.px svg,.px .soft{grid-column:1/-1;text-align:left}.demo{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.num{transition:none}}
+</style></head><body>
+<header><h1>Wick live watcher</h1><span id="s" class="off" role="status">Connecting</span><span class="demo">OANDA practice account, demo money. This page only reads.</span></header>
+<div id="news" role="status" hidden></div>
+<main id="m" hidden>
+<div class="sum"><div><span>OANDA bot</span><b id="v"></b></div><div><span>Result so far</span><b id="r"></b></div><div><span>Open trades</span><b id="n"></b></div></div>
+<p id="other" class="neg" hidden></p>
+<h2>Open now</h2><div id="open"></div>
+<h2>Live prices</h2><div class="row px soft"><span>Pair</span><span>Last 3 hours</span><span class="num">Sell at</span><span class="num">Buy at</span><span>Last change</span></div><div id="px"></div>
+<h2>Finished trades</h2><div id="done"></div>
+<p class="soft">The bot decides once an hour, a few minutes after the full hour. A trade, a sale or a stop that OANDA carries out in between shows here about a second later. The six characters trade in a simulation of their own, so they are on the Wick dashboard and not here.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const usd=x=>{x=Number(x);return(x<0?"-":"")+"$"+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})},gain=x=>(Number(x)>0?"+":"")+usd(x),sign=x=>Number(x)<0?"neg":"pos"
+const time=x=>new Date(x).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit"}),pair=p=>p.replace("_","/")
+let seen=null,last={},fails=0
+function line(v){const s=document.createElementNS("http://www.w3.org/2000/svg","svg"),p=document.createElementNS("http://www.w3.org/2000/svg","polyline"),a=Math.min(...v),b=Math.max(...v)
+ s.setAttribute("viewBox","0 0 100 34");s.setAttribute("preserveAspectRatio","none");s.setAttribute("aria-hidden","true");p.setAttribute("points",v.map((y,i)=>`${100*i/Math.max(1,v.length-1)},${b>a?31-28*(y-a)/(b-a):17}`).join(" "));s.append(p);return s}
+function trade(t){const d=E("div","row tr"),m=E("div"),units=Number(t.units).toLocaleString("en-US")
+ m.append(E("div","",`Bought ${units} at ${t.buy}`+(t.sold_at?`, sold at ${t.sell}`:"")),E("div","soft",t.sold_at?`${time(t.bought_at)} to ${time(t.sold_at)}${t.at_stop?". The stop at OANDA was reached.":""}`:`${time(t.bought_at)}. Stop at ${t.stop||"none"}`))
+ d.append(E("b","",pair(t.pair)),m,E("b",sign(t.result),gain(t.result)));return d}
+function list(id,rows,none){$(id).replaceChildren(...(rows.length?rows:[E("p","soft",none)]))}
+function news(s){const now=new Map([...s.open,...s.closed].map(t=>[t.id,t]))
+ if(seen){const n=[];for(const[i,t]of now){const o=seen.get(i);if(!o)n.push(`Bought ${pair(t.pair)} at ${t.buy}, ${time(t.bought_at)}`);if(t.sold_at&&!(o&&o.sold_at))n.push(`Sold ${pair(t.pair)} at ${t.sell}, result ${gain(t.result)}, ${time(t.sold_at)}`)}
+  if(n.length){$("news").textContent="New: "+n.join(". ");$("news").hidden=false}}
+ seen=now}
+function off(t){$("s").textContent=t;$("s").className="off";$("m").classList.add("stale")}
+function draw(s){
+ if(s.prices){news(s);$("m").hidden=false;$("v").textContent=usd(s.value);$("r").textContent=gain(s.result);$("r").className=sign(s.result);$("n").textContent=s.open.length
+  $("other").hidden=!s.other;$("other").textContent=`The account also holds ${s.other} open trade${s.other==1?"":"s"} that this bot did not make. Not counted here.`
+  list("open",s.open.map(trade),"Nothing is open. The bot waits for the next hour.");list("done",s.closed.map(trade),"No finished trade yet.")
+  $("px").replaceChildren(...s.prices.map(q=>{const d=E("div","row px"),o=last[q.pair]||q,c=(a,b)=>"num"+(Number(a)>Number(b)?" up":Number(a)<Number(b)?" down":"");last[q.pair]=q
+   d.append(E("b","",pair(q.pair)),line(q.line),E("span",c(q.bid,o.bid),q.bid),E("span",c(q.ask,o.ask),q.ask),E("span","soft",q.open?new Date(q.at).toLocaleTimeString("en-US"):"Market closed"));return d}))}
+ if(!s.live||s.age>8)return off(s.live?"Not live: the last look is "+Math.round(s.age)+" seconds old":(s.prices?"Not live. ":"")+s.text)
+ $("s").textContent="Live";$("s").className="";$("m").classList.remove("stale")}
+async function go(){try{const r=await fetch("/state",{cache:"no-store"});if(!r.ok)throw 0;draw(await r.json());fails=0}catch(e){if(++fails>2)off("The watcher has stopped. Start it again on this computer.")}setTimeout(go,1000)}
+go()
+</script></body></html>
