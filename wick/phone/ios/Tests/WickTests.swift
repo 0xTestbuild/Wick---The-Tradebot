@@ -9,6 +9,13 @@ final class WickTests: XCTestCase {
         add(a)
     }
 
+    /// Touches the middle of the element on the screen. XCTest's own `tap` gives up after the app was in the background, because iOS then
+    /// has an empty text input window over the page. The touch itself is a real one: if the page did not react, the next step would fail.
+    private func touch(_ e: XCUIElement) {
+        XCTAssertTrue(e.waitForExistence(timeout: 20))
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     func testFirstStartPricesAndBackground() {
         continueAfterFailure = false
         let app = XCUIApplication(), web = app.webViews
@@ -35,15 +42,14 @@ final class WickTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         sleep(25)
         app.activate()
-        web.buttons["More"].tap()
-        XCTAssertTrue(web.staticTexts["Phone"].waitForExistence(timeout: 20))
-        web.staticTexts["Phone"].tap()
+        touch(web.buttons["More"])
+        touch(web.staticTexts["Phone"])
         XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last look in the background'")).firstMatch.waitForExistence(timeout: 20))
         picture("4 background")
         app.terminate()
         app.launch()
         XCTAssertTrue(web.staticTexts["Trading for you"].waitForExistence(timeout: 90), "it does not go on after a restart")
-        web.buttons["Live account"].tap()
+        touch(web.buttons["Live account"])
         XCTAssertTrue(web.staticTexts["Binance.US"].waitForExistence(timeout: 20))
         picture("5 live account")
     }

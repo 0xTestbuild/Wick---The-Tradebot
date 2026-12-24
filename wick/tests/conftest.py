@@ -151,6 +151,12 @@ class Bench:
         self.noticed()
         self.wait(0.08)
 
+    def tap(self) -> None:
+        """A short press of the dial. The robot counts only presses under 0.6 s by its own clock, which `key` can't promise on a slow computer."""
+        self.robot.do(tap=True)
+        self.noticed(3)                 # down in one round, up in the next
+        self.wait(0.08)
+
     def turn(self, n: int) -> None:
         self.robot.do(turn=n)
         self.noticed(5)                 # see the turn, tell the companion, get the answer, draw it
