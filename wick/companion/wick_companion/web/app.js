@@ -3,7 +3,7 @@ const token = location.hash.slice(1), $ = (s) => document.querySelector(s);
 // Inside the phone app there is no web server: the page talks to the app around it.
 const PHONE = window.WickPhone ? "android" : window.webkit?.messageHandlers?.wick ? "ios" : "";
 const SECTIONS = PHONE ? ["Overview", "Market", "Trades", "Connections", "More"] : ["Overview", "Market", "Trades", "Reports", "Alerts", "AI check", "Risk", "Robot", "Connections", "Wick Plus", "Help"];
-const MORE = { Bots: "Choose who trades", Risk: "Safe, Balanced or Aggressive", "AI check": "A small model on this phone checks every idea", Alerts: "What Wick tells you by itself", Reports: "Your month, trade by trade", "Wick Plus": "Second opinion, more alerts, reports", Phone: "Background, notifications, streaming mode", Help: "First steps and answers" };
+const MORE = { Bots: "Choose who trades", Phone: "Background, notifications, streaming mode", Reports: "Your month, trade by trade", Alerts: "What Wick tells you by itself", "Wick Plus": "Second opinion, more alerts, reports", Risk: "Safe, Balanced or Aggressive", "AI check": "A small model on this phone checks every idea", Help: "First steps and answers" };
 const HERE = PHONE ? "phone" : "computer", answers = {};
 let asked = 0;
 window.wickAnswer = (n, text) => { answers[n]?.(text); delete answers[n]; };
