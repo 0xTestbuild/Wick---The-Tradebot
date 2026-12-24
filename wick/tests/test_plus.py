@@ -308,6 +308,21 @@ def test_an_invented_number_or_a_promise_is_no_answer(bad):
         opinion.answer(GOOD | bad, given)
 
 
+@pytest.mark.parametrize("text,numbers", [("six months and two years", [6, 2]), ("twenty-five percent", [25]), ("two hundred bars", [200]), ("one hundred and fifty days", [150]), ("three thousand four hundred", [3400]), ("fifty five", [55]), ("half of it, then twice", [0.5, 2]),
+    ("one of the averages", []), ("the two averages and the three figures", []), ("one more day", [1]), ("someone often attends to weight", []), ("two full years", [2]), ("one. Days passed", [])])
+def test_numbers_in_words_are_read(text, numbers):
+    assert opinion.spelled(text) == numbers
+
+
+def test_an_invented_number_in_words_is_no_answer():
+    given = opinion.words(question())                              # it speaks of 200 bars and of four days
+    for good in ("The price is above the average of two hundred bars.", "Of the two averages, one is close.", "It is higher than four days ago."):
+        assert opinion.answer(GOOD | {"reason": good}, given)
+    for bad in ("The market has risen for six months and two years.", "There is a seventy percent chance.", "It has doubled since the spring.", "It should hold for two weeks."):
+        with pytest.raises(ValueError):
+            opinion.answer(GOOD | {"reason": bad}, given)
+
+
 class Now:
     t = datetime(2026, 12, 24, tzinfo=timezone.utc)
 

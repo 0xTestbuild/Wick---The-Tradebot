@@ -23,7 +23,7 @@ Other answers: 401 code not valid, 402 Wick Plus has ended, 429 enough for today
 
 - **Never sent:** keys, account names, balances, amounts, orders, limits, forecasts, or anything the owner typed.
 - **Fixed shape:** `opinion.checked` refuses every other question, so a customer can't use the AI for something else or talk it into anything. The words for the model are made on the server by `opinion.words` from Wick's own texts.
-- **Checked answers:** `opinion.answer` runs on the server and again in the app. An answer with a number that was not in the question, a link, or a promise is thrown away. It can't notice a wrong conclusion in words.
+- **Checked answers:** `opinion.answer` runs on the server and again in the app. An answer with a number that was not in the question, in digits or in words, a link, or a promise is thrown away. It compares the number only, not what it counts, and it can't notice a wrong conclusion in words.
 
 ## Sign-in
 

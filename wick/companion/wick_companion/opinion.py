@@ -83,10 +83,54 @@ def words(m: dict[str, Any]) -> str:
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
+_ONES = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * n for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
+_LARGE = {"hundred": 100, "thousand": 1000, "million": 10**6, "billion": 10**9}
+_LOOSE = {"half": 0.5, "twice": 2, "double": 2, "doubled": 2, "triple": 3, "tripled": 3, "dozen": 12, "dozens": 12, "hundreds": 100, "thousands": 1000, "millions": 10**6, "billions": 10**9}
+_WORD = re.compile(r"[a-z]+|\d+(?:\.\d+)?|[%.,;:!?]")
+_UNIT = re.compile(r"(percent|%|times|fold|points?|bars?|hours?|days?|nights?|weeks?|months?|quarters?|years?|decades?|dollars?|cents?|euros?|out)$")
+
+
+def _unit(after: list[str]) -> bool:
+    """Is one of the next two words a unit, with no punctuation before it?"""
+    return any(_UNIT.match(x) for x in after[:1]) or len(after) == 2 and after[0].isalpha() and bool(_UNIT.match(after[1]))
+
+
+def spelled(text: str) -> list[float]:
+    """The numbers that are written as words. "One of them" or "the two averages" only count things, so one to three matter only before a unit."""
+    w, out, i = _WORD.findall(text.lower().replace("-", " ")), [], 0
+    while i < len(w):
+        if w[i] in _LOOSE:
+            out.append(float(_LOOSE[w[i]]))
+        if w[i] not in _ONES and w[i] not in _TENS and w[i] not in _LARGE:
+            i += 1
+            continue
+        whole, part, last = 0, 0, ""
+        while i < len(w):
+            x = w[i]
+            if x == "and" and last in _LARGE and i + 1 < len(w) and (w[i + 1] in _ONES or w[i + 1] in _TENS):
+                pass
+            elif x in _LARGE:
+                part = max(part, 1) * _LARGE[x]
+                if x != "hundred":
+                    whole, part = whole + part, 0
+                last = x
+            elif x in _TENS and last in ("", *_LARGE) or x in _ONES and (last in ("", *_LARGE) or last in _TENS and _ONES[x] in range(1, 10)):
+                part, last = part + _TENS.get(x, _ONES.get(x, 0)), x
+            else:
+                break
+            i += 1
+        n = whole + part
+        if n not in (1, 2, 3) or _unit(w[i:i + 2]):
+            out.append(float(n))
+    return out
+
+
 def numbers_fit(text: str, given: str) -> bool:
-    """Every number of an answer must be one of the numbers in the question, at most rounded. An invented figure makes the answer useless."""
-    have = [float(x) for x in _NUMBER.findall(given)]
-    return all(any(round(h, len(n.partition(".")[2])) == float(n) for h in have) for n in _NUMBER.findall(text.replace(",", "")))
+    """Every number of an answer, in digits or in words, must be one of the numbers in the question. Digits may be rounded. An invented
+    figure makes the answer useless."""
+    have = [float(x) for x in _NUMBER.findall(given)] + spelled(given)
+    return all(any(round(h, len(n.partition(".")[2])) == float(n) for h in have) for n in _NUMBER.findall(text.replace(",", ""))) and all(n in have for n in spelled(text))
 
 
 _NEVER = re.compile(r"https?:|www\.|[<>{}\[\]]|\b(guarantee\w*|certain(ly)? to|will (definitely|surely)|risk.free|can'?t lose|you should (buy|sell|invest))\b", re.I)
