@@ -52,4 +52,5 @@ The workflow `wick-phone.yml` builds both apps and uses them on a virtual Androi
 Not submitted. Both stores have special rules for apps that trade:
 
 - Apple says that trading apps [should be submitted by the financial institution](https://developer.apple.com/app-store/review/guidelines/) that performs the service, with the licences needed in each country (3.2.1 viii, 5.1.1 ix).
+- Apple does not allow [unlocking features with a code](https://developer.apple.com/app-store/review/guidelines/) (3.1.1), with exceptions for apps that belong to a device. So Wick Plus would need an in-app purchase or Apple's yes before the iPhone app goes into the store. The app shows no way to buy it.
 - Google asks for an [organization account](https://support.google.com/googleplay/android-developer/answer/13634885) for apps with financial services, and a declaration of the financial features.

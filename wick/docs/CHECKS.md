@@ -45,6 +45,20 @@
 | App without Python opens, shows real prices, closes | PASSED on Linux and on GitHub's Windows and macOS machines (macOS: commit 036e878, 2026-12-22 23:06 UTC) | `try_app.py` |
 | Practice run of the six robots | PASSED: real prices from Alpaca, OANDA practice and Kraken, one run at 23:28 UTC on 2026-12-22, and 60 days replayed in one step and in 97 steps with the same trades. No order goes anywhere | `python -m wick_companion.six --dir FOLDER`, `test_active.py` |
 
+## Wick Plus, 2026-12-24
+
+| Check | Result | How |
+| --- | --- | --- |
+| Codes: the seal by RFC 8032's example, damaged and foreign codes, 90 days from the entry, several codes one after the other, the end | PASSED | `test_plus.py` |
+| Terms: no trade before they are accepted, also not with the robot's button, a new version asks again, sales go on | PASSED | `test_plus.py` |
+| Alerts: each one once, free and Plus ones, switched off, no amounts to the outside or on stream | PASSED | `test_plus.py`, invented prices |
+| An alert through the real ntfy.sh and read back there | PASSED on 2026-12-24 | by hand |
+| Monthly report and journal against the ledger | PASSED | `test_plus.py` |
+| Second opinion: question without money or free text, invented numbers and promises refused, code as sign-in, trading goes on without an answer | PASSED with a stand-in for the AI only | `test_plus.py`, `ai/server.py` |
+| All new pages, light and dark, computer and narrow | PASSED, no script errors | Chromium |
+
+Not checked: OG itself, which does not exist yet for customers; a notification seen on a real Windows, Mac or Linux screen or on a phone; a code sent with a real order; a report over a whole real month.
+
 ## Not checked
 
 - The app on a person's own Windows or Mac, their warnings for unsigned programs, and a real robot on either: UNVERIFIED.
