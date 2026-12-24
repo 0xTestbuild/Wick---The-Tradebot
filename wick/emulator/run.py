@@ -69,6 +69,8 @@ def handler(world, web):
                 world.dial_position -= int(m["turn"])
             if "dial" in m:
                 world.dial_pressed = bool(m["dial"])
+            if m.get("tap"):
+                world.dial_tap = True
             if "pause" in m:
                 world.pause_pressed = bool(m["pause"])
             if "dial_present" in m:
