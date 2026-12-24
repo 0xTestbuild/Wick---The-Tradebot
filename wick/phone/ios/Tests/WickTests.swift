@@ -19,7 +19,8 @@ final class WickTests: XCTestCase {
     private func touch(_ app: XCUIApplication, _ start: String) {
         let e = thing(app, start, .button)
         XCTAssertTrue(e.waitForExistence(timeout: 30), "no button \(start)")
-        let f = e.frame
+        var f = e.frame
+        for _ in 0..<10 where f.isInfinite || f.isNull || f.isEmpty { usleep(300_000); f = e.frame }      // the page drew itself anew just now
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
     }
 
