@@ -88,6 +88,10 @@ Not checked: OG itself, which does not exist yet for customers; a notification s
 
 On a virtual Pixel with Android 15 (`phone/android/try_app.py`, workflow `wick-phone.yml`): first start, real coin prices from the internet, trading on in the background with its notification, an alarm set for the next look while the phone was forced to sleep, and going on by itself after a stopped app and after a restart of the phone.
 
+On a virtual iPhone SE with iOS 18.5 (`phone/ios/Tests/WickTests.swift`, same workflow, version 1.4.1, commit 36d80c0): first start, real coin prices from the internet, a last look when the app was closed, coming back to it, going on by itself after a stopped app, and the choice of platforms for real money. The build for real iPhones also succeeds, but without a signature it can't be installed. iOS never ran a planned background look in this test: when it does is up to iOS, and a virtual iPhone doesn't show it.
+
+Found by these tests and fixed in 1.4.1: on an iPhone the program did not start at all (its folders were missing from Python's search path), and a tap did nothing when the page refreshed in that moment (4 of 30 taps in a browser, now 0 of 30).
+
 Not checked: a real phone, a night of real sleep, a phone maker's battery saver, a filled trade on a phone, a connected account from a phone, and real money.
 
 ## Together with the rest of the repository
