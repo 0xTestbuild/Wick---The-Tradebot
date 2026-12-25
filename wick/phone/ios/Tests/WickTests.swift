@@ -28,8 +28,14 @@ final class WickTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication(), web = app.webViews
         app.launch()
+        // The terms come first. A web page's check box is a switch here, and its words are a text beside it
+        let agree = web.buttons["Agree and continue"], box = web.switches.firstMatch
+        XCTAssertTrue(agree.waitForExistence(timeout: 90))
+        picture("0 terms")
+        (box.exists ? box : web.staticTexts["I am 18 or older, I have read the Terms of Use, and I accept them."].firstMatch).tap()
+        agree.tap()
         let start = web.buttons["Start with Keycap Cat"]
-        XCTAssertTrue(start.waitForExistence(timeout: 90))
+        XCTAssertTrue(start.waitForExistence(timeout: 30))
         picture("1 first start")
         start.tap()
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")

@@ -17,14 +17,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from . import __version__, keys, live, pace
+from . import __version__, keys, live, notify, pace, reports, terms
+from .alerts import KINDS, PLUS, Alerts
 from .bots import BOTS, NAMES, kind
 from .bridge import AUTO_PHRASE, Bridge
 from .desk import D, LiveRefused, Refused, money, num
 from .exchange import BadKey, NoAnswer, Refusal
 from .feeds import SOURCES, Feeds
 from .link import candidates, probe
+from .opinion import Opinions
 from .platforms import PLATFORMS
+from .plus import WARN, Plus
 from .practice import PracticeDesk, describe
 from .risk import DEFAULT, LEVELS
 from .signin import SIGNED_IN, SignIn
@@ -66,6 +69,8 @@ class App:
         if x := settings.v.get("exchange"):                 # the one exchange of version 1.2
             settings.save("real", {"crypto": x, **settings.v.get("real", {})})
             settings.save("exchange", "")
+        self.plus, self.alerts, self.opinions = Plus(settings, self.feeds.now), Alerts(self, data / "alerts.json"), Opinions(self)
+        self.checked, self.month, self._made = -1e9, "", (-1e9, "", {})
         self.practice = self._practice()
         self.demo: live.Demo | None = None
         self.rehearsal: live.Rehearsal | None = None
@@ -87,7 +92,17 @@ class App:
         self.events = [{"at": datetime.now().astimezone().isoformat(timespec="seconds"), "text": text}, *self.events[:99]]
 
     def tell(self, desk: PracticeDesk, x: Any) -> None:
-        """A filled order or a finished trade. The phone app turns it into a notification."""
+        """A filled order or a finished trade."""
+        self.alerts.order(desk, x)
+
+    def notify(self, title: str, text: str) -> None:
+        """A message outside the window. The phone app has its own way."""
+        if self.threads:
+            notify.aside(lambda: notify.desktop(title, text))
+
+    def send_phone(self, topic: str, title: str, text: str) -> None:
+        if self.threads:
+            notify.aside(lambda: notify.phone(topic, title, text))
 
     # --- accounts ---
     def _practice(self) -> PracticeDesk:
@@ -117,7 +132,11 @@ class App:
     def _keep_going(self) -> None:
         """Trade for me goes on by itself after a start, a change of account or a lost cable. Only the owner's own pause stops it."""
         b = self.bridge
-        if b.auto and b.paused and not b.checking and not self.settings.v.get("held", False) and (b.why in ("START", "ACCOUNT CHANGED", "BOT CHANGED") or (b.why == "USB LOST" and (b.linked or self.model_seen is None))):
+        if not terms.agreed(self.settings):
+            if not b.paused:
+                b.pause("TERMS")                        # also when the robot's own button resumed it
+            return
+        if b.auto and b.paused and not b.checking and not self.settings.v.get("held", False) and (b.why in ("START", "ACCOUNT CHANGED", "BOT CHANGED", "TERMS") or (b.why == "USB LOST" and (b.linked or self.model_seen is None))):
             b.resume(app=True)
 
     def desks(self) -> list[PracticeDesk]:
@@ -335,6 +354,8 @@ class App:
             "risk": d.risk, "levels": {k: {"name": v.name, "text": v.text, "risk": float(v.risk), "position": float(v.position), "daily": float(v.daily), "fall": float(v.fall)} for k, v in LEVELS.items()},
             "ai_veto": d.ai_veto, "halt": d.halt(), "fallen": bool(d.get("fallen")), "sources": SOURCES, "stock_key": self.settings.v.get("stock_key", False), "problems": self.feeds.problem,
             "markets": [describe(d, s) for s in d.bot.symbols],
+            "terms": {"version": terms.VERSION, "agreed": terms.agreed(self.settings), "at": self.settings.v.get("terms", {}).get("at")},
+            "plus": self._plus_state(), "alerts": self._alert_state(hide), "opinions": {} if hide else {x: y for x in d.bot.symbols if (y := self.opinions.of(d, x))},
             "live_max": [str(live.MAX_ORDER), str(live.MAX_DAY), str(live.MAX_TOTAL)],
             "activation": {**{k: str(v) for k, v in asdict(reh.activation.limits).items()}, "until": reh.activation.until.isoformat()} if reh else None,
         }
@@ -350,9 +371,29 @@ class App:
             "finished": d.finished(), "values": [[r[0], float(r[1])] for r in d.db.execute("SELECT at, usd FROM value ORDER BY at DESC LIMIT 1000")][::-1],
             "offer": {**{k: v for k, v in o[2].items()}, "left": max(0, round(o[3] - b.clock())), "why": (o[1].ref or {}).get("why", ""), "text": (o[1].ref or {}).get("text", ""), "ai": (o[1].ref or {}).get("ai"),
                       "stop": money(o[1].price - D(str(o[1].ref["stop"]))) if o[1].opens else None, "digest": self._digest(o[2]), "opens": o[1].opens} if o else None,
-            "events": self.events,
+            "events": self.events, "reports": self._report(),
         }
         return out
+
+    def _plus_state(self) -> dict[str, Any]:
+        t, on = self.plus.until, self.plus.on
+        return {"on": on, "until": t.isoformat() if t else None, "left": self.plus.left, "soon": on and self.plus.left <= WARN, "ai": self.opinions.wanted, "ai_off": self.opinions.why_not}
+
+    def _alert_state(self, hide: bool) -> dict[str, Any]:
+        return {"kinds": [{"key": k, "text": t, "plus": k in PLUS, "on": k not in self.settings.v.get("alerts_off", [])} for k, t in KINDS.items()],
+                "phone": None if hide else self.settings.v.get("alerts_phone") or None, "list": [{"at": x["at"], "title": x["title"], "text": x["plain" if hide else "text"]} for x in self.alerts.list[:30]]}
+
+    def _report(self) -> dict[str, Any] | None:
+        """The month on the page. Counted again every 15 seconds, because the ledgers are read from the disk."""
+        if not self.plus.on:
+            return None
+        at, month, made = self._made
+        if pace.now() - at > 15 or month != self.month or not made:
+            have = reports.months(self.data)
+            show = self.month if self.month in have else have[0] if have else ""
+            made = {"months": [{"key": m, "title": reports.title(m)} for m in have], "shown": reports.make(self.data, show) if show else None}
+            self._made = (pace.now(), self.month, made)
+        return made
 
     @staticmethod
     def _digest(p: dict) -> str:
@@ -375,7 +416,9 @@ class App:
     def do(self, m: dict[str, Any]) -> str:
         """One action. Returns a sentence for the owner, or raises Refused or ValueError with one."""
         b, d, a = self.bridge, self.bridge.desk, m.get("action")
-        locked = b.streaming and a not in ("pause", "streaming", "quit")
+        if not terms.agreed(self.settings) and a not in ("agree", "pause", "quit", "streaming", "sell", "cancel") and not (a == "approve" and b.offer and not b.offer[1].opens):
+            raise Refused("Read and accept the Terms of Use first")
+        locked = b.streaming and a not in ("pause", "streaming", "quit", "agree")
         if locked:
             raise Refused("Streaming mode is on. Leave it first.")
         if a == "pause":
@@ -478,6 +521,42 @@ class App:
         elif a == "settle":
             if isinstance(d, live.AtPlatform):
                 d.settle(str(m.get("symbol")))
+        elif a == "agree":
+            terms.agree(self.settings, m, self.feeds.now())
+            self.log(f"Terms of Use {terms.VERSION} accepted by the owner")
+        elif a == "plus_code":
+            said = self.plus.add(str(m.get("code", ""))[:400])
+            self.log(said)
+            return said
+        elif a == "alert":
+            if m.get("kind") not in KINDS:
+                raise ValueError("Unknown alert")
+            self.settings.save("alerts_off", sorted(set(self.settings.v.get("alerts_off", [])) - {m["kind"]} | (set() if m.get("on") else {m["kind"]})))
+        elif a == "alert_phone":
+            if m.get("on") and not self.plus.on:
+                raise Refused("Alerts to your phone are part of Wick Plus")
+            self.settings.save("alerts_phone", notify.topic() if m.get("on") else "")
+        elif a == "alert_test":
+            self.notify("Wick", "This is how an alert looks.")
+            if (t := self.settings.v.get("alerts_phone")) and self.plus.on:
+                self.send_phone(t, "Wick", "This is how an alert looks.")
+            return "Sent. It should appear in a few seconds."
+        elif a == "ai_outside":
+            self.settings.save("ai_outside", bool(m.get("on")))
+        elif a == "ask_ai":
+            if w := self.opinions.why_not:
+                raise Refused(w)
+            self.opinions.ask(d, str(m.get("symbol")), again=True)
+        elif a == "report":
+            self.month = str(m.get("month"))
+        elif a == "save_report":
+            r = (self._report() or {}).get("shown")
+            if not r:
+                raise Refused("There is no report yet")
+            f = self.data / "reports" / f"wick-{r['month']}.csv"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(reports.table(r), encoding="utf-8")
+            return f"Saved: {f}"
         elif a == "quit":
             self.stop.set()
             return "Wick is closed. You can close this window."
@@ -606,6 +685,10 @@ class App:
                     for c in d.tick().closed:
                         self.log(f"{d.name}: closed {c.symbol}. {c.reason}")
                         self.tell(d, c)
+            if pace.now() - self.checked >= 2:
+                self.checked = pace.now()
+                self.alerts.check()
+                self.opinions.check()
 
     def run(self) -> None:
         self.feeds.start()

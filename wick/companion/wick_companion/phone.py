@@ -19,11 +19,10 @@ from typing import Any
 
 import numpy as np
 
-from . import keys, pace
+from . import keys, pace, terms
 from .app import WEB, App
-from .bots import BOTS, NAMES, kind
-from .bridge import closed_card
-from .desk import FILLED, Closed, usd
+from .bots import BOTS, kind
+from .desk import usd
 from .feeds import NY, Feeds
 from .live import AtPlatform
 from .rules import Bars
@@ -109,18 +108,9 @@ class PhoneApp(App):
         self.host, self.system, self.looked, self.broken = host, system, "", ""
         super().__init__(*a, **kw)
 
-    def tell(self, desk: Any, x: Any) -> None:
-        """Every finished order becomes a notification. The amounts stay hidden in streaming mode."""
-        if isinstance(x, Closed):
-            title = f"{self.bot.name} sold {NAMES.get(x.symbol, x.symbol)}"
-            big = closed_card(x)["big"]
-            text = "Open Wick to see the result." if self.bridge.streaming else f"{big[0]}{big[1:].lower()} after fees. {x.reason}."
-        elif x.state == FILLED and x.side == "BUY":
-            title = f"{self.bot.name} bought {NAMES.get(x.symbol, x.symbol)}"
-            text = "Open Wick to see the trade." if self.bridge.streaming else f"{usd(x.filled * x.price)} at {x.price:f}."
-        else:
-            return
-        self.host("notify", json.dumps({"title": title, "text": ("Real money. " if desk.mode == "LIVE" else "Practice. ") + text}))
+    def notify(self, title: str, text: str) -> None:
+        """Through the phone's own notifications."""
+        self.host("notify", json.dumps({"title": title, "text": text}))
 
     def state(self) -> dict[str, Any]:
         v = self.settings.v
@@ -128,7 +118,7 @@ class PhoneApp(App):
 
     def do(self, m: dict[str, Any]) -> str:
         a = m.get("action")
-        if a == "begin":                                # the first start: one choice, then the bot trades with pretend money
+        if a == "begin" and terms.agreed(self.settings):                                # the first start: one choice, then the bot trades with pretend money
             key = str(m.get("key"))
             if key not in BOTS:
                 raise ValueError("Unknown bot")
