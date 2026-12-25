@@ -108,7 +108,7 @@ class Binance:
         return symbol[:-4]
 
     def bars(self, symbol: str, size: str) -> Bars | None:
-        """The rules keep reading Alpaca's bars for coins, the ones that the rules were tested with."""
+        """The rules read the same finished days for everyone, from the app's own source."""
         return None
 
     def pair(self, symbol: str) -> str:

@@ -59,7 +59,7 @@ BOTS = {b.key: b for b in (
         0.8, "Lost 0.9% a year from 2015 to 2022 and 2.3% a year in 2026, tested on seven pairs. No currency rule we tried earned its costs. Best kept to practice money.", above200=True),
     Bot("tux", "Tux Terminal", "Cheerful scientist. Shows the working and the mistakes.", (*CRYPTO, *FUNDS), "ibs",
         "Buys when a day closes near its low while the price is above its 200 day average, and sells when a day closes near its high. " + SIMPLE, "SHORT", "#f5b820",
-        3.7, "Gained 3.4% a year from 2015 to 2022, with a fall of 32% on the way, and lost 4.9% a year in 2026.", above200=True, second="simple"),
+        3.7, "With coins and funds together it gained 3.4% a year from 2015 to 2022, with a fall of 32% on the way, and lost 4.9% a year in 2026.", above200=True, second="simple"),
     Bot("raster", "Raster", "1987 floor veteran. Buys the index when others get nervous.", tuple(FUNDS), "ibs",
         "Buys a US index fund when a day closes near its low, and sells when a day closes near its high. " + SIMPLE, "SHORT", "#50ff70",
         1.9, "Gained 3.7% a year from 2015 to 2022 and 6.4% a year in 2026, tested on the indices themselves. Holding them gained more and fell about twice as deep.", second="simple"),

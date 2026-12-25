@@ -27,6 +27,8 @@ console.log(JSON.stringify({status: r.status, to: r.headers.get('Location'), tex
 node = shutil.which("node")
 needs_node = pytest.mark.skipif(not node, reason="no node on this computer")
 
+pytestmark = pytest.mark.usefixtures("shares")
+
 
 def helper(url, method="GET", body=None, **kw):
     p = subprocess.run([node, "--input-type=module", "-e", RUN, "--", str(WORKER), json.dumps({"url": url, "method": method, "body": body, **kw})], capture_output=True, text=True, timeout=30)

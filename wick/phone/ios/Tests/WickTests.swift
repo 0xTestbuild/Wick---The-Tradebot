@@ -34,7 +34,7 @@ final class WickTests: XCTestCase {
         picture("0 terms")
         (box.exists ? box : web.staticTexts["I am 18 or older, I have read the Terms of Use, and I accept them."].firstMatch).tap()
         agree.tap()
-        let start = web.buttons["Start with Keycap Cat"]
+        let start = web.buttons["Start with Tux Terminal"]
         XCTAssertTrue(start.waitForExistence(timeout: 30))
         picture("1 first start")
         start.tap()

@@ -70,6 +70,16 @@ def rig():
     return Rig()
 
 
+@pytest.fixture
+def shares(monkeypatch):
+    """Shares and funds as they will be when Alpaca's prices are allowed again. The apps ship with them switched off."""
+    from wick_companion import feeds, platforms
+    monkeypatch.setitem(platforms.PLATFORMS, platforms.AlpacaPaper.key, platforms.AlpacaPaper)
+    feeds.OFF.discard("stock")
+    yield
+    feeds.OFF.add("stock")
+
+
 class Robot:
     """The unchanged firmware on simulated electronics, in its own process."""
 

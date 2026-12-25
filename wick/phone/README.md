@@ -17,7 +17,7 @@ A phone puts apps to sleep, so Wick trades in short looks: it fetches prices, ap
 | Goes on after a restart of the phone | yes | after iOS wakes it or the owner opens it |
 | Ends it | "Force stop", or a battery saver of the maker | swiping the app away in the app switcher |
 
-Stops at a connected platform rest there and work with the phone off. Stops of Wick's own practice account are checked only in a look. The bots' rules use finished bars of an hour, four hours or a day. For trading without a break on an iPhone, leave Wick open on the charger and switch on "Keep the screen on" under More, Phone.
+Stops at a connected platform rest there and work with the phone off. Stops of Wick's own practice account are checked only in a look. The bots' rules use finished bars of an hour or a day. Keycap Cat and Vault Drake need four hour bars and wait until such prices are back. For trading without a break on an iPhone, leave Wick open on the charger and switch on "Keep the screen on" under More, Phone.
 
 ## How it is built
 

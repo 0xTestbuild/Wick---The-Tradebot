@@ -14,7 +14,7 @@ EXE = {"win32": APP / "Wick" / "Wick.exe", "darwin": APP / "Wick.app" / "Content
 
 def main() -> int:
     home = Path(tempfile.mkdtemp())
-    p = subprocess.Popen([str(EXE), "--no-browser", "--model", "keycap"], env={**os.environ, "WICK_HOME": str(home)})
+    p = subprocess.Popen([str(EXE), "--no-browser", "--model", "tux"], env={**os.environ, "WICK_HOME": str(home)})
     address, end = home / "data" / "window.txt", time.monotonic() + 60
     while not (address.exists() and address.read_text()):
         if p.poll() is not None or time.monotonic() > end:
@@ -27,10 +27,11 @@ def main() -> int:
         return urllib.request.urlopen(r, timeout=10).read()
     assert b"<title>Wick</title>" in ask("") and b"Aggressive" in ask("api/state")
     end = time.monotonic() + 40
-    while any(m["price"] is None for m in json.loads(ask("api/state"))["markets"]) and time.monotonic() < end:
+    while any(m["price"] is None for m in json.loads(ask("api/state"))["markets"] if m["kind"] == "crypto") and time.monotonic() < end:
         time.sleep(1)
     s = json.loads(ask("api/state"))
     print("Prices:", {m["symbol"]: m["price"] or m["problem"] for m in s["markets"]})
+    assert all(m["price"] or m["kind"] == "stock" for m in s["markets"]), "no live coin prices"
     ask("api/do", {"action": "quit"})
     print("Closed with exit code", p.wait(20))
     if sys.platform == "darwin":
