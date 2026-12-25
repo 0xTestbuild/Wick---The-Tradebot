@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent
 FULL = HERE.parents[1] / "companion" / "wick_companion"
 LEFT_OUT = ("__main__.py", "horizonlab.py", "six.py", "trend.py", "dock.py", "__pycache__")
 FORBIDDEN = re.compile(r"alpaca|oanda|binance|kraken|freqtrade|jesse|ntfy|wick-plus|wick plus|real money|\bOG\b|GPL|apca", re.I)
