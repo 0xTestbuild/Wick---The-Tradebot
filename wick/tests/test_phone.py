@@ -99,13 +99,14 @@ def test_result_becomes_a_notification_and_streaming_hides_the_money(app, host):
     first, second = [*app.practice.held(), None][:2]
     app.w.price(first, 50)
     until(app, lambda: first not in app.practice.held())
-    n = host.notes()[-1]
-    assert " sold " in n["title"] and "You lost $" in n["text"] and "Protective stop" in n["text"]
+    n = next(n for n in host.notes() if " sold " in n["title"])     # a large loss also stops new trades, which is a message of its own
+    assert "You lost $" in n["text"] and "Protective stop" in n["text"]
     if second:
         ask("do", {"action": "streaming", "on": True})
+        before = len(host.notes())
         app.w.price(second, 50)
         until(app, lambda: second not in app.practice.held())
-        assert "$" not in host.notes()[-1]["text"]
+        assert host.notes()[before:] and not [n for n in host.notes()[before:] if "$" in n["text"]]
 
 
 def test_keys_go_to_the_phones_store(host):
