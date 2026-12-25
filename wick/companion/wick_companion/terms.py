@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-VERSION = "1.0"
+VERSION = "1.1"
 
 
 def agreed(settings: Any) -> bool:

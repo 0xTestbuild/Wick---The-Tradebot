@@ -1,13 +1,13 @@
 "use strict";
 // The Terms of Use, as on the store's page /pages/legal. A new version needs a new number here and in terms.py.
 const TERMS = {
- "version": "1.0",
- "date": "December 24, 2026",
+ "version": "1.1",
+ "date": "December 25, 2026",
  "first": "Please read these terms carefully. Section 14 says that most disputes between you and Wick will be settled by binding individual arbitration, not in court, and that you give up the right to a jury trial and to take part in a class action. You can opt out of arbitration within 30 days, as Section 14 explains.",
  "parts": [
   [
    "1. Agreement",
-   "These Terms of Use (\"Terms\") are a binding agreement between you and Wick (\"Wick\", \"we\", \"us\"). They cover the Wick desk robots, parts kits and shells, the Wick app and any updates to it, and our website (together, the \"Products\"). You accept these Terms when you tick the box and press \"Agree and continue\" in the Wick app, or when you otherwise use the Products. If you don't agree, don't use the Products, and contact us about a refund under our Refunds and returns terms below."
+   "These Terms of Use (\"Terms\") are a binding agreement between you and Wick (\"Wick\", \"we\", \"us\"). They cover the Wick desk robots, parts kits and shells, the Wick app and any updates to it, Wick Plus, and our website (together, the \"Products\"). You accept these Terms when you tick the box and press \"Agree and continue\" in the Wick app, or when you otherwise use the Products. If you don't agree, don't use the Products, and contact us about a refund under our Refunds and returns terms below."
   ],
   [
    "2. Who we are",
@@ -27,19 +27,23 @@ const TERMS = {
   ],
   [
    "6. Assumption of risk",
-   "Trading is risky, and you accept those risks. You can lose some or all of the money you trade, and with leveraged products such as forex you can lose more than you deposit. Prices can move fast and gap past a stop order, so a stop can fill at a much worse price or not at all. Software errors, bugs, internet or power failures, device problems, data errors, delays and outages at your broker, exchange or AI provider can cause missed, late, duplicated or unintended trades. Crypto assets are volatile, lightly regulated and can lose all their value. Past, simulated or practice results, including any trade counts or tests we describe, don't predict future results. Use real money only if you can afford to lose it."
+   "Trading is risky, and you accept those risks. You can lose some or all of the money you trade, and with leveraged products such as forex you can lose more than you deposit. Prices can move fast and gap past a stop order, so a stop can fill at a much worse price or not at all. Software errors, bugs, internet or power failures, device problems, data errors, delays and outages at your broker or exchange or of our own services can cause missed, late, duplicated or unintended trades. Crypto assets are volatile, lightly regulated and can lose all their value. Past, simulated or practice results, including any trade counts or tests we describe, don't predict future results. Use real money only if you can afford to lose it."
   ],
   [
-   "7. AI features",
-   "The Wick app shows an \"AI check\": a small machine learning model that runs on your own device. With Wick Plus it also shows an \"AI second opinion\", written by an open AI model that we run on our own equipment. For it, the app sends us your Wick Plus code and rounded price figures of the market in question. It never sends your broker or exchange keys, your balances or your orders. The AI second opinion may be unavailable at times, and no trade waits for it. AI output can be wrong, incomplete or out of date, and it can't predict the future. It is general information, not advice, and you should not rely on it alone."
+   "7. AI features and Wick Plus",
+   "AI check. The Wick app has an \"AI check\": a small machine learning model that runs on your own device and learns from past prices. It can't start a trade or make one bigger. If you switch it on, it can hold back an automatic purchase.",
+   "Wick Plus. Wick Plus is optional and adds more alerts, reports and an \"AI second opinion\" to the app. You switch it on with a code, and its days start when you enter the code. It doesn't renew by itself and never charges you by itself. Without it, your robot follows the same rules, limits and stops.",
+   "AI second opinion. The AI second opinion is a short text about a trade idea, written by an AI that we run ourselves. When that AI isn't open or can't be reached, the app says so, and no trade waits for it. To ask for an opinion, the app sends us your Wick Plus code and a question about the market: which robot and market it is, the time of the last finished price bar, what the rule says, and price changes in rounded percentages. It never sends your broker or exchange keys, your balances, your amounts or your orders.",
+   "What AI can't do. AI output can be wrong, incomplete or out of date, and it can't predict the future. It is general information, not advice, and you should not rely on it alone."
   ],
   [
    "8. Other companies' services",
-   "The Products work with services we don't own or control, such as brokers, exchanges, market data providers and AI providers. Their terms, fees, availability and conduct are their responsibility, not ours, and they can change or stop their services at any time. We aren't responsible for their acts, errors or failures."
+   "The Products work with services we don't own or control, such as brokers, exchanges, market data providers and ntfy, which carries alerts to your phone if you switch that on. Their terms, fees, availability and conduct are their responsibility, not ours, and they can change or stop their services at any time. We aren't responsible for their acts, errors or failures."
   ],
   [
    "9. The Wick app",
-   "We give you a personal, non-exclusive, non-transferable, revocable license to use the Wick app with your Wick robot, under these Terms. You may not copy, sell, rent or resell the app; remove notices; reverse engineer it except where the law allows; use it to break any law or any broker's or exchange's rules; or use it to manipulate any market. Open source parts of the app keep their own licenses, which are listed in the app, and nothing in these Terms limits your rights under those licenses. We may update the app, and some updates may be needed for it to keep working."
+   "The Wick app is free software under the GNU General Public License, version 3 (GPL-3.0). That license comes first. You may run, copy, study, change and share the app as it allows, and nothing in these Terms limits those rights. Other open source parts keep their own licenses. The robot designs have a license of their own, CC BY-NC-SA 4.0.",
+   "The GPL covers the software. It doesn't cover the Wick name, our website or the services we run, such as the AI behind the second opinion. You may not misuse those services, share or resell Wick Plus codes, or try to get around their limits. When you trade with the app, you are responsible for following the law and the rules of your broker or exchange. We may update the app, and some updates may be needed for our services to keep working."
   ],
   [
    "10. Orders, delivery and FCC authorization",
@@ -77,11 +81,11 @@ const TERMS = {
   ],
   [
    "17. Changes to these Terms",
-   "We may update these Terms. Each version has a number and date. If we make a material change, the Wick app will show you the new version and ask you to accept it before you keep using the robot. Disputes are governed by the version in force when the dispute arose, and changes don't apply to a dispute we already knew about."
+   "We may update these Terms. Each version has a number and date. If we make a material change, the Wick app will show you the new version, and it opens no new trades until you accept it. Stops, exits and your own sales keep working. Disputes are governed by the version in force when the dispute arose, and changes don't apply to a dispute we already knew about."
   ],
   [
    "18. Ending use",
-   "You can stop using the Products at any time. We may suspend or end your license to the app if you materially break these Terms or the law. Sections 4 to 8 and 11 to 20 survive after the end of this agreement."
+   "You can stop using the Products at any time. We may suspend or end your use of our website, Wick Plus and our other services if you materially break these Terms or the law. Your rights in the app's software end only as the GPL-3.0 says. Sections 4 to 8 and 11 to 20 survive after the end of this agreement."
   ],
   [
    "19. Export and sanctions",
@@ -89,12 +93,12 @@ const TERMS = {
   ],
   [
    "20. General",
-   "These Terms, together with our Refunds and returns, Shipping and Privacy terms, are the whole agreement between you and us about the Products. If any part is found unenforceable, the rest stays in effect, and the unenforceable part is changed only as much as needed to make it enforceable. If we don't enforce a right, we haven't waived it. You may not transfer these Terms without our consent; we may transfer them as part of a sale or reorganization of our business. We aren't responsible for delays caused by events outside our reasonable control. We may give you notices by email or in the app. If we provide a translation, the English version controls to the extent the law allows."
+   "These Terms, together with our Refunds and returns, Shipping and Privacy terms and the licenses named in Section 9, are the whole agreement between you and us about the Products. If any part is found unenforceable, the rest stays in effect, and the unenforceable part is changed only as much as needed to make it enforceable. If we don't enforce a right, we haven't waived it. You may not transfer these Terms without our consent; we may transfer them as part of a sale or reorganization of our business. We aren't responsible for delays caused by events outside our reasonable control. We may give you notices by email or in the app. If we provide a translation, the English version controls to the extent the law allows."
   ],
   [
    "Risk disclosure and no financial advice",
    "Wick robots follow fixed, general trading rules that are the same for every user. Wick doesn't know your finances or goals, and nothing Wick does or says is personal financial, investment, tax or legal advice. We are not a broker, investment adviser or commodity trading advisor.",
-   "Trading can lose some or all of your money, and with leveraged products such as forex you can lose more than you deposit. Stops can fill at worse prices or not at all. Software, internet, broker and exchange problems can cause missed or unintended trades. Simulated, practice and past results, including any trade counts we describe, don't predict future results. AI second opinions can be wrong. Use real money only if you can afford to lose it. For adults 18 and over."
+   "Trading can lose some or all of your money, and with leveraged products such as forex you can lose more than you deposit. Stops can fill at worse prices or not at all. Software, internet, broker and exchange problems can cause missed or unintended trades. Simulated, practice and past results, including any trade counts we describe, don't predict future results. The AI check and the AI second opinion can be wrong. Use real money only if you can afford to lose it. For adults 18 and over."
   ],
   [
    "FCC notice",

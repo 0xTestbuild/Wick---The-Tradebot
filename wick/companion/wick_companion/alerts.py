@@ -37,7 +37,7 @@ class Alerts:
         return kind not in self.app.settings.v.get("alerts_off", []) and (kind in FREE or self.app.plus.on)
 
     def say(self, kind: str, title: str, text: str, key: str = "", money: str = "") -> None:
-        """One alert, once for each key. money is a sentence with amounts: never on stream, and never to the outside."""
+        """One alert, once for each key. money is a sentence with amounts or a platform's own words: never on stream, and never to the outside."""
         if not self.on(kind) or (key and key in self.sent):
             return
         now = self.app.feeds.now()
@@ -75,7 +75,8 @@ class Alerts:
             if not w:
                 self.problems.pop(d.name, None)
             elif now - self.problems.setdefault(d.name, now) >= PATIENCE:
-                self.say("trouble", f"Trouble at {d.name}", w.rstrip(".") + ".", f"trouble|{d.name}|{now:%Y-%m-%d}|{w}")
+                # The platform's own words can hold an amount or the owner's internet address, so they stay on this device
+                self.say("trouble", f"Trouble at {d.name}", "The connection does not work.", f"trouble|{d.name}|{now:%Y-%m-%d}|{w}", money=w.rstrip(".") + ".")
             if a.plus.on:
                 self._held(d, real)
         d = b.desk
