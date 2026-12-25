@@ -14,8 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest Ubuntu, so that the Linux app also starts on older systems
-        os: [windows-latest, macos-latest, ubuntu-22.04]
+        # The oldest Ubuntu, so that the Linux app also starts on older systems. Macs with an Apple chip and with an Intel chip each get their own app
+        os: [windows-latest, macos-15, macos-15-intel, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
