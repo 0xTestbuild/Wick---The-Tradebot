@@ -19,7 +19,7 @@ Figures are percent, rounded to one decimal, from finished bars only. The answer
 {"view": "agree" | "doubt" | "unclear", "reason": "at most 420 letters", "watch": "at most 260 letters", "model": "a name"}
 ```
 
-Other answers: 401 code not valid, 402 Wick Plus has ended, 429 enough for today, 503 busy, anything else means not available. The app waits 90 seconds, then asks again after ten minutes at the earliest. It never holds a trade for an answer, and an answer changes no trade.
+Other answers: 401 code not valid, 402 Wick Plus has ended, 429 enough for today, 503 busy, anything else means not available. The app waits 90 seconds for an answer. If none comes, or one from 500 up, the app says that OG is waking up and asks again after one, three and ten minutes. After that it asks again about an idea at most every ten minutes. It never holds a trade for an answer, and an answer changes no trade.
 
 - **Never sent:** keys, account names, balances, amounts, orders, limits, forecasts, or anything the owner typed.
 - **Fixed shape:** `opinion.checked` refuses every other question, so a customer can't use the AI for something else or talk it into anything. The words for the model are made on the server by `opinion.words` from Wick's own texts.

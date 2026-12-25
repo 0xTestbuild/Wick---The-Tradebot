@@ -66,6 +66,7 @@ function second(y, small) {
   if (s.streaming || (!o && s.plus.ai_off)) return null;
   if (!o) return small ? null : el("p", {}, btn("Ask OG", { action: "ask_ai", symbol: y }));
   if (o.state === "asking") return el("p", { class: "dim" }, "OG is looking at it. This can take a minute.");
+  if (o.state === "waking") return el("p", { class: "dim" }, `OG is waking up. Wick asks it again by itself in a few minutes. ${s.bot.name} goes on by its rules as always.`);
   if (o.state === "failed") return [el("p", { class: "dim" }, `${dot(o.text)} ${s.bot.name} goes on by its rules as always.`), !small && el("p", {}, btn("Ask again", { action: "ask_ai", symbol: y }))];
   return el("div", { class: "second" }, el("p", {}, el("b", {}, "AI second opinion by OG "), el("span", { class: "tag " + TONES[o.view] }, o.says)), el("p", {}, o.reason), !small && el("p", {}, el("b", {}, "What to watch: "), o.watch),
     el("small", {}, "Written by OG, Wick's own AI, from finished prices alone. It can be wrong, and it changes no trade."));
