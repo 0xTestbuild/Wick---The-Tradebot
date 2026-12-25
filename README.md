@@ -1,11 +1,13 @@
 # Wick - The Tradebot
 
-The software in this repository is called Horizon Lab in its code and commands. It is a trading research platform and paper trading dashboard that answers two questions in dollars:
+**Wick is a trading bot that sits on your desk.** Six small USB robots, each with its own character and trading rule for currencies, coins, US shares or index funds. Plug one in, open the free app, and it recommends trades or makes them for you within your limits. [See all six in the Wick store](https://wicktradebot.myshopify.com) or [download the free app](https://github.com/0xTestbuild/Wick---The-Tradebot/releases/latest) for Windows, macOS and Linux.
+
+This repository holds the Wick app and robot program in [wick/](wick/README.md), the shells in [hardware/](hardware/README.md), and Horizon Lab, the research software described on the rest of this page. Horizon Lab is a trading research platform and paper trading dashboard that answers two questions in dollars:
 
 1. What happens to a $10 test allocation when a bot may choose a daily trade, a monthly position, a yearly position or cash?
 2. Does it help to extend a trade automatically when it is losing after fees?
 
-It runs offline on invented prices, replays genuine history, trades on a broker's sandbox, or follows live prices with a simulated account (shadow mode). **It cannot trade real money.** Live trading is disabled in code.
+It runs offline on invented prices, replays genuine history, trades on a broker's sandbox, or follows live prices with a simulated account (shadow mode). **Horizon Lab cannot trade real money.** Live trading is disabled in its code. The Wick app is a separate program, see [below](#wick-the-desk-robot).
 
 ## Start
 
@@ -21,7 +23,7 @@ On Windows, create a virtual environment, run `pip install --require-hashes -r r
 
 ## Wick, the desk robot
 
-[wick/](wick/README.md) holds the robot program, the companion for the computer, a virtual robot to try in the browser, and the wiring and parts list. It uses simulated funds only. [hardware/](hardware/README.md) holds the shells to print.
+[wick/](wick/README.md) holds the robot program, the companion for the computer, a virtual robot to try in the browser, and the wiring and parts list. The app starts on practice money. If you turn it on, it can use real money for currencies through your own OANDA account and for coins through your own Binance.US or Binance.com account. US shares and index funds use practice money for now. No real order has been confirmed with it yet. [hardware/](hardware/README.md) holds the shells to print.
 
 The companion app and the control page (`horizonlab console`, below) are two programs with two sets of rules. The app runs the six robots' bots on daily prices. The control page steers the bot of the studies. Both use the same words (BUY NOW, HOLD, SELL, WAIT, PAUSE) and the same three levels (Safe, Balanced, Aggressive).
 
