@@ -13,7 +13,7 @@ import os
 import threading
 import time
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,12 +23,9 @@ from . import keys, pace, terms
 from .app import WEB, App
 from .bots import kind
 from .desk import usd
-from .feeds import NY, Feeds
+from .feeds import Feeds
 from .live import AtPlatform
 from .rules import Bars
-
-OLD_DAYS = 30                   # older bars of four hours are fetched again from the start
-KEEP = 1500                     # bars of four hours that are kept
 
 
 class HostStore:
@@ -54,47 +51,32 @@ class HostStore:
 
 
 class SavedFeeds(Feeds):
-    """Keeps the downloaded history on the phone, so a short look in the background needs only what is new. Prices are never kept."""
+    """Keeps the finished days of the coins on the phone, so a short look in the background needs only what is new. Prices are never kept."""
 
     def __init__(self, folder: Path, *a: Any, **kw: Any):
         super().__init__(*a, **kw)
-        self.folder, self.done, self.ecb_at = folder, {}, -1e9
+        self.file, self.ecb_at = folder / "coins.json", -1e9
         folder.mkdir(parents=True, exist_ok=True)
-        for name, where in (("days", self.bars), ("four", self.four)):
-            try:
-                m = json.loads((folder / f"{name}.json").read_text())
-                for s, x in m["bars"].items():
-                    b = Bars(x["day"], *(np.array(x[f], float) for f in "hlc"))
-                    if len(b.day) and len(b.day) == len(b.h) == len(b.l) == len(b.c) and (name == "days" or b.day[-1][:10] > f"{self.now() - timedelta(days=OLD_DAYS):%Y-%m-%d}"):
-                        where[s] = b
-                if name == "days":
-                    self.done = {s: d for s, d in m["done"].items() if s in where}
-            except (OSError, ValueError, KeyError, TypeError):
-                pass
+        for old in ("days.json", "four.json"):              # from another source, up to version 1.6.0
+            (folder / old).unlink(missing_ok=True)
+        try:
+            for s, x in json.loads(self.file.read_text()).items():
+                b = Bars(x["day"], *(np.array(x[f], float) for f in "hlc"))
+                if len(b.day) and len(b.day) == len(b.h) == len(b.l) == len(b.c):
+                    self.bars[s] = b
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
 
-    def _day(self, k: str) -> str:
-        return f"{self.now().astimezone(NY if k == 'stock' else timezone.utc):%Y-%m-%d}"
-
-    def _save(self, name: str, where: dict[str, Bars]) -> None:
-        n = KEEP if name == "four" else 0
-        out = {s: {"day": b.day[-n:], **{f: getattr(b, f)[-n:].tolist() for f in "hlc"}} for s, b in where.items() if kind(s) != "fx"}
-        t = self.folder / f"{name}.new"
-        t.write_text(json.dumps({"bars": out, "done": self.done}))
-        t.replace(self.folder / f"{name}.json")
-
-    def _alpaca(self, k: str, what: str, syms: list[str]) -> None:
-        if what == "bars" and all(self.done.get(s) == self._day(k) for s in syms):
-            return                                      # yesterday is the newest finished day, and it is here
-        before = {s: self.four.get(s) for s in syms}
-        super()._alpaca(k, what, syms)
-        if what == "bars":
-            yesterday = f"{datetime.fromisoformat(self._day(k)) - timedelta(days=1):%Y-%m-%d}"
-            for s in syms:
-                if s in self.bars and (k == "stock" or self.bars[s].day[-1] >= yesterday):
-                    self.done[s] = self._day(k)
-            self._save("days", self.bars)
-        elif what == "four" and any(self.four.get(s) is not before[s] for s in syms):
-            self._save("four", self.four)
+    def _coins(self, what: str, syms: list[str]) -> None:
+        before = {s: self.bars.get(s) for s in syms}
+        try:
+            super()._coins(what, syms)
+        finally:                                            # what arrived before an error is kept too
+            if any(self.bars.get(s) is not b for s, b in before.items()):
+                out = {s: {"day": b.day, **{f: getattr(b, f).tolist() for f in "hlc"}} for s, b in self.bars.items() if kind(s) == "crypto"}
+                t = self.file.with_suffix(".new")
+                t.write_text(json.dumps(out))
+                t.replace(self.file)
 
     def _ecb(self) -> None:
         if pace.now() - self.ecb_at < 3 * 3600 and "EUR/USD" in self.quotes:

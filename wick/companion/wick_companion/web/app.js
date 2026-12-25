@@ -56,7 +56,13 @@ function chart(points, label) {
   return [el("svg", { class: "chart", viewBox: "0 0 600 150", preserveAspectRatio: "none", role: "img", "aria-label": label }, el("path", { d })),
     el("div", { class: "ends" }, el("span", {}, points[0][0].slice(0, 10)), el("span", {}, "Low " + short(lo) + ", high " + short(hi)), el("span", {}, points[points.length - 1][0].slice(0, 10)))];
 }
-const source = (m) => el("small", {}, "Source: ", el("a", { href: m.source.url, target: "_blank", rel: "noreferrer" }, m.source.name), m.at ? ". Price of " + clock(m.at) + "." : ".");
+const origin = (x) => [x.credit ? "" : "Source: ", el("a", { href: x.url, target: "_blank", rel: "noreferrer" }, x.credit || x.name)];
+const off = (kind) => s.off.includes(kind);
+const source = (m) => !off(m.kind) && el("small", {}, origin(m.source), m.at ? ". Price of " + clock(m.at) + "." : ".");
+const often = (b) => b.week < 1 ? `${Math.round(b.week * 4.3) || 1} ${Math.round(b.week * 4.3) > 1 ? "trades" : "trade"} a month` : `${Math.round(b.week)} trades a week`;
+// Markets without prices for now
+const SOON = { stock: "US shares and index funds: prices coming back soon", crypto: "Four hour coin prices coming back soon" };
+const soon = (kinds) => kinds.map((k) => el("span", { class: "tag warn" }, SOON[k]));
 
 const sure = (m) => m.record && el("p", { class: "dim" }, el("b", {}, `${m.advice.word === "BUY NOW" ? "How sure" : "How sure when it says buy"}: ${m.record.sure.toLowerCase()}. `), m.record.text + ". Past trades do not promise the next one.");
 // The second opinion of Wick's own AI. It is only shown: no trade waits for it.
@@ -102,11 +108,11 @@ function choice() {
 // The practice platforms that this bot could use and that are not connected yet.
 function todo() {
   const k = s.live.kinds.filter((x) => !s.live.demo[x] && s.live.platforms.some((p) => p.practice && p.kinds.includes(x)));
-  return k.length > 0 && el("div", { class: "bar" }, el("span", {}, `${s.bot.name} can trade ${k.map((x) => ({ fx: "currencies at OANDA", stock: "shares at Alpaca" })[x]).join(" and ")}, with their free practice accounts.`), el("button", { class: "primary", onclick: () => { part = "Connections"; draw(true); } }, "Connect"));
+  return k.length > 0 && el("div", { class: "bar" }, el("span", {}, `${s.bot.name} can trade ${k.map((x) => ({ fx: "currencies at OANDA", stock: "shares" })[x]).join(" and ")}, with their free practice accounts.`), el("button", { class: "primary", onclick: () => { part = "Connections"; draw(true); } }, "Connect"));
 }
 
 const bots = () => el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === s.bot.key), onclick: () => b.key !== s.bot.key && act({ action: "bot", key: b.key }) },
-      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("p", { class: "dim" }, `About ${b.week} trades a week in the 2026 test. ${b.tested}`), el("p", {}, el("span", { class: "tag" }, b.auto ? "Trades for you" : "Asks you first")), el("small", {}, b.symbols.map(name).join(", ")))));
+      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("p", { class: "dim" }, b.on ? `About ${often(b)} in its test${b.off.length ? ", with all its markets" : ""}. ${b.tested}` : "It trades again as soon as its prices are back."), b.off.length > 0 && el("p", {}, soon(b.off)), el("p", {}, el("span", { class: "tag" }, b.auto ? "Trades for you" : "Asks you first")), el("small", {}, b.symbols.map(name).join(", ")))));
 const go = (x) => { part = x; tab = "practice"; draw(true); $("#main").focus(); scrollTo(0, 0); };
 const LINES = { Overview: "M3 11 12 4l9 7v9h-6v-6H9v6H3z", Market: "M3 17l6-6 4 4 8-9M21 6v5M21 6h-5", Trades: "M4 8h14l-4-4M20 16H6l4 4", Connections: "M4 10h16M5 10v8M12 10v8M19 10v8M3 20h18M12 3l9 5H3z", More: "M5 12h.01M12 12h.01M19 12h.01" };
 const icon = (x) => el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, el("path", { d: LINES[x] }));
@@ -115,14 +121,17 @@ const icon = (x) => el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, e
 let picked = "";
 function welcome(force) {
   if (shown === "welcome" && !force) return;
-  shown = "welcome"; picked ||= s.bot.key;
+  shown = "welcome"; picked ||= waits() ? s.bots.find((b) => b.on).key : s.bot.key;
   const who = s.bots.find((b) => b.key === picked).name, begin = (on) => { part = "Overview"; act({ action: "begin", key: picked, on }); };
   $("#main").replaceChildren(...[h1("Who trades for you?", "Each bot trades by itself with $1,000 of pretend money at real prices. You can switch at any time, and connect your own account when you want real money."),
-    el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === picked), onclick: () => { picked = b.key; welcome(true); } }, el("span", { class: "head" }, eyes(b.key, b.accent), el("b", {}, b.name)), el("p", {}, b.line), el("small", {}, `${WHAT[b.key]}. About ${b.week < 1 ? "3 trades a month" : Math.round(b.week) + " trades a week"} in our test.`)))),
+    el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", disabled: !b.on && b.key !== picked, "aria-pressed": String(b.key === picked), onclick: () => { picked = b.key; welcome(true); } }, el("span", { class: "head" }, eyes(b.key, b.accent), el("b", {}, b.name)), el("p", {}, b.line), el("small", {}, `${WHAT[b.key]}. ` + (b.on ? `About ${often(b)} in our test${b.off.length ? ", with all its markets" : ""}.` : "")), b.off.length > 0 && el("p", {}, soon(b.off))))),
     !PHONE && el("p", { class: "dim" }, "Wick works while its app runs, also when you close this page. Open the app again to see the page again."),
     el("div", { class: "start" }, el("button", { class: "primary", onclick: () => begin(true) }, `Start with ${who}`), !PHONE && el("button", { class: "quietbtn", onclick: () => begin(false) }, `Start, but ask me before ${who} buys`))].flat(9).filter(Boolean));
 }
-const WHAT = { shiftforge: "US shares and currencies, needs free accounts", nightveil: "Currencies", tux: "Coins and US index funds", raster: "US index funds, needs a free account", keycap: "Coins", drake: "Coins" };
+const WHAT = { shiftforge: "US shares, and currencies with a free OANDA account", nightveil: "Currencies", tux: "Coins and US index funds", raster: "US index funds", keycap: "Coins", drake: "Coins" };
+
+// Is the bot on duty without prices for its rule?
+const waits = () => !s.bots.find((b) => b.key === s.bot.key).on;
 
 const pages = {
   "Overview": () => {
@@ -132,6 +141,7 @@ const pages = {
     for (const m of s.markets) if (!rank.includes(m.advice.word)) ((quiet[m.advice.word] ??= {})[m.advice.why] ??= []).push(name(m.symbol));
     return [h1(real() ? `Real money at ${s.account_name}` : s.account === "rehearsal" ? "Live rehearsal" : "Practice account", real() ? "Your own account, within your limits." : s.account === "rehearsal" ? "Simulated broker. No real order can leave." : s.account_note),
       s.live.missing.map((y) => el("div", { class: "bar" }, el("span", {}, `Your account holds less ${name(y)} than Wick bought. Did you sell or move it?`), btn("Yes, take it off Wick's records", { action: "settle", symbol: y }))),
+      waits() && el("div", { class: "bar" }, el("span", {}, `${s.bot.name}'s prices are coming back soon. Until then it buys nothing. ` + (s.holdings.length ? "What it holds keeps its stop, and you can sell it here at any time. Sell it before you choose another bot, because only the bot on duty is watched." : "Choose another bot meanwhile.")), !s.holdings.length && el("button", { class: "primary", onclick: () => go(PHONE ? "Bots" : "Robot") }, "Choose another bot")),
       s.account === "practice" && todo(),
       !PHONE && [choice(), el("h2", {}, "Your account")],
       el("section", { class: "panel" }, el("div", { class: "row" }, el("div", { class: "grow" }, el("small", {}, "Account value"), el("div", { class: "big" }, v == null ? "Waiting for prices" : usd(v)),
@@ -140,8 +150,8 @@ const pages = {
       s.holdings.length > 0 && [el("h2", {}, "You own"), holdings()],
       el("h2", {}, "Bottom line"), now.length ? el("div", { class: "cards" }, now.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))) : null,
       Object.entries(quiet).map(([w, whys]) => el("section", { class: "panel" }, el("div", { class: "word" + (w === "PAUSE" ? " warn" : "") }, w), Object.entries(whys).map(([why, who]) => el("p", {}, el("b", {}, dot(why) + " "), who.join(", "))))),
-      !ideas.length && el("p", { class: "dim" }, `${s.bot.name} made about ${s.bot.week < 1 ? "one trade" : Math.round(s.bot.week) + " trades"} a week in our test. Some weeks have none.`), !ideas.length && !s.holdings.length && !real() && el("p", {}, el("button", { onclick: () => go("Market") }, "Try a trade now with my own pick")),
-      s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null, PHONE && choice()];
+      !ideas.length && el("p", { class: "dim" }, waits() ? "" : `${s.bot.name} made about ${often(s.bot)} in our test${s.live.kinds.some(off) ? ", with all its markets" : ""}. Some weeks have none.`), !ideas.length && !s.holdings.length && !real() && !waits() && el("p", {}, el("button", { onclick: () => go("Market") }, "Try a trade now with my own pick")),
+      s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null, PHONE && choice(), s.live.kinds.includes("crypto") && el("p", {}, el("small", {}, "Coin prices: ", origin(s.sources.crypto), "."))];
   },
   "Market": () => [h1("Market", `The markets that ${s.bot.name} watches, with real prices.`), el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" },
     el("div", { class: "row" }, el("b", { class: "grow" }, name(m.symbol)), m.change != null && el("span", { class: tone(m.change * 100) }, (m.change > 0 ? "Up " : m.change < 0 ? "Down " : "") + pct(Math.abs(m.change), 2))),
@@ -159,7 +169,7 @@ const pages = {
     el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), !m.ai ? el("p", { class: "dim" }, m.problem || "Waiting for data, or hidden on stream.") : !m.ai.ready ? el("p", {}, m.ai.text + ".") : [
       el("p", {}, el("span", { class: "tag " + (m.ai.veto ? "bad" : "good") }, m.ai.veto ? "Says no" : "No objection")),
       facts({ "Forecast, next day": (m.ai.forecast > 0 ? "+" : "") + pct(m.ai.forecast, 2), "Average miss": pct(m.ai.error, 2), "Miss of no change": pct(m.ai.naive, 2), "Right direction": pct(m.ai.hits, 0) }), el("p", {}, m.ai.text + ".")]))),
-    el("section", { class: "panel" }, el("h2", {}, "How to read the score"), el("p", {}, "The model is tested on the last 250 days as if they were the future. Its average miss is compared with the simplest guess: the price stays the same. If the misses are nearly equal, the model knows little about that market. That is common, because daily prices are very hard to forecast."),
+    el("section", { class: "panel" }, el("h2", {}, "How to read the score"), el("p", {}, "The model is tested on the last 250 days as if they were the future, for coins on the last 100. Its average miss is compared with the simplest guess: the price stays the same. If the misses are nearly equal, the model knows little about that market. That is common, because daily prices are very hard to forecast."),
       el("p", {}, "It learns from past prices only. It reads no news, and no chatbot decides anything here. The AI second opinion in words is a different one, see " + (PHONE ? "More, " : "") + "Wick Plus."))],
   "Reports": () => {
     if (s.streaming) return [h1("Reports"), el("p", {}, "Hidden on stream.")];
@@ -198,7 +208,7 @@ const pages = {
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.streaming, onchange: (e) => act({ action: "streaming", on: e.target.checked }) }), el("span", {}, "Streaming mode: hides money on the robot and in this window, and locks approvals"))),
     el("h2", {}, "Who is on duty"), el("p", { class: "dim" }, "Each bot has its own practice account and its own choice between Ask me first and Trade for me, set under Overview. One bot is on duty at a time."), bots()],
   "Connections": () => [h1("Connections", "Your accounts at the platforms. Practice orders go to their practice accounts, and stops rest there."), s.streaming ? el("p", {}, "Hidden on stream.") : [
-    s.live.kinds.map((k) => el("section", { class: "panel" }, el("h2", {}, KIND[k]), connect(k, true), el("p", {}, el("small", {}, "Prices: ", s.markets.filter((m) => m.kind === k).slice(0, 1).map((m) => el("a", { href: m.source.url, target: "_blank", rel: "noreferrer" }, m.source.name))), s.problems[k] && !s.live.demo[k] && el("p", { class: "warn" }, s.problems[k])))),
+    s.live.kinds.map((k) => el("section", { class: "panel" }, el("h2", {}, KIND[k]), connect(k, true), !off(k) && el("p", {}, el("small", {}, s.markets.filter((m) => m.kind === k).slice(0, 1).map((m) => origin(m.source))), s.problems[k] && !s.live.demo[k] && el("p", { class: "warn" }, s.problems[k])))),
     el("p", {}, `Shown are the markets of ${s.bot.name}. Other bots use the same accounts. `, el("button", { onclick: () => { tab = "live"; draw(true); } }, "Connect real money"))]],
   "More": () => [h1("More"), el("div", { class: "cards" }, Object.entries(MORE).map(([k, t]) => el("button", { class: "pick", onclick: () => go(k) }, el("b", {}, k), el("small", {}, t)))), el("p", { class: "dim" }, `Wick ${s.version}`)],
   "Bots": () => [h1("Bots", "Each bot has its own account of pretend money and its own choice between Trade for me and Ask me first. One is on duty at a time."), bots()],
@@ -212,7 +222,7 @@ const pages = {
   "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, [PHONE ? "Choose who trades. You can change the bot under More, Bots, and Trade for me or Ask me first at the end of Home." : "Choose who trades. You can change the bot under Robot, and Trade for me or Ask me first under Overview.", "With Trade for me the bot starts at once and goes on after every start until you press Pause.", "With Ask me first, read the bottom line. If new trades are paused, press Resume. At BUY NOW, open the exact order and hold the button until the bar is full. " + (PHONE ? "" : "On the robot, hold the dial."), "Watch the trade under Trades. The stop and the planned end work by themselves while Wick runs."].map((x) => el("li", {}, x)))),
     el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule and your limits agree, and the AI check too if you let it stop trades. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. With Ask me first you decide about each purchase, with Trade for me the bot buys by itself. Sales by the stop or the rule happen by themselves."],
       ["How sure is the bot?", "It counts what the same rule did on the same market before, after costs. Medium needs at least 20 trades and a gain that is larger than luck often gives. Everything else is low. There is no high."],
-      ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars of a day or four hours. Under " + (PHONE ? "More, Bots" : "Robot") + " you see how often each bot traded in the test. The reason for each market is on the Overview page."],
+      ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars, most of them of a whole day. Under " + (PHONE ? "More, Bots" : "Robot") + " you see how often each bot traded in the test. The reason for each market is on the Overview page."],
       ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
       [PHONE ? "What happens while the app is closed?" : "What happens when Wick is closed?", PHONE ? "Wick looks at the market in the background, see More, Phone. With real money, and at a connected practice account, the stop of every open trade rests at the platform and works even with the phone off. Stops of Wick's own practice account are checked only when Wick looks." : "Nothing is bought, and stops of Wick's own practice account are not watched. With real money, and at a connected practice account, the stop of every open trade rests at the platform and also works while the computer is off. After the next start Wick checks all open trades first."],
       ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
@@ -252,6 +262,7 @@ let place = "";
 // One way to connect any platform: choose it, enter the key, and see the account.
 function connect(kind, practice) {
   const all = s.live.platforms.filter((p) => p.practice === practice && p.kinds.includes(kind)), have = at((practice ? s.live.demo : s.live.chosen)[kind]);
+  if (off(kind)) return el("p", {}, "Prices coming back soon. We are changing where Wick gets them.");
   if (!all.length) return el("p", {}, practice ? "Practice uses live prices and Wick's own pretend money. There is nothing to connect." : "Practice only for now. Alpaca has to approve Wick before it can trade real money for you.");
   const open = all.find((p) => p.key === place) || (!have && all.length === 1 ? all[0] : null);
   if (have && !open) return [el("p", {}, el("span", { class: "tag good" }, "Connected"), ` ${have.name}` + (have.free != null ? `. Free there: ${usd(have.free)}` : "") + "."), have.problem && el("p", { class: "warn" }, dot(have.problem)),
@@ -329,7 +340,7 @@ function draw(force) {
   document.documentElement.style.setProperty("--ink", matchMedia("(prefers-color-scheme:light)").matches ? "#fff" : "#12151b");
   $("#face").replaceChildren(face(s.bot.accent)); $("#botname").textContent = s.bot.name; $("#botline").textContent = s.bot.line;
   for (const t of ["practice", "live"]) $("#tab-" + t).setAttribute("aria-selected", String(t === tab));
-  $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : s.auto ? "Trading for you" : "Asks you first";
+  $("#runstate").textContent = s.checking ? "Checking orders" : waits() ? "Waiting for prices" : s.paused ? "New trades paused" : s.auto ? "Trading for you" : "Asks you first";
   $("#pause").textContent = s.paused ? "Resume" : "Pause"; $("#pause").className = s.paused ? "primary" : "";
   $("#side").hidden = !PHONE && tab === "live"; document.body.classList.toggle("welcome", !!s.first || !s.terms.agreed); $(".body").classList.toggle("wide", tab === "live");
   if (menu !== tab + part) $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": (x === part || (x === "More" && part in MORE)) && tab === "practice" ? "page" : false, onclick: () => go(x) }, PHONE && icon(x), PHONE ? { Overview: "Home", Connections: "Accounts" }[x] || x : x)));

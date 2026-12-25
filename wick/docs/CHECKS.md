@@ -67,6 +67,19 @@ Not checked: OG itself, which does not exist yet for customers; a notification s
 | From the start button to usable signals with real coin prices | PASSED: 1 to 2 seconds. Reading the history took 18 seconds before | by hand in Chromium, one computer, one connection |
 | Mac app: a second click on the icon opens the page again, Quit ends it | see the workflow `wick.yml` | `try_app.py` on GitHub's Macs, with a script in place of the browser |
 
+## Version 1.6.1, without Alpaca, 2026-12-25
+
+| Check | Result | How |
+| --- | --- | --- |
+| No bot asks Alpaca for anything, also with a saved key. Shares and funds say "Prices coming back soon" | PASSED | `test_app.py` |
+| Open pretend coin trades of Keycap Cat and Vault Drake after the update: kept, stop works, sale works, nothing new is bought, the rule goes on once prices are back | PASSED, invented prices | `test_app.py` |
+| Real coins of a waiting bot: stop stays at the exchange, sale works | PASSED against a simulated exchange only | `test_live.py` |
+| Ten coins from the real CoinLore: price with its time, 365 finished days | READ on 2026-12-25 at 21:05 UTC, first read about 15 seconds | by hand |
+| Tux's two rules on CoinLore's days next to the days of the earlier source, 1,650 coin days of 2026 | The same purchase signal on 97.8% (own rule) and 99.8% (Simple) of the days. Stops are usually 10% closer, because an average over many exchanges has smaller ranges | by hand |
+| First start, every page that changed, a waiting bot, computer and narrow | PASSED, no script errors | Chromium |
+
+The results in ACTIVITY.md were not counted again with CoinLore's prices.
+
 ## Not checked
 
 - The app on a person's own Windows or Mac, their warnings for unsigned programs, and a real robot on either: UNVERIFIED.

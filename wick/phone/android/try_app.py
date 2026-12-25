@@ -102,7 +102,7 @@ def main() -> None:
     tap("^Agree and continue$")
     find("Who trades for you", 60)
     picture("1-first-start")
-    tap("Start with Keycap Cat")
+    tap("Start with Tux Terminal")
     tap("^Allow$", 20)
     find("Trading for you")
     find(r"\$1,000\.00")
@@ -112,7 +112,7 @@ def main() -> None:
     picture("3-market")
     print("Prices arrived")
     adb("shell", "input", "keyevent", "HOME")
-    until("the notification of the running service", lambda: "Keycap Cat is trading for you" in notification(), 60)
+    until("the notification of the running service", lambda: "Tux Terminal is trading for you" in notification(), 60)
     print("In the background:", notification())
     adb("shell", "cmd", "statusbar", "expand-notifications")
     time.sleep(2)
@@ -144,7 +144,7 @@ def main() -> None:
     subprocess.run(["adb", "wait-for-device"], check=True, timeout=300)
     until("the phone's start", lambda: adb("shell", "getprop", "sys.boot_completed", check=False).strip() == b"1", 300)
     adb("shell", "input", "keyevent", "82", check=False)
-    until("trading after a restart of the phone", lambda: service() and "Keycap Cat is trading for you" in notification(), 180)
+    until("trading after a restart of the phone", lambda: service() and "Tux Terminal is trading for you" in notification(), 180)
     print("Goes on after a restart of the phone:", notification())
     errors = [x for x in adb("logcat", "-d").decode(errors="replace").splitlines() if "FATAL EXCEPTION" in x or "Traceback" in x]
     assert not errors, errors

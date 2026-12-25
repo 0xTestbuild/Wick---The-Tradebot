@@ -1,5 +1,7 @@
 # Your accounts and real money
 
+**Version 1.6.1 does not use Alpaca**, and shares and funds wait for prices. What this page says about Alpaca describes code that is switched off (`OFF` in `feeds.py`). Keycap Cat and Vault Drake wait for four hour coin prices: they buy nothing, while coins that they already hold keep their stop at the exchange and can be sold.
+
 Wick starts with pretend money. Real money is the owner's own step, in the app under **Live account**. Wick never holds money and nobody else gets the key.
 
 **UNVERIFIED with a real account.** Everything below was tested against simulated platforms that speak the documented interfaces (`tests/test_live.py`, `tests/test_platforms.py`). For real, these were only read: the public prices and rules of Binance.US, and prices, candles, balances and one finished order of an OANDA practice account. Wick has sent no order to any platform yet. The first real order is made by a person, in step 2.

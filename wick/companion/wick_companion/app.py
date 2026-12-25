@@ -23,7 +23,7 @@ from .bots import BOTS, NAMES, kind
 from .bridge import AUTO_PHRASE, Bridge
 from .desk import D, LiveRefused, Refused, money, num
 from .exchange import BadKey, NoAnswer, Refusal
-from .feeds import SOURCES, Feeds
+from .feeds import OFF, SOURCES, Feeds, waits
 from .link import candidates, probe
 from .opinion import Opinions
 from .platforms import PLATFORMS
@@ -64,7 +64,7 @@ class App:
         self.link: Any = None
         self.robot = "No robot connected"
         self.model_seen: str | None = None
-        self.bot = BOTS.get(settings.v.get("model", ""), BOTS["keycap"])
+        self.bot = BOTS.get(settings.v.get("model", ""), BOTS["tux"])
         self.seen: dict[str, dict[str, Any]] = {}           # what each platform said when it was connected
         if x := settings.v.get("exchange"):                 # the one exchange of version 1.2
             settings.save("real", {"crypto": x, **settings.v.get("real", {})})
@@ -84,7 +84,7 @@ class App:
             self.bridge.use(self.live)
         self._mode()
         self.bridge.reconcile()
-        self.feeds.watch(self.bot.symbols, self.bot.size == "4h")
+        self.feeds.watch(self.bot.symbols)
         self.stop, self.fresh = threading.Event(), False
 
     def log(self, text: str) -> None:
@@ -369,11 +369,11 @@ class App:
         o = b.offer
         out: dict[str, Any] = {
             "version": __version__, "first": self.new, "account": "rehearsal" if d is reh and reh else "live" if d is self.live and d else "practice", "live": self._live_state(), "account_name": d.name, "account_note": d.note,
-            "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text, "week": x.week, "tested": x.tested, "auto": self._tag(x.key) in self.settings.v.get("auto", [])} for x in BOTS.values()], "names": NAMES,
+            "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text, "week": x.week, "tested": x.tested, "off": list(dict.fromkeys(kind(y) for y in x.symbols if waits(x, y))), "on": not all(waits(x, y) for y in x.symbols), "auto": self._tag(x.key) in self.settings.v.get("auto", [])} for x in BOTS.values()], "names": NAMES,
             "paused": b.paused, "pause_why": b.why, "checking": b.checking, "auto": b.auto, "streaming": hide, "level": b.level, "quiet": b.quiet,
             "robot": {"text": self.robot, "linked": b.linked, "shell": self.model_seen},
             "risk": d.risk, "levels": {k: {"name": v.name, "text": v.text, "risk": float(v.risk), "position": float(v.position), "daily": float(v.daily), "fall": float(v.fall)} for k, v in LEVELS.items()},
-            "ai_veto": d.ai_veto, "halt": d.halt(), "fallen": bool(d.get("fallen")), "sources": SOURCES, "stock_key": self.settings.v.get("stock_key", False), "problems": self.feeds.problem,
+            "ai_veto": d.ai_veto, "halt": d.halt(), "fallen": bool(d.get("fallen")), "sources": SOURCES, "off": sorted(OFF), "stock_key": self.settings.v.get("stock_key", False), "problems": self.feeds.problem,
             "markets": [describe(d, s) for s in d.bot.symbols],
             "terms": {"version": terms.VERSION, "agreed": terms.agreed(self.settings), "at": self.settings.v.get("terms", {}).get("at")},
             "plus": self._plus_state(), "alerts": self._alert_state(hide), "opinions": {} if hide else {x: y for x in d.bot.symbols if (y := self.opinions.of(d, x))},
@@ -616,7 +616,7 @@ class App:
         self.use(self.base())
         for d in old:
             d.close()
-        self.feeds.watch(self.bot.symbols, self.bot.size == "4h")
+        self.feeds.watch(self.bot.symbols)
         self.log(f"{self.bot.name} is on duty")
 
     def _reset(self, m: dict[str, Any]) -> str:
@@ -629,7 +629,7 @@ class App:
         if not self.idle():
             raise Refused("An order is still open. Try again when it is settled.")
         old = self.base()
-        if old is self.demo and old.held():
+        if old is self.demo and any(kind(s) not in OFF for s in old.held()):
             raise Refused("Sell what the bot holds in your practice account first")
         folder = self.data / ("demo" if old is self.demo else "practice") / self.bot.key
         self.settings.save("budget", int(budget))

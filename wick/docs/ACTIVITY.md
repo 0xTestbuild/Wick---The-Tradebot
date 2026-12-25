@@ -4,6 +4,8 @@
 
 Since 2026-12-24 the coins of Keycap Cat, Vault Drake and Tux follow other rules in the practice runs: see [CRYPTOBOT.md](CRYPTOBOT.md). The app still uses the rules below.
 
+**Since app version 1.6.1** the app reads coin prices from CoinLore, which has days but no four hour bars. Tux keeps its tested daily rule. Keycap Cat and Vault Drake wait until four hour prices are back, and shares and index funds wait too. The tables below are unchanged.
+
 **In short**
 
 - Five of the six robots gained after costs in the testing years. In 2026 so far only Shiftforge and Raster gained. Tux and Keycap Cat lost a little, Vault Drake lost much. Nightveil lost in both periods.
@@ -59,7 +61,7 @@ The app follows the same rules as the practice run, with these differences:
 
 - It trades only while it runs, with one bot on duty at a time. It buys after your approval (Ask me first) or by itself (Trade for me). Sales by the stop, the rule or the planned end need no approval.
 - Nightveil watches the four pairs that are quoted in dollars. The European Central Bank gives one price a day without high and low, so the stop uses twice the average move from close to close.
-- Raster and Tux use the index funds SPY, QQQ, DIA and IWM instead of the indices. Prices of funds and shares come from the IEX exchange and need the owner's free Alpaca key.
+- Raster and Tux use the index funds SPY, QQQ, DIA and IWM instead of the indices. Prices of funds and shares are switched off since version 1.6.1.
 - After a sale, the same market is bought again only after a new bar.
 - One trade gets at most 12.5, 25 or 50% of the account at Safe, Balanced and Aggressive. The test used 25%.
 

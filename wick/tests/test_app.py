@@ -7,6 +7,7 @@ import json
 import shutil
 import subprocess
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import replace
@@ -95,70 +96,108 @@ def test_ecb_rates_keep_their_day_and_gaps_are_not_filled():
     assert f.bars["EUR/USD"].day == ["2026-12-21", "2026-12-22"] and f.bars["AUD/USD"].day == ["2026-12-22"]
 
 
-def test_crypto_needs_no_key_and_the_running_day_is_left_out():
+def lore(now, gone=(), asked=None):
+    """CoinLore's answers: one price for each coin, and 365 days up to the running one."""
+    from wick_companion import coinlore
+    names = {i: s.split("/")[0] for s, i in coinlore.IDS.items()}
+
+    def get(url, h=None):
+        assert url.startswith("https://api.coinlore.net/") and not h
+        if asked is not None:
+            asked.append(url)
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        if "price/" in url:
+            return json.dumps({"data": {i: {"id": i, "symbol": names[i], "prices": {"USD": "100.5"}} for i in q["ids"].split(",")}, "meta": {"synced_at": f"{now() - timedelta(minutes=2):%Y-%m-%dT%H:%M:%SZ}"}}).encode()
+        if q["coin"] in gone:
+            raise OSError("down")
+        rows = [{"time": f"{now() - timedelta(days=i):%Y-%m-%dT00:00:00Z}", "open": "9", "high": "11", "low": "8", "close": str(10 + i / 100)} for i in range(364, -1, -1)]
+        return json.dumps({"meta": {"coin_id": q["coin"], "interval": "1d"}, "data": rows}).encode()
+    return get
+
+
+def test_coins_need_no_key_and_the_running_day_is_left_out():
+    now, asked = [NOW], []
+    f = F.Feeds(now=lambda: now[0], get=lore(lambda: now[0], asked=asked))
+    f.pause = 0
+    f.watch(("BTC/USD", "ETH/USD"))
+    f.refresh()
+    assert len(asked) == 3 and f.bars["BTC/USD"].day[-1] == "2026-12-21" and len(f.bars["ETH/USD"].day) == 364
+    assert f.quotes["BTC/USD"].mid == D("100.5") and f.quotes["BTC/USD"].at == NOW - timedelta(minutes=2) and not f.why_not("BTC/USD")
+    kept = f.bars["BTC/USD"]
+    f.again()
+    f.refresh()
+    assert len(asked) == 4 and f.bars["BTC/USD"] is kept                      # finished days are read once
+    now[0] = datetime(2026, 12, 23, 0, 9, tzinfo=timezone.utc)
+    f.again()
+    f.refresh()
+    assert f.bars["BTC/USD"] is kept                                          # just after midnight the day may still change
+    now[0] += timedelta(minutes=2)
+    f.again()
+    f.refresh()
+    assert f.bars["BTC/USD"].day[-1] == "2026-12-22"
+
+
+def test_one_coin_without_an_answer_keeps_the_others():
+    f = F.Feeds(now=lambda: NOW, get=lore(lambda: NOW, gone=("80",)))
+    f.pause = 0
+    f.watch(("BTC/USD", "ETH/USD"))
+    f.refresh()
+    assert "BTC/USD" in f.bars and "ETH/USD" not in f.bars and f.problem["crypto"] == "No answer from CoinLore. Is the internet working?"
+
+
+@pytest.mark.parametrize("key", ["keycap", "drake"])
+def test_an_open_coin_trade_outlives_the_missing_four_hour_prices(tmp_path, key):
+    """An owner updates while the bot holds coins: nothing is lost, the stop works, a sale works, and nothing new is bought."""
+    w = World(key, home=tmp_path)
+    a, b = w.buy(i="a").symbol, w.buy(i="b").symbol
+    w.d.close()
+    z = World(key, home=tmp_path)
+    z.f.four.clear()                                                          # the new version has none
+    assert z.d.held() == [a, b] and z.d.equity() is not None and z.d.fresh() and not any(p.ready for p in z.d.plans())
+    assert z.d.advice(a) == ("HOLD", "Its stop is watched. Its rule waits until its prices are back")
+    z.later(45)                                                               # the date of its review passes
+    assert not z.go() and z.d.held() == [a, b]
+    z.price(a, float(z.d.stop_price(a)) * .99)
+    assert z.go()[0].reason == "Protective stop" and z.d.held() == [b]
+    z.d.submit("mine", z.d.exit_offer(z.d.holdings()[0]))
+    z.go()
+    assert not z.d.held()
+    z.history(a, np.linspace(50, 100, 700))                                   # the prices are back
+    z.price(a, 101)
+    z.now += timedelta(days=1)
+    z.history(a, np.linspace(50, 100, 700))
+    z.price(a, 101)
+    assert z.d.advice(a)[0] == "BUY NOW"
+    z.d.close()
+
+
+def test_no_app_asks_alpaca_and_shares_say_that_they_come_back():
     asked = []
 
     def get(url, h=None):
-        asked.append((url, h))
-        if "latest" in url:
-            return b'{"quotes":{"BTC/USD":{"ap":46374.136,"as":1,"bp":46366.04,"bs":1,"t":"2026-12-22T19:59:36.558746532Z"}}}'
-        return b'{"bars":{"BTC/USD":[{"t":"2026-12-21T00:00:00Z","o":1,"h":3,"l":1,"c":2},{"t":"2026-12-22T00:00:00Z","o":2,"h":9,"l":2,"c":9}]},"next_page_token":null}'
-    f = F.Feeds(now=lambda: NOW, get=get)
-    f.symbols = ("BTC/USD",)
-    f.refresh()
-    assert f.quotes["BTC/USD"].ask == D("46374.136") and list(f.bars["BTC/USD"].c) == [2.0] and not f.why_not("BTC/USD")
-    assert all(u.startswith("https://data.alpaca.markets/") and not h for u, h in asked)
+        asked.append(url)
+        return ecb_zip() if "ecb" in url else lore(lambda: NOW)(url, h)
+    for b in BOTS.values():
+        f = F.Feeds(lambda: ("PK" + "A" * 18, "s" * 40), now=lambda: NOW, get=get)
+        f.pause = 0
+        f.watch(b.symbols)
+        f.refresh()
+        d = PracticeDesk(":memory:", b, f)
+        for s in b.symbols:
+            if F.waits(b, s):
+                assert d.advice(s) == ("PAUSE", F.SOON) and (s in f.quotes) is (kind(s) == "crypto")
+                with pytest.raises(Refused, match=F.SOON):
+                    d.own_pick(s)
+        assert d.fresh() or b.key == "shiftforge"                             # no alarm for prices that nobody expects
+    assert asked and not any("alpaca" in u for u in asked) and not any("alpaca" in x.url for x in PLATFORMS.values())
 
 
-def test_four_hour_bars_leave_the_running_one_out():
-    def get(url, h=None):
-        if "latest" in url:
-            return b'{"quotes":{}}'
-        if "4Hour" in url:
-            return json.dumps({"bars": {"BTC/USD": [{"t": f"2026-12-22T{h:02}:00:00Z", "h": 3, "l": 1, "c": h} for h in (12, 16, 20)]}}).encode()
-        return b'{"bars":{}}'
-    f = F.Feeds(now=lambda: NOW + timedelta(minutes=5), get=get)
-    f.watch(("BTC/USD",), True)
-    f.refresh()
-    assert f.four["BTC/USD"].day == ["2026-12-22T12:00", "2026-12-22T16:00"]
-    kept = f.four["BTC/USD"]
-    f.again()
-    f.refresh()
-    assert f.four["BTC/USD"] is kept
-    f.four["BTC/USD"] = rules.Bars(["2026-12-22T08:00", "2026-12-22T12:00"], *(np.array([1.0, 1.0]) for _ in "hlc"))
-    f.again()
-    f.refresh()
-    assert f.four["BTC/USD"].day == ["2026-12-22T08:00", "2026-12-22T12:00", "2026-12-22T16:00"] and list(f.four["BTC/USD"].c) == [1, 12, 16]
-
-
-def test_a_long_history_is_read_in_parts_at_once_and_stays_in_order():
-    syms, seen = ("BTC/USD", "ETH/USD", "SOL/USD", "LTC/USD", "LINK/USD", "DOGE/USD", "AAVE/USD"), []
-
-    def get(url, h=None):
-        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
-        if q.get("timeframe") != "4Hour":
-            return b'{"quotes":{}}' if "latest" in url else b'{"bars":{}}'
-        mine, n = q["symbols"].split(","), int(q.get("page_token", 0))
-        seen.extend((s, n) for s in mine)
-        return json.dumps({"bars": {s: [{"t": f"2026-12-{20 + n}T{h:02}:00:00Z", "h": 3, "l": 1, "c": n * 100 + h} for h in (0, 4)] for s in mine}, "next_page_token": str(n + 1) if n < 2 else None}).encode()
-    f = F.Feeds(now=lambda: NOW + timedelta(days=5), get=get)
-    f.watch(syms, True)
-    f.refresh()
-    assert sorted(seen) == sorted((s, n) for s in syms for n in range(3))
-    for s in syms:
-        assert list(f.four[s].c) == [0, 4, 100, 104, 200, 204]
-    f = F.Feeds(now=lambda: NOW, get=lambda url, h=None: b'{"quotes":{}}' if "latest" in url else (_ for _ in ()).throw(OSError("down")))
-    f.watch(syms, True)
-    f.refresh()
-    assert "No answer" in f.problem["crypto"] and not f.four                # half a history is never used
-
-
-def test_missing_key_dead_source_and_old_price_are_said_not_filled():
+def test_missing_key_dead_source_and_old_price_are_said_not_filled(shares):
     f = F.Feeds(now=lambda: NOW, get=lambda *a: (_ for _ in ()).throw(OSError("down")))
     f.symbols = ("SPY", "BTC/USD")
     f.refresh()
     assert "free Alpaca account" in f.why_not("SPY") and "No answer" in f.why_not("BTC/USD") and not f.quotes
-    f.quotes["BTC/USD"] = F.Quote(D(1), D(1), NOW - timedelta(minutes=5), "crypto")
+    f.quotes["BTC/USD"] = F.Quote(D(1), D(1), NOW - timedelta(minutes=16), "crypto")
     f.quotes["SPY"] = F.Quote(D(1), D(1), NOW, "stock")
     assert f.why_not("BTC/USD") == "The price is too old" and f.why_not("SPY") == ""
     f.now = lambda: datetime(2026, 12, 22, 22, tzinfo=timezone.utc)
@@ -259,7 +298,7 @@ def test_the_bottom_line_repeats_what_the_rules_decided():
     assert w.d.advice(s) == ("SELL", "Protective stop")
     w.go()
     assert not w.d.lot(s)
-    w.now += timedelta(minutes=10)
+    w.now += timedelta(minutes=20)
     assert w.d.advice(s) == ("PAUSE", "The price is too old")
     for x in w.d.plans():
         assert len(x.headline) <= 17 and all(len(line) <= 30 for line in x.lines)
@@ -283,7 +322,7 @@ def test_after_a_sale_the_same_bar_does_not_buy_again():
     assert w.go()[0].reason == "Protective stop"
     w.price(s, 101)
     assert w.d.advice(s) == ("WAIT", "Just sold, waits for a new bar")
-    w.now += timedelta(hours=4)
+    w.now += timedelta(days=1)
     w.history(s, np.linspace(50, 100, 700))
     w.price(s, 101)
     assert w.d.advice(s)[0] == "BUY NOW"
@@ -353,7 +392,7 @@ def test_price_must_be_usable_for_a_fill():
     s = w.bot.symbols[0]
     o = w.d.offer(next(p for p in w.d.plans() if p.symbol == s))
     w.d.submit("a", o)
-    w.now += timedelta(minutes=10)                                   # the feed stops
+    w.now += timedelta(minutes=20)                                   # the feed stops
     w.go()
     assert w.d.find("a").state == "PENDING" and w.d.plans()[0].ready is False
     w.price(s, 102.5)                                                # more than 0.5% higher
@@ -429,7 +468,7 @@ def test_live_limits_must_make_sense(bad):
         live.Limits.read(OK | bad)
 
 
-def test_live_is_locked_and_only_the_simulated_broker_passes():
+def test_live_is_locked_and_only_the_simulated_broker_passes(shares):
     from wick_companion.simulator import SimBroker
 
     class Real(SimBroker):
@@ -639,7 +678,7 @@ def test_the_choice_belongs_to_one_bot_and_goes_on_by_itself(window, tmp_path):
     c.close()
 
 
-def test_the_key_goes_to_the_system_store_and_nowhere_else(window, monkeypatch):
+def test_the_key_goes_to_the_system_store_and_nowhere_else(window, monkeypatch, shares):
     kept = {}
 
     class Store:

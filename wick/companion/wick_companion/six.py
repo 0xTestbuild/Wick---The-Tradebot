@@ -27,7 +27,7 @@ import numpy as np
 
 from . import active, popular, trend
 from .active import HOUR, Candles
-from .feeds import ALPACA, fetch
+from .feeds import fetch
 
 COINS = ("BTC", "ETH", "SOL", "LTC", "LINK", "DOGE", "AVAX", "BCH", "UNI", "AAVE")
 PAIRS = ("EUR/USD", "GBP/USD", "AUD/USD", "NZD/USD", "USD/JPY", "USD/CHF", "USD/CAD")
@@ -36,6 +36,7 @@ SHARES = ("AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "ORCL", "JPM"
 CRYPTO = tuple(f"{c}/USD" for c in COINS)
 KIND = {**dict.fromkeys(CRYPTO, "crypto"), **dict.fromkeys(PAIRS, "fx"), **dict.fromkeys(INDICES, "index"), **dict.fromkeys(SHARES, "stock")}
 SIDE = {"crypto": 0.0027, "fx": 0.00002, "index": 0.00002, "stock": 0.0002}           # cost of one purchase or sale beside the gap of bid and ask, as tested
+ALPACA = "https://data.alpaca.markets/"      # for the owner's private run only. The apps for others leave this file out
 SOURCE = {"crypto": "Alpaca", "fx": "OANDA practice prices", "index": "OANDA practice prices", "stock": "Kraken, tokens that follow the share"}
 START, RISK, PART = 1000.0, 0.01, 0.25          # level Balanced: 1% of the account lost at a stop, at most a quarter in one trade
 DAILY, FALL = 0.03, 0.10                        # the loss limits of level Balanced
