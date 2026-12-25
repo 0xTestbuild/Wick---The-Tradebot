@@ -122,3 +122,14 @@ After merging the control page, the $100 runs and the robot shells on 2026-12-22
 ## Trend rules for coins, 2026-12-24
 
 All tests in `wick/` passed on Linux with the new rules, among them: no signal uses a later price, the result does not depend on when the run is called, the stop never moves back, and an open trade ends by the rule that began it. Beside the author's own program the signals of BTC, ETH and SOL in 2022 were the same. The practice runs were tried on copies of their records first, and the first real pass at 15:03 UTC kept every result and open trade. A coin trade opened by the new rules had not been seen by then: UNVERIFIED. Results on past prices: [CRYPTOBOT.md](CRYPTOBOT.md).
+
+## The practice edition for the App Store
+
+2026-12-25. Not submitted, and never on a real iPhone.
+
+| Check | Result | How |
+| --- | --- | --- |
+| It trades with pretend money. Connecting, signing in, real money, codes and the AI outside are refused, and it asks only CoinLore and the European Central Bank | PASSED | `test_practice_edition.py`, offline |
+| Every page with live prices, one purchase, the change of the bot | PASSED, also looked at. No error in the page | by hand in Chromium in the size of an iPhone |
+| Xcode 26.3 builds the full app and uses it on a virtual iPhone | PASSED | `wick-phone.yml`, commit 15e794f |
+| Apple's check of an upload, with the reasons in the privacy manifest | UNVERIFIED | needs an account |

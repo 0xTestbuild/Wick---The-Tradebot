@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Fetches Python and numpy for iOS and copies Wick's program into the project. Run it once, and again after each change in wick/companion.
+#   prepare.sh            the full app
+#   prepare.sh practice   the edition for the App Store with pretend money only, see ../practice
+#   prepare.sh store      the same, and stops if something that Apple asks for is still missing in it
 set -euo pipefail
 cd "$(dirname "$0")"
 PY=3.15.0
@@ -19,6 +22,16 @@ for k in iphoneos iphonesimulator; do
     --index-url https://pypi.org/simple --extra-index-url https://pypi.anaconda.org/beeware/simple --target "support/app_packages.$k" -r ../requirements-ios.txt
   rm -rf "support/app_packages.$k/bin" "support/app_packages.$k"/numpy/{_core,lib,linalg,fft,random,ma,polynomial,matrixlib,typing,testing,f2py}/tests "support/app_packages.$k"/numpy/{tests,f2py}
 done
-rsync -a --delete --exclude __pycache__ --exclude __main__.py --exclude horizonlab.py --exclude six.py ../../companion/wick_companion support/app/
-sed -nE 's/^version = "([0-9.]+)"/WICK_VERSION = \1/p' ../../companion/pyproject.toml > support/Version.xcconfig
+version=$(sed -nE 's/^version = "([0-9.]+)"/WICK_VERSION = \1/p' ../../companion/pyproject.toml)
+rm -rf support/app/wick_companion
+case "${1:-full}" in
+  full)
+    rsync -a --exclude __pycache__ --exclude __main__.py --exclude horizonlab.py --exclude six.py ../../companion/wick_companion support/app/
+    echo "$version" > support/Version.xcconfig ;;
+  practice|store)
+    more=""; if [ "$1" = store ]; then more=--store; fi
+    names=$(python3 ../practice/make.py support/app $more)
+    printf '%s\n' "$version" "$names" > support/Version.xcconfig ;;
+  *) echo "prepare.sh, prepare.sh practice or prepare.sh store" >&2; exit 1 ;;
+esac
 echo "Ready. Open Wick.xcodeproj"

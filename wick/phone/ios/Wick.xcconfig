@@ -1,3 +1,7 @@
+// The full app. prepare.sh writes the version, and for the practice edition its own name and id, into support/Version.xcconfig
+WICK_BUNDLE = com.wick.trader
+WICK_NAME = Wick
+WICK_DEVICES = 1,2
 #include? "support/Version.xcconfig"
 // Your own team id goes into Signing.xcconfig, which git leaves out: DEVELOPMENT_TEAM = ABCDE12345
 #include? "Signing.xcconfig"

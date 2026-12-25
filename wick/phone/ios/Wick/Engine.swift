@@ -5,7 +5,8 @@ import UserNotifications
 /// Runs the trading program and does what only the phone can do for it.
 final class Engine: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     static let shared = Engine()
-    static let look = "com.wick.trader.look", long = "com.wick.trader.long"
+    static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Wick"
+    static let look = Bundle.main.bundleIdentifier! + ".look", long = Bundle.main.bundleIdentifier! + ".long"
     private let ready = NSCondition()
     private var started: Bool?
     private(set) var problem = ""
@@ -70,7 +71,7 @@ final class Engine: NSObject, UNUserNotificationCenterDelegate, @unchecked Senda
         case "key_forget": return KeyBox.forget(name) ? "{}" : "{\"error\": \"failed\"}"
         case "notify":
             let n = UNMutableNotificationContent()
-            n.title = m["title"] as? String ?? "Wick"
+            n.title = m["title"] as? String ?? Engine.name
             n.body = m["text"] as? String ?? ""
             n.sound = .default
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: n, trigger: nil))
