@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import make  # noqa: E402
 
 USE = r'''
-import json, sys, tempfile
+import json, sys, tempfile, time
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal as D
 from pathlib import Path
@@ -53,9 +53,13 @@ out["begin"] = ask({"action": "begin", "key": "tux", "on": True})
 for _ in range(400):
     x.step()
     if x.bridge.desk.held(): break
-    import time; time.sleep(0.02)
+    time.sleep(0.02)
 s = json.loads(phone.call("state"))
 out |= {"held": len(s["holdings"]), "mode": x.bridge.desk.mode, "platforms": s["live"]["platforms"], "account": s["account"], "source": s["sources"]["crypto"]["credit"]}
+ask({"action": "pause"})
+for _ in range(400):                                    # the next purchase may be on its way already
+    if x.idle(): break
+    x.step(); time.sleep(0.02)
 out["night"] = ask({"action": "bot", "key": "nightveil"})
 out["refused"] = {a: ask({"action": a, "platform": "oanda", "key": "k", "secret": "s", "to": "live", "yes": True, "code": "x", "order": 1, "day": 1, "total": 1, "loss": 1}) for a in
     ("connect", "sign_in", "first_trade", "live_start", "account", "rehearse", "plus_code", "ai_outside", "alert_phone")}
