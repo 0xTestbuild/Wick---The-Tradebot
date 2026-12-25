@@ -131,6 +131,28 @@ def test_four_hour_bars_leave_the_running_one_out():
     assert f.four["BTC/USD"].day == ["2026-12-22T08:00", "2026-12-22T12:00", "2026-12-22T16:00"] and list(f.four["BTC/USD"].c) == [1, 12, 16]
 
 
+def test_a_long_history_is_read_in_parts_at_once_and_stays_in_order():
+    syms, seen = ("BTC/USD", "ETH/USD", "SOL/USD", "LTC/USD", "LINK/USD", "DOGE/USD", "AAVE/USD"), []
+
+    def get(url, h=None):
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        if q.get("timeframe") != "4Hour":
+            return b'{"quotes":{}}' if "latest" in url else b'{"bars":{}}'
+        mine, n = q["symbols"].split(","), int(q.get("page_token", 0))
+        seen.extend((s, n) for s in mine)
+        return json.dumps({"bars": {s: [{"t": f"2026-12-{20 + n}T{h:02}:00:00Z", "h": 3, "l": 1, "c": n * 100 + h} for h in (0, 4)] for s in mine}, "next_page_token": str(n + 1) if n < 2 else None}).encode()
+    f = F.Feeds(now=lambda: NOW + timedelta(days=5), get=get)
+    f.watch(syms, True)
+    f.refresh()
+    assert sorted(seen) == sorted((s, n) for s in syms for n in range(3))
+    for s in syms:
+        assert list(f.four[s].c) == [0, 4, 100, 104, 200, 204]
+    f = F.Feeds(now=lambda: NOW, get=lambda url, h=None: b'{"quotes":{}}' if "latest" in url else (_ for _ in ()).throw(OSError("down")))
+    f.watch(syms, True)
+    f.refresh()
+    assert "No answer" in f.problem["crypto"] and not f.four                # half a history is never used
+
+
 def test_missing_key_dead_source_and_old_price_are_said_not_filled():
     f = F.Feeds(now=lambda: NOW, get=lambda *a: (_ for _ in ()).throw(OSError("down")))
     f.symbols = ("SPY", "BTC/USD")
@@ -649,3 +671,35 @@ def test_the_page_is_valid_javascript():
     if not node:
         pytest.skip("no node on this computer")
     assert subprocess.run([node, "--check", str(appmod.WEB / "app.js")], capture_output=True).returncode == 0
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_the_first_start_is_one_choice(tmp_path, on):
+    w = World("keycap")
+    a = appmod.App(Settings(model="keycap"), tmp_path, feeds=w.f, log=lambda s: None, threads=False)
+    try:
+        assert a.state()["first"] and a.state()["paused"]
+        assert a.asked({"action": "begin", "key": "nobody"})["error"]
+        assert a.asked({"action": "begin", "key": "drake", "on": on})["ok"]
+        for _ in range(3):
+            a.step()
+        s = a.state()
+        assert not s["first"] and s["bot"]["key"] == "drake" and s["auto"] is on and not s["paused"] and s["account"] == "practice"
+        assert not any(x.startswith("live:") for x in a.settings.v["auto"])         # real money keeps its own switch
+        a.asked({"action": "pause"})
+        a.step()
+        assert a.state()["paused"]                                                  # the owner's own pause stays
+        a.asked({"action": "begin", "key": "drake", "on": True})
+        assert a.state()["auto"] is on                                              # a second time it changes nothing
+    finally:
+        a.close()
+
+
+@pytest.mark.parametrize("have", [{"auto": ["drake"]}, {"held": True}, {"real": {"crypto": "binance-us"}}, {"demo": {"fx": "oanda-practice"}}])
+def test_who_used_wick_before_is_not_asked_again(tmp_path, have):
+    w = World("drake")
+    a = appmod.App(Settings(model="drake", **have), tmp_path, feeds=w.f, log=lambda s: None, threads=False)
+    try:
+        assert not a.state()["first"]
+    finally:
+        a.close()

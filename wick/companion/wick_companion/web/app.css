@@ -61,4 +61,4 @@ code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;user-s
 .head{display:flex;align-items:center;gap:10px}.head svg{width:44px;height:25px;border-radius:5px;background:#000}
 .welcome header,.welcome .side{display:none}.phone.welcome{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.phone.welcome main{padding-top:calc(24px + env(safe-area-inset-top))}
 .welcome .body{display:block}.welcome main{max-width:860px;margin:0 auto;padding-bottom:150px}.welcome .terms{max-height:none}.start label{max-width:860px;margin:0 auto 12px}.start>button{display:block;max-width:860px;margin:0 auto}
-.start{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}.start button{width:100%;min-height:52px}
+.start{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}.start button{width:100%;min-height:52px}.start button+button{margin-top:6px;min-height:40px}

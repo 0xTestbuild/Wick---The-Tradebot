@@ -130,20 +130,26 @@ def app(a: argparse.Namespace) -> int:
     log("Practice uses real market prices and pretend money. Real money needs your own account, see Live account. Close with Ctrl+C")
     if not a.no_browser:
         webbrowser.open(url)
+
+    def work() -> None:
+        try:
+            x.run()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            log("Wick is closed. While it is closed nothing is bought. Practice stops are not watched. Stops for real money rest at your exchange")
+            time.sleep(0.3)                     # the window still gets its last answer
+            server.shutdown()
+            x.close()
+            address.unlink(missing_ok=True)
+            lock.close()
+            if virtual:
+                virtual.terminate()
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        from . import dock
+        dock.run(work, lambda: webbrowser.open(url), x.stop.set)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
-    try:
-        x.run()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        log("Companion closed. While it is closed nothing is bought. Practice stops are not watched. Stops for real money rest at your exchange")
-        time.sleep(0.3)                     # the window still gets its last answer
-        server.shutdown()
-        x.close()
-        address.unlink(missing_ok=True)
-        lock.close()
-        if virtual:
-            virtual.terminate()
+    work()
     return 0
 
 

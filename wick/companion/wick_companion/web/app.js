@@ -44,7 +44,7 @@ async function act(m) {
     note(a.error || a.text, !!a.error);
     await load(true);
     return !a.error;
-  } catch { note(PHONE ? "Wick does not answer. Close the app and open it again." : "The companion does not answer. Is it still running?", true); return false; } finally { busy = false; }
+  } catch { note(PHONE ? "Wick does not answer. Close the app and open it again." : "Wick does not answer. Is it still running?", true); return false; } finally { busy = false; }
 }
 const btn = (t, m, cls) => el("button", { class: cls, onclick: () => act(typeof m === "function" ? m() : m) }, t);
 
@@ -111,14 +111,16 @@ const go = (x) => { part = x; tab = "practice"; draw(true); $("#main").focus(); 
 const LINES = { Overview: "M3 11 12 4l9 7v9h-6v-6H9v6H3z", Market: "M3 17l6-6 4 4 8-9M21 6v5M21 6h-5", Trades: "M4 8h14l-4-4M20 16H6l4 4", Connections: "M4 10h16M5 10v8M12 10v8M19 10v8M3 20h18M12 3l9 5H3z", More: "M5 12h.01M12 12h.01M19 12h.01" };
 const icon = (x) => el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, el("path", { d: LINES[x] }));
 
-// The first start on a phone: one choice, then the bot works with pretend money.
-let picked = "keycap";
+// The first start: one choice, then the bot works with pretend money. With a robot on the desk its own character is chosen already.
+let picked = "";
 function welcome(force) {
   if (shown === "welcome" && !force) return;
-  shown = "welcome";
+  shown = "welcome"; picked ||= s.bot.key;
+  const who = s.bots.find((b) => b.key === picked).name, begin = (on) => { part = "Overview"; act({ action: "begin", key: picked, on }); };
   $("#main").replaceChildren(...[h1("Who trades for you?", "Each bot trades by itself with $1,000 of pretend money at real prices. You can switch at any time, and connect your own account when you want real money."),
     el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === picked), onclick: () => { picked = b.key; welcome(true); } }, el("span", { class: "head" }, eyes(b.key, b.accent), el("b", {}, b.name)), el("p", {}, b.line), el("small", {}, `${WHAT[b.key]}. About ${b.week < 1 ? "3 trades a month" : Math.round(b.week) + " trades a week"} in our test.`)))),
-    el("div", { class: "start" }, el("button", { class: "primary", onclick: () => { part = "Overview"; act({ action: "begin", key: picked }); } }, `Start with ${s.bots.find((b) => b.key === picked).name}`))].flat(9));
+    !PHONE && el("p", { class: "dim" }, "Wick works while its app runs, also when you close this page. Open the app again to see the page again."),
+    el("div", { class: "start" }, el("button", { class: "primary", onclick: () => begin(true) }, `Start with ${who}`), !PHONE && el("button", { class: "quietbtn", onclick: () => begin(false) }, `Start, but ask me before ${who} buys`))].flat(9).filter(Boolean));
 }
 const WHAT = { shiftforge: "US shares and currencies, needs free accounts", nightveil: "Currencies", tux: "Coins and US index funds", raster: "US index funds, needs a free account", keycap: "Coins", drake: "Coins" };
 
@@ -133,12 +135,12 @@ const pages = {
       s.account === "practice" && todo(),
       !PHONE && [choice(), el("h2", {}, "Your account")],
       el("section", { class: "panel" }, el("div", { class: "row" }, el("div", { class: "grow" }, el("small", {}, "Account value"), el("div", { class: "big" }, v == null ? "Waiting for prices" : usd(v)),
-        v != null && el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`)), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while Wick runs."))),
+        v != null && [el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`), gain < 0 && s.holdings.length > 0 && !s.finished.length && el("small", {}, "Every purchase costs a fee, so an account starts a little below zero.")]), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while Wick runs."))),
         facts({ "Started with": usd(s.budget), "Free cash": usd(s.cash), "Risk level": s.levels[s.risk].name, "New trades": !s.auto ? "You approve each one" : s.paused ? "Automatic, paused" : "Automatic" })),
+      s.holdings.length > 0 && [el("h2", {}, "You own"), holdings()],
       el("h2", {}, "Bottom line"), now.length ? el("div", { class: "cards" }, now.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))) : null,
       Object.entries(quiet).map(([w, whys]) => el("section", { class: "panel" }, el("div", { class: "word" + (w === "PAUSE" ? " warn" : "") }, w), Object.entries(whys).map(([why, who]) => el("p", {}, el("b", {}, dot(why) + " "), who.join(", "))))),
-      !ideas.length && el("p", { class: "dim" }, `${s.bot.name} made about ${s.bot.week < 1 ? "one trade" : Math.round(s.bot.week) + " trades"} a week in our test. Some weeks have none. Want to try a trade today? Choose your own under Market.`),
-      el("h2", {}, "You own"), holdings(),
+      !ideas.length && el("p", { class: "dim" }, `${s.bot.name} made about ${s.bot.week < 1 ? "one trade" : Math.round(s.bot.week) + " trades"} a week in our test. Some weeks have none.`), !ideas.length && !s.holdings.length && !real() && el("p", {}, el("button", { onclick: () => go("Market") }, "Try a trade now with my own pick")),
       s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null, PHONE && choice()];
   },
   "Market": () => [h1("Market", `The markets that ${s.bot.name} watches, with real prices.`), el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" },
@@ -207,12 +209,12 @@ const pages = {
     el("section", { class: "panel" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.phone.stay_on, onchange: (e) => act({ action: "stay_on", on: e.target.checked }) }), el("span", {}, "Keep the screen on while Wick is open. Then it trades without a break.")),
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.streaming, onchange: (e) => act({ action: "streaming", on: e.target.checked }) }), el("span", {}, "Streaming mode: hides money here and in notifications, and locks approvals"))),
     el("p", { class: "dim" }, "Stops at a connected platform rest there. They also work while the phone is off.")],
-  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["On the first page, choose Trade for me or Ask me first.", "With Trade for me the bot starts at once and goes on after every start until you press Pause.", "With Ask me first, press Resume and read the bottom line. At BUY NOW, open the exact order and hold the button until the bar is full. " + (PHONE ? "" : "On the robot, hold the dial."), "Watch the trade under Trades. The stop and the planned end work by themselves while Wick runs."].map((x) => el("li", {}, x)))),
+  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, [PHONE ? "Choose who trades. You can change the bot under More, Bots, and Trade for me or Ask me first at the end of Home." : "Choose who trades. You can change the bot under Robot, and Trade for me or Ask me first under Overview.", "With Trade for me the bot starts at once and goes on after every start until you press Pause.", "With Ask me first, read the bottom line. If new trades are paused, press Resume. At BUY NOW, open the exact order and hold the button until the bar is full. " + (PHONE ? "" : "On the robot, hold the dial."), "Watch the trade under Trades. The stop and the planned end work by themselves while Wick runs."].map((x) => el("li", {}, x)))),
     el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule and your limits agree, and the AI check too if you let it stop trades. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. With Ask me first you decide about each purchase, with Trade for me the bot buys by itself. Sales by the stop or the rule happen by themselves."],
       ["How sure is the bot?", "It counts what the same rule did on the same market before, after costs. Medium needs at least 20 trades and a gain that is larger than luck often gives. Everything else is low. There is no high."],
       ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars of a day or four hours. Under " + (PHONE ? "More, Bots" : "Robot") + " you see how often each bot traded in the test. The reason for each market is on the Overview page."],
       ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
-      [PHONE ? "What happens while the app is closed?" : "What happens when the companion is closed?", PHONE ? "Wick looks at the market in the background, see More, Phone. With real money, and at a connected practice account, the stop of every open trade rests at the platform and works even with the phone off. Stops of Wick's own practice account are checked only when Wick looks." : "Nothing is bought, and stops of Wick's own practice account are not watched. With real money, and at a connected practice account, the stop of every open trade rests at the platform and also works while the computer is off. After the next start Wick checks all open trades first."],
+      [PHONE ? "What happens while the app is closed?" : "What happens when Wick is closed?", PHONE ? "Wick looks at the market in the background, see More, Phone. With real money, and at a connected practice account, the stop of every open trade rests at the platform and works even with the phone off. Stops of Wick's own practice account are checked only when Wick looks." : "Nothing is bought, and stops of Wick's own practice account are not watched. With real money, and at a connected practice account, the stop of every open trade rests at the platform and also works while the computer is off. After the next start Wick checks all open trades first."],
       ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
       ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, no bot that gained did better than simply holding the same markets, but most fell less on the way. On currencies every active rule lost money, and in 2026 the crypto bots lost too. The results are public in wick/docs/ACTIVITY.md."], ["Which strategies are inside?", "Known ideas such as Connors RSI2 and price breakouts, and two rules of popular open source bots that passed our test: RSI2 of jesse (MIT licence) and Simple of freqtrade (GPL-3.0). Those projects have not checked or endorsed Wick. Sources: wick/docs/ACTIVITY.md."], ["Is Wick open source?", "The software is: GPL-3.0, so anyone can read, change and share it. The robot designs are public too, but not for resale: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
     el("section", { class: "panel" }, el("h2", {}, "Terms and licences"), el("p", {}, `You accepted version ${s.terms.version} of the Terms of Use on ${day(s.terms.at)}.`), el("details", {}, el("summary", {}, "Read the terms"), termsText()),
@@ -329,12 +331,12 @@ function draw(force) {
   for (const t of ["practice", "live"]) $("#tab-" + t).setAttribute("aria-selected", String(t === tab));
   $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : s.auto ? "Trading for you" : "Asks you first";
   $("#pause").textContent = s.paused ? "Resume" : "Pause"; $("#pause").className = s.paused ? "primary" : "";
-  $("#side").hidden = !PHONE && tab === "live"; document.body.classList.toggle("welcome", !!s.phone?.first || !s.terms.agreed); $(".body").classList.toggle("wide", tab === "live");
+  $("#side").hidden = !PHONE && tab === "live"; document.body.classList.toggle("welcome", !!s.first || !s.terms.agreed); $(".body").classList.toggle("wide", tab === "live");
   if (menu !== tab + part) $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": (x === part || (x === "More" && part in MORE)) && tab === "practice" ? "page" : false, onclick: () => go(x) }, PHONE && icon(x), PHONE ? { Overview: "Home", Connections: "Accounts" }[x] || x : x)));
   menu = tab + part;
   order();
   if (!s.terms.agreed) { agree(); return; }
-  if (s.phone?.first) { welcome(force); return; }
+  if (s.first) { welcome(force); return; }
   // Leave the page alone while somebody types or when nothing changed.
   const { offer, ...rest } = s, key = tab + part + JSON.stringify(rest, (k, v) => (k === "age" ? undefined : v)), m = $("#main"), typing = m.contains(document.activeElement) && document.activeElement.matches("input");
   if (m.querySelector(".hold.on") || (!force && (key === shown || typing))) return;
@@ -348,6 +350,13 @@ function draw(force) {
 }
 // A click counts only if its button is still there when the finger leaves it. So no refresh while one is down, for at most 1.5 seconds.
 let lost = 0, still = 0;
+// The program behind this page has ended. Old prices would look like current ones, so they go.
+function gone() {
+  if (PHONE) return note("Wick does not answer. Close the app and open it again.", true);
+  shown = "gone"; if ($("#order").open) $("#order").close();
+  document.body.classList.add("welcome");
+  $("#main").replaceChildren(...h1("Wick is closed", "Open the Wick app to go on. It opens a new page, so you can close this one."), el("p", {}, "While Wick is closed it buys nothing, and it does not watch the stops of its own practice account."));
+}
 addEventListener("pointerdown", () => { still = performance.now() + 1500; }, true);
 for (const x of ["pointerup", "pointercancel"]) addEventListener(x, () => { still = performance.now() + 300; }, true);
 async function load(force) {
@@ -356,14 +365,14 @@ async function load(force) {
     if (a.error && PHONE) { if (++lost > 5) note(a.error); return; }
     if (a.error) { $("#main").textContent = a.error; return; }
     s = a; lost = 0;
-    if (force || performance.now() > still) draw(force);
-  } catch (e) { if (e instanceof TypeError && ++lost === 3) note("The companion does not answer. Is it still running?", true); else if (!(e instanceof TypeError)) throw e; }
+    if (force || shown === "gone" || performance.now() > still) draw(force || shown === "gone");
+  } catch (e) { if (e instanceof TypeError && ++lost === 3) gone(); else if (!(e instanceof TypeError)) throw e; }
 }
 $("#pause").addEventListener("click", () => act({ action: s.paused ? "resume" : "pause" }));
 for (const t of ["practice", "live"]) $("#tab-" + t).addEventListener("click", () => { tab = t; draw(true); });
 if (PHONE) {
   // Android's back key: close the order, then the inner page, then leave Wick.
-  window.wickBack = () => { if (s?.offer) act({ action: "cancel" }); else if (!s || !s.terms.agreed || s.phone.first || (tab === "practice" && part === "Overview")) return false; else go(part in MORE && tab === "practice" ? "More" : "Overview"); return true; };
+  window.wickBack = () => { if (s?.offer) act({ action: "cancel" }); else if (!s || !s.terms.agreed || s.first || (tab === "practice" && part === "Overview")) return false; else go(part in MORE && tab === "practice" ? "More" : "Overview"); return true; };
   document.body.classList.add("phone", PHONE);
   // Pages of the platforms open in the phone's browser, never inside Wick.
   addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (a) { e.preventDefault(); tell("open", a.href); } });

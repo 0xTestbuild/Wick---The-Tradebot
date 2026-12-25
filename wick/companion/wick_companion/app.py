@@ -85,7 +85,7 @@ class App:
         self._mode()
         self.bridge.reconcile()
         self.feeds.watch(self.bot.symbols, self.bot.size == "4h")
-        self.stop = threading.Event()
+        self.stop, self.fresh = threading.Event(), False
 
     def log(self, text: str) -> None:
         self.print(text)
@@ -136,8 +136,29 @@ class App:
             if not b.paused:
                 b.pause("TERMS")                        # also when the robot's own button resumed it
             return
-        if b.auto and b.paused and not b.checking and not self.settings.v.get("held", False) and (b.why in ("START", "ACCOUNT CHANGED", "BOT CHANGED", "TERMS") or (b.why == "USB LOST" and (b.linked or self.model_seen is None))):
+        if (b.auto or self.fresh) and b.paused and not b.checking and not self.settings.v.get("held", False) and (b.why in ("START", "ACCOUNT CHANGED", "BOT CHANGED", "TERMS") or (b.why == "USB LOST" and (b.linked or self.model_seen is None))):
             b.resume(app=True)
+        self.fresh = self.fresh and b.paused        # with Ask me first only the very first start needs no Resume
+
+    @property
+    def new(self) -> bool:
+        """Has the owner not started a bot yet? Who used an earlier version is not asked again."""
+        v = self.settings.v
+        return not (any(k in v for k in ("met", "auto", "held", "real", "demo", "exchange")) or any(d.db.execute("SELECT 1 FROM intents").fetchone() for d in self.desks()))
+
+    def _begin(self, m: dict[str, Any]) -> None:
+        """The first start: one choice, then the bot works with pretend money."""
+        key = str(m.get("key"))
+        if key not in BOTS:
+            raise ValueError("Unknown bot")
+        new = self.new
+        if key != self.bot.key:
+            self._change_bot(key)
+        if new:
+            self.settings.save("auto", sorted(BOTS) if m.get("on") is not False else [])        # practice only: real money has its own switch for each bot
+            self.settings.save("met", True)
+            self.fresh = True
+        self._mode()
 
     def desks(self) -> list[PracticeDesk]:
         return [d for d in (self.practice, self.demo, self.rehearsal, self.live) if d]
@@ -347,7 +368,7 @@ class App:
         hide, reh = b.streaming, self.rehearsal
         o = b.offer
         out: dict[str, Any] = {
-            "version": __version__, "account": "rehearsal" if d is reh and reh else "live" if d is self.live and d else "practice", "live": self._live_state(), "account_name": d.name, "account_note": d.note,
+            "version": __version__, "first": self.new, "account": "rehearsal" if d is reh and reh else "live" if d is self.live and d else "practice", "live": self._live_state(), "account_name": d.name, "account_note": d.note,
             "bot": {**asdict(self.bot)}, "bots": [{"key": x.key, "name": x.name, "line": x.line, "accent": x.accent, "symbols": x.symbols, "rule_text": x.rule_text, "week": x.week, "tested": x.tested, "auto": self._tag(x.key) in self.settings.v.get("auto", [])} for x in BOTS.values()], "names": NAMES,
             "paused": b.paused, "pause_why": b.why, "checking": b.checking, "auto": b.auto, "streaming": hide, "level": b.level, "quiet": b.quiet,
             "robot": {"text": self.robot, "linked": b.linked, "shell": self.model_seen},
@@ -491,6 +512,8 @@ class App:
             b.set(a, bool(m.get("on")))
             b.status()
             b.show(force=True)
+        elif a == "begin":
+            self._begin(m)
         elif a == "bot":
             self._change_bot(str(m.get("key")))
         elif a == "reset":
@@ -737,7 +760,7 @@ def serve(app: App, port: int = 0) -> tuple[ThreadingHTTPServer, str]:
         def secret(self) -> bool:
             good = secrets.compare_digest(self.headers.get("X-Wick", "").encode(), token.encode())
             if not good:
-                self.reply(json.dumps({"error": "This page is from an earlier start. Close it and open the companion again."}).encode(), code=403)
+                self.reply(json.dumps({"error": "This page is from an earlier start. Close it and open Wick again."}).encode(), code=403)
             return good
 
         def do_GET(self) -> None:

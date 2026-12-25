@@ -18,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -81,6 +82,9 @@ def alpaca_head(key: str, secret: str) -> dict[str, str]:
 
 def when(s: str) -> datetime:
     return datetime.fromisoformat(s.split(".")[0].rstrip("Z") + "+00:00")
+
+
+AT_ONCE = 5
 
 
 class Feeds:
@@ -153,15 +157,23 @@ class Feeds:
         if k == "stock":
             q["adjustment"] = "all"
         rows: dict[str, list[dict]] = {}
-        for _ in range(300):
-            m = json.loads(self.get(base + "bars?" + urllib.parse.urlencode(q), h))
-            for s, x in (m.get("bars") or {}).items():
-                rows.setdefault(s, []).extend(x)
-            if not m.get("next_page_token"):
-                break
-            q["page_token"] = m["next_page_token"]
-        else:
+
+        def pages(some: list[str]) -> None:
+            p = {**q, "symbols": ",".join(some)}
+            for _ in range(300):
+                m = json.loads(self.get(base + "bars?" + urllib.parse.urlencode(p), h))
+                for s, x in (m.get("bars") or {}).items():
+                    if s in some:
+                        rows.setdefault(s, []).extend(x)
+                if not m.get("next_page_token"):
+                    return
+                p["page_token"] = m["next_page_token"]
             raise ValueError("more pages than expected")
+        if four and start < f"{self.now() - timedelta(days=10):%Y-%m-%d}":
+            with ThreadPoolExecutor(AT_ONCE) as pool:                                   # the first start needs about 90 small pages, and the owner waits
+                list(pool.map(pages, [syms[i::AT_ONCE] for i in range(min(AT_ONCE, len(syms)))]))
+        else:
+            pages(syms)
         if four:
             end = f"{self.now() - timedelta(hours=4):%Y-%m-%dT%H:%M}"
             for s in syms:

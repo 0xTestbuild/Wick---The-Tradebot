@@ -158,7 +158,7 @@ class PracticeDesk(SimDesk):
         """What is missing before the rule can look at this market."""
         if self.bot.at(symbol).size == "1h" and self.ruled(symbol) is None:
             return "Connect your OANDA account, practice or real, to trade currencies"
-        return "Waiting for price history"
+        return "Reading price history"
 
     def study(self, symbol: str) -> tuple[rules.Idea, Check, float] | None:
         b, z = self.feeds.bars.get(symbol), self.ruled(symbol)

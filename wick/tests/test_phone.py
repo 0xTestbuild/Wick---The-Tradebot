@@ -70,14 +70,14 @@ def until(a, done, seconds=10):
 
 def test_first_start_trades_by_itself_with_pretend_money_only(app, host):
     s = ask("state")
-    assert s["phone"]["first"] and s["paused"] and not s["auto"]
+    assert s["first"] and s["paused"] and not s["auto"]
     for _ in range(5):
         app.step()
     assert not app.practice.held()                                  # nothing happens before the owner has chosen
     assert ask("do", {"action": "begin", "key": "drake"})["ok"]
     until(app, lambda: app.practice.held())
     s = ask("state")
-    assert s["auto"] and not s["paused"] and not s["phone"]["first"] and s["account"] == "practice"
+    assert s["auto"] and not s["paused"] and not s["first"] and s["account"] == "practice"
     assert not [x for x in app.settings.v["auto"] if x.startswith("live:")]             # real money keeps its own switch
     n = host.notes()[0]
     assert n["title"].startswith("Vault Drake bought ") and n["text"].startswith("Practice. $")
