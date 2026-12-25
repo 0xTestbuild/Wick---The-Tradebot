@@ -5,11 +5,11 @@ python wick/research/daily_test.py   -> results in daily_results.json
 import json
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
+from datetime import datetime
 
 import numpy as np
 from active_test import COIN, HERE, holding, stamp
 from cryptobot_test import CORE, DEAR, YEARS, cut, load, market, measure
-
 from wick_companion import six, trend
 
 SIZES = ("4h", "1d")
@@ -18,7 +18,7 @@ RULES = ("crypto-bot rules", "Keycap Cat's own rule", "Vault Drake's own rule")
 
 def quiet(a: dict, first: float, last: float) -> int:
     """The longest time without a new trade, in days."""
-    at = sorted([x["at"] for x in a["closed"]] + [x["at"] for x in a["open"].values()])
+    at = sorted([datetime.fromisoformat(x["bought_at"]).timestamp() for x in a["closed"]] + [x["at"] for x in a["open"].values()])
     return round(float(np.diff([first, *at, last]).max()) / 86400)
 
 

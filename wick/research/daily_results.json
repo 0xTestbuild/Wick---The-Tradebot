@@ -1,0 +1,253 @@
+{
+ "hold": {
+  "choose": {
+   "growth": 0.0702,
+   "fall": 0.8895,
+   "end": 1225.64
+  },
+  "test": {
+   "growth": 0.7204,
+   "fall": 0.8926,
+   "end": 2957.66
+  },
+  "new": {
+   "growth": -0.4413,
+   "fall": 0.5359,
+   "end": 587.28
+  }
+ },
+ "crypto-bot rules": {
+  "4h": {
+   "choose": {
+    "trades": 172,
+    "per_week": 1.1,
+    "shorts": 0,
+    "won": 0.419,
+    "growth": 0.183,
+    "fall": 0.0808,
+    "score": 2.264,
+    "end": 1655.88,
+    "costs": 100.52,
+    "quiet_days": 79
+   },
+   "test": {
+    "trades": 278,
+    "per_week": 2.67,
+    "shorts": 0,
+    "won": 0.349,
+    "growth": 0.1801,
+    "fall": 0.1604,
+    "score": 1.123,
+    "end": 1392.34,
+    "costs": 117.76,
+    "quiet_days": 78
+   },
+   "new": {
+    "trades": 96,
+    "per_week": 2.01,
+    "shorts": 0,
+    "won": 0.271,
+    "growth": 0.0097,
+    "fall": 0.1702,
+    "score": 0.057,
+    "end": 1008.89,
+    "costs": 49.84,
+    "quiet_days": 61
+   }
+  },
+  "1d": {
+   "choose": {
+    "trades": 36,
+    "per_week": 0.23,
+    "shorts": 0,
+    "won": 0.5,
+    "growth": 0.073,
+    "fall": 0.0684,
+    "score": 1.066,
+    "end": 1235.35,
+    "costs": 8.73,
+    "quiet_days": 199
+   },
+   "test": {
+    "trades": 48,
+    "per_week": 0.46,
+    "shorts": 0,
+    "won": 0.271,
+    "growth": -0.0046,
+    "fall": 0.1209,
+    "score": -0.038,
+    "end": 990.77,
+    "costs": 6.85,
+    "quiet_days": 133
+   },
+   "new": {
+    "trades": 25,
+    "per_week": 0.52,
+    "shorts": 0,
+    "won": 0.28,
+    "growth": -0.0033,
+    "fall": 0.0433,
+    "score": -0.076,
+    "end": 996.98,
+    "costs": 6.27,
+    "quiet_days": 94
+   }
+  }
+ },
+ "Keycap Cat's own rule": {
+  "4h": {
+   "choose": {
+    "trades": 182,
+    "per_week": 1.16,
+    "shorts": 0,
+    "won": 0.401,
+    "growth": 0.3854,
+    "fall": 0.1855,
+    "score": 2.077,
+    "end": 2659.53,
+    "costs": 201.86,
+    "quiet_days": 42
+   },
+   "test": {
+    "trades": 276,
+    "per_week": 2.65,
+    "shorts": 0,
+    "won": 0.362,
+    "growth": 0.3719,
+    "fall": 0.4009,
+    "score": 0.928,
+    "end": 1881.32,
+    "costs": 314.25,
+    "quiet_days": 19
+   },
+   "new": {
+    "trades": 98,
+    "per_week": 2.05,
+    "shorts": 0,
+    "won": 0.316,
+    "growth": -0.0565,
+    "fall": 0.3091,
+    "score": -0.183,
+    "end": 948.23,
+    "costs": 63.87,
+    "quiet_days": 36
+   }
+  },
+  "1d": {
+   "choose": {
+    "trades": 26,
+    "per_week": 0.17,
+    "shorts": 0,
+    "won": 0.346,
+    "growth": 0.1288,
+    "fall": 0.1787,
+    "score": 0.721,
+    "end": 1438.45,
+    "costs": 11.62,
+    "quiet_days": 199
+   },
+   "test": {
+    "trades": 46,
+    "per_week": 0.44,
+    "shorts": 0,
+    "won": 0.239,
+    "growth": 0.4692,
+    "fall": 0.6476,
+    "score": 0.725,
+    "end": 2157.52,
+    "costs": 33.59,
+    "quiet_days": 133
+   },
+   "new": {
+    "trades": 24,
+    "per_week": 0.5,
+    "shorts": 0,
+    "won": 0.208,
+    "growth": -0.0737,
+    "fall": 0.1471,
+    "score": -0.501,
+    "end": 932.42,
+    "costs": 11.57,
+    "quiet_days": 94
+   }
+  }
+ },
+ "Vault Drake's own rule": {
+  "4h": {
+   "choose": {
+    "trades": 793,
+    "per_week": 5.06,
+    "shorts": 0,
+    "won": 0.275,
+    "growth": 0.4057,
+    "fall": 0.2238,
+    "score": 1.813,
+    "end": 2778.44,
+    "costs": 815.19,
+    "quiet_days": 47
+   },
+   "test": {
+    "trades": 949,
+    "per_week": 9.1,
+    "shorts": 0,
+    "won": 0.3,
+    "growth": 0.5872,
+    "fall": 0.3789,
+    "score": 1.55,
+    "end": 2517.71,
+    "costs": 1204.06,
+    "quiet_days": 34
+   },
+   "new": {
+    "trades": 403,
+    "per_week": 8.45,
+    "shorts": 0,
+    "won": 0.228,
+    "growth": -0.2819,
+    "fall": 0.4389,
+    "score": -0.642,
+    "end": 738.69,
+    "costs": 240.95,
+    "quiet_days": 26
+   }
+  },
+  "1d": {
+   "choose": {
+    "trades": 100,
+    "per_week": 0.64,
+    "shorts": 0,
+    "won": 0.39,
+    "growth": 0.2062,
+    "fall": 0.1522,
+    "score": 1.355,
+    "end": 1755.08,
+    "costs": 46.14,
+    "quiet_days": 275
+   },
+   "test": {
+    "trades": 127,
+    "per_week": 1.22,
+    "shorts": 0,
+    "won": 0.354,
+    "growth": 0.1432,
+    "fall": 0.3484,
+    "score": 0.411,
+    "end": 1306.73,
+    "costs": 42.05,
+    "quiet_days": 116
+   },
+   "new": {
+    "trades": 29,
+    "per_week": 0.61,
+    "shorts": 0,
+    "won": 0.483,
+    "growth": 0.1074,
+    "fall": 0.1139,
+    "score": 0.943,
+    "end": 1097.82,
+    "costs": 13.76,
+    "quiet_days": 149
+   }
+  }
+ }
+}
