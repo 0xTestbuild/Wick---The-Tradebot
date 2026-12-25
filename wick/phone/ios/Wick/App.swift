@@ -58,7 +58,7 @@ final class PageController: UIViewController, WKURLSchemeHandler, WKScriptMessag
         Engine.shared.call("page", name) { [self] data in
             if gone.remove(id) != nil { return }
             let why = Engine.shared.problem.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
-            let body = data ?? Data(name == "index.html" ? "<!doctype html><meta name=viewport content='width=device-width'><p style='font:18px system-ui;padding:80px 24px'>Wick could not start. \(why)</p>".utf8 : "".utf8)
+            let body = data ?? Data(name == "index.html" ? "<!doctype html><meta name=viewport content='width=device-width'><p style='font:18px system-ui;padding:80px 24px'>\(Engine.name) could not start. \(why)</p>".utf8 : "".utf8)
             let type = ["html": "text/html", "css": "text/css", "js": "text/javascript", "svg": "image/svg+xml"][url.pathExtension] ?? "text/html"
             let head = ["Content-Type": type + "; charset=utf-8", "Content-Security-Policy": data == nil ? "default-src 'none'; style-src 'unsafe-inline'" : PageController.rules, "Cache-Control": "no-store"]
             task.didReceive(HTTPURLResponse(url: url, statusCode: body.isEmpty ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: head)!)
@@ -74,7 +74,7 @@ final class PageController: UIViewController, WKURLSchemeHandler, WKScriptMessag
         let arg = m["arg"] as? String ?? ""
         switch what {
         case "state", "do":
-            Engine.shared.call(what, arg) { replyHandler($0.map { String(decoding: $0, as: UTF8.self) } ?? "{\"error\": \"Wick could not start\"}", nil) }
+            Engine.shared.call(what, arg) { replyHandler($0.map { String(decoding: $0, as: UTF8.self) } ?? "{\"error\": \"The app could not start\"}", nil) }
         case "open":
             if let u = URL(string: arg), u.scheme == "https" { UIApplication.shared.open(u) }
             replyHandler("{}", nil)

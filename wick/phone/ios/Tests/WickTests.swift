@@ -57,6 +57,11 @@ final class WickTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(web.staticTexts["Trading for you"].waitForExistence(timeout: 90), "it does not go on after a restart")
+        if ProcessInfo.processInfo.environment["WICK_PRACTICE"] == "1" {        // the edition for the App Store
+            XCTAssertFalse(thing(app, "Live account").exists, "the practice edition offers a live account")
+            XCTAssertFalse(thing(app, "Accounts").exists, "the practice edition offers to connect an account")
+            return
+        }
         touch(app, "Live account")
         XCTAssertTrue(thing(app, "Binance.US").waitForExistence(timeout: 20), "no choice of platforms")
         picture("5 live account")

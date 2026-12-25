@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array><string>com.wick.trader.look</string><string>com.wick.trader.long</string></array>
+	<array><string>$(PRODUCT_BUNDLE_IDENTIFIER).look</string><string>$(PRODUCT_BUNDLE_IDENTIFIER).long</string></array>
 	<key>UIBackgroundModes</key>
 	<array><string>fetch</string><string>processing</string></array>
 	<key>ITSAppUsesNonExemptEncryption</key>
