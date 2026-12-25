@@ -2,6 +2,8 @@
 
 2026-12-22. Two tests, each with a plan that was published before its results were seen: our own active rules ([plan](../research/PLAN_ACTIVE.md)) and the strategies of popular open source trading bots ([plan](../research/PLAN_POPULAR.md)). Every version is in [active_choice.json](../research/active_choice.json), [active_results.json](../research/active_results.json), [active_built.json](../research/active_built.json), [popular_choice.json](../research/popular_choice.json) and [popular_results.json](../research/popular_results.json).
 
+Since 2026-12-24 the coins of Keycap Cat, Vault Drake and Tux follow other rules in the practice runs: see [CRYPTOBOT.md](CRYPTOBOT.md). The app still uses the rules below.
+
 **In short**
 
 - Five of the six robots gained after costs in the testing years. In 2026 so far only Shiftforge and Raster gained. Tux and Keycap Cat lost a little, Vault Drake lost much. Nightveil lost in both periods.
