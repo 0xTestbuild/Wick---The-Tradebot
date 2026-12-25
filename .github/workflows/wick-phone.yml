@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
       - run: python -m pip install numpy==${{ matrix.numpy }} tzdata certifi pyserial keyring pytest
-      - run: python -m pytest -q wick/tests/test_phone.py wick/tests/test_app.py wick/tests/test_live.py wick/tests/test_platforms.py wick/tests/test_signin.py wick/tests/test_active.py wick/tests/test_popular.py wick/tests/test_plus.py
+      - run: python -m pytest -q wick/tests/test_phone.py wick/tests/test_app.py wick/tests/test_live.py wick/tests/test_platforms.py wick/tests/test_signin.py wick/tests/test_active.py wick/tests/test_popular.py wick/tests/test_plus.py wick/tests/test_coinlore.py wick/tests/test_practice_edition.py
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -56,6 +56,11 @@ jobs:
         if: always()
         with: { name: android-pictures, path: pictures, retention-days: 14 }
   iphone:
+    # The full app, and the edition for the App Store with pretend money only
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [full, practice]
     runs-on: macos-15-intel          # GitHub often has none of its newer Macs free
     timeout-minutes: 60
     steps:
@@ -63,9 +68,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: sudo xcode-select -s /Applications/Xcode_26.3.app      # Apple takes uploads only from Xcode 26 on
-      - run: bash wick/phone/ios/prepare.sh
+      - run: bash wick/phone/ios/prepare.sh ${{ matrix.edition }}
       - name: Use the app on a simulator
         working-directory: wick/phone/ios
+        env:
+          TEST_RUNNER_WICK_PRACTICE: ${{ matrix.edition == 'practice' && '1' || '0' }}
         run: |
           xcodebuild -version
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
@@ -81,7 +88,7 @@ jobs:
           grep -A15 -E "Traceback|\(Python\)" "$RUNNER_TEMP/wick.log" | head -80 || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: iphone-pictures, path: wick/phone/ios/build/pictures, retention-days: 14 }
+        with: { name: "iphone-pictures-${{ matrix.edition }}", path: wick/phone/ios/build/pictures, retention-days: 14 }
       - name: Build for a real iPhone, without a signature
         if: always()
         working-directory: wick/phone/ios
@@ -91,4 +98,4 @@ jobs:
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Wick.app Payload/
           zip -qry Wick-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
-        with: { name: Wick-iPhone-unsigned, path: wick/phone/ios/Wick-unsigned.ipa, retention-days: 14 }
+        with: { name: "Wick-iPhone-unsigned-${{ matrix.edition }}", path: wick/phone/ios/Wick-unsigned.ipa, retention-days: 14 }

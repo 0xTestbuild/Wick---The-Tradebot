@@ -60,6 +60,10 @@ final class WickTests: XCTestCase {
         if ProcessInfo.processInfo.environment["WICK_PRACTICE"] == "1" {        // the edition for the App Store
             XCTAssertFalse(thing(app, "Live account").exists, "the practice edition offers a live account")
             XCTAssertFalse(thing(app, "Accounts").exists, "the practice edition offers to connect an account")
+            touch(app, "More")
+            touch(app, "Help")
+            XCTAssertTrue(thing(app, "Is any of this money real?").waitForExistence(timeout: 20), "no help page")
+            picture("5 help")
             return
         }
         touch(app, "Live account")

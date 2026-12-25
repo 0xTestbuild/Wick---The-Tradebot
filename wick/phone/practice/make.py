@@ -76,6 +76,14 @@ def cut_script(text: str, names: tuple[str, ...]) -> str:
     return text
 
 
+def line(text: str, start: str, new: str | None = None) -> str:
+    """Another line, or none, in place of the one line that starts like this."""
+    m = list(re.finditer(rf"^{re.escape(start)}.*\n", text, re.M))
+    if len(m) != 1:
+        raise Changed(f"make.py: found {len(m)} lines instead of one: {start[:90]}")
+    return text[:m[0].start()] + ("" if new is None else new + "\n") + text[m[0].end():]
+
+
 def cut_page(text: str, name: str) -> str:
     """Leaves out one page of the menu."""
     m = list(re.finditer(rf'^  "{re.escape(name)}": \(\) => .*?(?=^  "|^}};)', text, re.S | re.M))
@@ -96,6 +104,8 @@ def make(out: Path, store: bool = False) -> dict[str, str]:
     for f in (HERE / "parts").glob("*.py"):
         shutil.copy(f, app / f.name)
     shutil.copy(HERE / "web" / "terms.js", app / "web" / "terms.js")
+    sys.modules.setdefault("make", sys.modules[__name__])
+    sys.path.insert(0, str(HERE))
     import cuts
     for f in sorted([*app.glob("*.py"), *app.glob("web/*.*")]):
         t = getattr(cuts, f.stem + "_" + f.suffix[1:], lambda t: t)(f.read_text(encoding="utf-8"))

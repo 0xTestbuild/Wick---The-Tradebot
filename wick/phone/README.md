@@ -34,7 +34,7 @@ python try_app.py pictures                 # uses the installed app like an owne
 
 For a signed release set `WICK_KEYSTORE` and `WICK_KEYSTORE_PASSWORD` and run `gradle assembleRelease`.
 
-**iPhone** needs a Mac with Xcode 16 or newer:
+**iPhone** needs a Mac with Xcode 16 or newer. Apple takes uploads to its store only from Xcode 26 on:
 
 ```bash
 cd wick/phone/ios
@@ -45,11 +45,24 @@ open Wick.xcodeproj                        # choose the iPhone and press Run
 
 With a free Apple account the app runs for 7 days, then press Run again. With the paid developer program it lasts, and TestFlight can bring it to other iPhones.
 
-The workflow `wick-phone.yml` builds both apps and uses them on a virtual Android phone and a virtual iPhone, with real prices and pretend money.
+The workflow `wick-phone.yml` builds both apps and uses them on a virtual Android phone and a virtual iPhone, the iPhone app also in its practice edition, with real prices and pretend money.
 
 ## The app stores
 
-Not submitted. Both stores have special rules for apps that trade:
+Not submitted. `practice/` makes an edition for the App Store that avoids the rules below, because it has pretend money only:
+
+```bash
+cd wick/phone/ios
+bash prepare.sh practice                   # "store" instead of "practice" stops while a detail that Apple needs is missing
+```
+
+- `practice/make.py` copies the companion, puts the small files of `practice/parts` in the place of the modules for platforms, keys, codes and OG, and cuts the rest out as listed in `practice/cuts.py`. The connections are not in the app at all, so nothing can switch them on.
+- It has two bots, Nightveil with currencies and Tux Terminal with coins, each with its own rule. The others wait for a permitted price source or need a broker. Tux Terminal in this form has no test on past prices, and the app says so.
+- Prices come from the European Central Bank and CoinLore, with their credit.
+- Name, id, publisher and addresses are in `practice/edition.json`. What is not public yet goes into `practice/edition.private.json`, which git leaves out.
+- After a change in the companion, `make.py` stops if a piece that it cuts looks different. Then correct `cuts.py`. `wick/tests/test_practice_edition.py` finds this too.
+
+Both stores have special rules for apps that trade:
 
 - Apple says that trading apps [should be submitted by the financial institution](https://developer.apple.com/app-store/review/guidelines/) that performs the service, with the licences needed in each country (3.2.1 viii, 5.1.1 ix).
 - Apple does not allow [unlocking features with a code](https://developer.apple.com/app-store/review/guidelines/) (3.1.1), with exceptions for apps that belong to a device. So Wick Plus would need an in-app purchase or Apple's yes before the iPhone app goes into the store. The app shows no way to buy it.
