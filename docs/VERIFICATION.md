@@ -126,6 +126,8 @@ Full tables: [HISTORICAL_RESULTS.md](HISTORICAL_RESULTS.md) for BTC/USDT and [HI
 
 **EUR_USD history.** 124,380 half hour candles from OANDA, 99.86% of the expected bars. At 14:56 it was downloaded a second time and matched the frozen fingerprint exactly. The evaluation was not repeated, so the final period has been looked at once.
 
+**Another program on the same years, 2026-12-24.** The five year test of github.com/sohailk007/crypto-bot was repeated once with its author's program and fixed settings on BTC, ETH and SOL, December 2021 to December 2026: 401 trades, +89.0R after fees, as published. That includes 2023 to 2025. No rule or setting of this project was run or chosen on those years. Details: [wick/docs/CRYPTOBOT.md](../wick/docs/CRYPTOBOT.md).
+
 ## 3. External connectivity
 
 Read only requests, without a key except for OANDA. Raw result of the public ones: [evidence/public_connectivity_2026-12-22.json](evidence/public_connectivity_2026-12-22.json).

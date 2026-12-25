@@ -1,0 +1,846 @@
+{
+ "dear": {
+  "core": {
+   "choose": {
+    "trades": 308,
+    "per_week": 1.97,
+    "shorts": 136,
+    "won": 0.435,
+    "growth": 0.3179,
+    "fall": 0.1018,
+    "score": 3.123,
+    "end": 2289.53,
+    "costs": 226.25
+   },
+   "test": {
+    "trades": 548,
+    "per_week": 5.25,
+    "shorts": 272,
+    "won": 0.347,
+    "growth": 0.099,
+    "fall": 0.2989,
+    "score": 0.331,
+    "end": 1207.59,
+    "costs": 242.9
+   },
+   "new": {
+    "trades": 232,
+    "per_week": 4.86,
+    "shorts": 138,
+    "won": 0.323,
+    "growth": 0.1702,
+    "fall": 0.2498,
+    "score": 0.682,
+    "end": 1154.61,
+    "costs": 118.14
+   }
+  },
+  "candles 15m": {
+   "choose": {
+    "trades": 1738,
+    "per_week": 11.1,
+    "shorts": 842,
+    "won": 0.257,
+    "growth": -0.3957,
+    "fall": 0.7849,
+    "score": -0.504,
+    "end": 220.61,
+    "costs": 1219.21
+   },
+   "test": {
+    "trades": 1760,
+    "per_week": 16.88,
+    "shorts": 921,
+    "won": 0.295,
+    "growth": -0.568,
+    "fall": 0.8263,
+    "score": -0.687,
+    "end": 186.81,
+    "costs": 1119.66
+   },
+   "new": {
+    "trades": 846,
+    "per_week": 17.73,
+    "shorts": 450,
+    "won": 0.202,
+    "growth": -0.6543,
+    "fall": 0.6246,
+    "score": -1.047,
+    "end": 378.63,
+    "costs": 700.69
+   }
+  },
+  "candles 1h": {
+   "choose": {
+    "trades": 995,
+    "per_week": 6.35,
+    "shorts": 450,
+    "won": 0.36,
+    "growth": 0.1646,
+    "fall": 0.2104,
+    "score": 0.782,
+    "end": 1579.66,
+    "costs": 1067.53
+   },
+   "test": {
+    "trades": 1606,
+    "per_week": 15.4,
+    "shorts": 836,
+    "won": 0.299,
+    "growth": -0.4206,
+    "fall": 0.7129,
+    "score": -0.59,
+    "end": 335.92,
+    "costs": 634.06
+   },
+   "new": {
+    "trades": 657,
+    "per_week": 13.77,
+    "shorts": 382,
+    "won": 0.283,
+    "growth": -0.4867,
+    "fall": 0.5241,
+    "score": -0.929,
+    "end": 543.4,
+    "costs": 431.52
+   }
+  },
+  "candles 1d": {
+   "choose": {
+    "trades": 60,
+    "per_week": 0.38,
+    "shorts": 24,
+    "won": 0.45,
+    "growth": 0.0813,
+    "fall": 0.0935,
+    "score": 0.87,
+    "end": 1264.42,
+    "costs": 13.26
+   },
+   "test": {
+    "trades": 64,
+    "per_week": 0.61,
+    "shorts": 16,
+    "won": 0.375,
+    "growth": 0.0359,
+    "fall": 0.0952,
+    "score": 0.378,
+    "end": 1073.12,
+    "costs": 9.02
+   },
+   "new": {
+    "trades": 48,
+    "per_week": 1.01,
+    "shorts": 23,
+    "won": 0.479,
+    "growth": 0.1018,
+    "fall": 0.0643,
+    "score": 1.582,
+    "end": 1092.66,
+    "costs": 10.4
+   }
+  },
+  "no 50 day average": {
+   "choose": {
+    "trades": 441,
+    "per_week": 2.82,
+    "shorts": 202,
+    "won": 0.406,
+    "growth": 0.3394,
+    "fall": 0.1366,
+    "score": 2.485,
+    "end": 2403.52,
+    "costs": 344.65
+   },
+   "test": {
+    "trades": 688,
+    "per_week": 6.6,
+    "shorts": 309,
+    "won": 0.353,
+    "growth": 0.1075,
+    "fall": 0.2649,
+    "score": 0.406,
+    "end": 1226.45,
+    "costs": 299.61
+   },
+   "new": {
+    "trades": 309,
+    "per_week": 6.48,
+    "shorts": 172,
+    "won": 0.311,
+    "growth": 0.0631,
+    "fall": 0.2946,
+    "score": 0.214,
+    "end": 1057.54,
+    "costs": 153.68
+   }
+  },
+  "no shorts": {
+   "choose": {
+    "trades": 173,
+    "per_week": 1.1,
+    "shorts": 0,
+    "won": 0.416,
+    "growth": 0.1814,
+    "fall": 0.0845,
+    "score": 2.147,
+    "end": 1649.23,
+    "costs": 100.8
+   },
+   "test": {
+    "trades": 277,
+    "per_week": 2.66,
+    "shorts": 0,
+    "won": 0.35,
+    "growth": 0.1773,
+    "fall": 0.1604,
+    "score": 1.106,
+    "end": 1385.74,
+    "costs": 117.06
+   },
+   "new": {
+    "trades": 95,
+    "per_week": 1.99,
+    "shorts": 0,
+    "won": 0.274,
+    "growth": 0.0143,
+    "fall": 0.1702,
+    "score": 0.084,
+    "end": 1013.06,
+    "costs": 49.55
+   }
+  },
+  "exit at 20 candle low, no shorts": {
+   "choose": {
+    "trades": 134,
+    "per_week": 0.86,
+    "shorts": 0,
+    "won": 0.388,
+    "growth": 0.2219,
+    "fall": 0.1115,
+    "score": 1.989,
+    "end": 1824.52,
+    "costs": 80.77
+   },
+   "test": {
+    "trades": 209,
+    "per_week": 2.0,
+    "shorts": 0,
+    "won": 0.368,
+    "growth": 0.3158,
+    "fall": 0.194,
+    "score": 1.628,
+    "end": 1730.81,
+    "costs": 113.44
+   },
+   "new": {
+    "trades": 76,
+    "per_week": 1.59,
+    "shorts": 0,
+    "won": 0.342,
+    "growth": 0.1139,
+    "fall": 0.1639,
+    "score": 0.695,
+    "end": 1103.68,
+    "costs": 43.17
+   }
+  },
+  "risk 1%": {
+   "choose": {
+    "trades": 304,
+    "per_week": 1.94,
+    "shorts": 136,
+    "won": 0.441,
+    "growth": 0.6499,
+    "fall": 0.1775,
+    "score": 3.662,
+    "end": 4492.82,
+    "costs": 661.81
+   },
+   "test": {
+    "trades": 534,
+    "per_week": 5.12,
+    "shorts": 265,
+    "won": 0.352,
+    "growth": 0.1975,
+    "fall": 0.4391,
+    "score": 0.45,
+    "end": 1433.66,
+    "costs": 569.95
+   },
+   "new": {
+    "trades": 192,
+    "per_week": 4.02,
+    "shorts": 107,
+    "won": 0.307,
+    "growth": 0.0859,
+    "fall": 0.3408,
+    "score": 0.252,
+    "end": 1078.24,
+    "costs": 164.79
+   }
+  },
+  "daily limit 3%": {
+   "choose": {
+    "trades": 309,
+    "per_week": 1.97,
+    "shorts": 136,
+    "won": 0.434,
+    "growth": 0.3185,
+    "fall": 0.1018,
+    "score": 3.129,
+    "end": 2292.63,
+    "costs": 226.45
+   },
+   "test": {
+    "trades": 551,
+    "per_week": 5.28,
+    "shorts": 272,
+    "won": 0.347,
+    "growth": 0.1035,
+    "fall": 0.29,
+    "score": 0.357,
+    "end": 1217.46,
+    "costs": 243.56
+   },
+   "new": {
+    "trades": 234,
+    "per_week": 4.9,
+    "shorts": 138,
+    "won": 0.325,
+    "growth": 0.1673,
+    "fall": 0.2471,
+    "score": 0.677,
+    "end": 1151.94,
+    "costs": 118.83
+   }
+  },
+  "taker volume": {
+   "choose": {
+    "trades": 292,
+    "per_week": 1.86,
+    "shorts": 129,
+    "won": 0.428,
+    "growth": 0.302,
+    "fall": 0.1022,
+    "score": 2.954,
+    "end": 2207.79,
+    "costs": 205.55
+   },
+   "test": {
+    "trades": 523,
+    "per_week": 5.01,
+    "shorts": 259,
+    "won": 0.352,
+    "growth": 0.0194,
+    "fall": 0.3019,
+    "score": 0.064,
+    "end": 1039.25,
+    "costs": 205.85
+   },
+   "new": {
+    "trades": 218,
+    "per_week": 4.57,
+    "shorts": 127,
+    "won": 0.317,
+    "growth": 0.1702,
+    "fall": 0.2279,
+    "score": 0.747,
+    "end": 1154.57,
+    "costs": 111.16
+   }
+  },
+  "volume": {
+   "choose": {
+    "trades": 302,
+    "per_week": 1.93,
+    "shorts": 133,
+    "won": 0.434,
+    "growth": 0.3161,
+    "fall": 0.1086,
+    "score": 2.912,
+    "end": 2280.08,
+    "costs": 223.46
+   },
+   "test": {
+    "trades": 522,
+    "per_week": 5.01,
+    "shorts": 255,
+    "won": 0.352,
+    "growth": 0.1134,
+    "fall": 0.2828,
+    "score": 0.401,
+    "end": 1239.58,
+    "costs": 231.26
+   },
+   "new": {
+    "trades": 226,
+    "per_week": 4.74,
+    "shorts": 133,
+    "won": 0.323,
+    "growth": 0.1718,
+    "fall": 0.2304,
+    "score": 0.746,
+    "end": 1155.98,
+    "costs": 115.34
+   }
+  },
+  "BTC, ETH, SOL": {
+   "choose": {
+    "trades": 137,
+    "per_week": 0.87,
+    "shorts": 62,
+    "won": 0.474,
+    "growth": 0.2133,
+    "fall": 0.049,
+    "score": 4.354,
+    "end": 1786.2,
+    "costs": 99.43
+   },
+   "test": {
+    "trades": 176,
+    "per_week": 1.69,
+    "shorts": 84,
+    "won": 0.341,
+    "growth": 0.016,
+    "fall": 0.1253,
+    "score": 0.127,
+    "end": 1032.14,
+    "costs": 67.08
+   },
+   "new": {
+    "trades": 71,
+    "per_week": 1.49,
+    "shorts": 35,
+    "won": 0.268,
+    "growth": 0.0821,
+    "fall": 0.1015,
+    "score": 0.808,
+    "end": 1074.79,
+    "costs": 44.1
+   }
+  }
+ },
+ "cheap": {
+  "core": {
+   "choose": {
+    "trades": 308,
+    "per_week": 1.97,
+    "shorts": 136,
+    "won": 0.438,
+    "growth": 0.3426,
+    "fall": 0.0942,
+    "score": 3.638,
+    "end": 2420.8,
+    "costs": 155.09
+   },
+   "test": {
+    "trades": 547,
+    "per_week": 5.25,
+    "shorts": 272,
+    "won": 0.349,
+    "growth": 0.1303,
+    "fall": 0.2766,
+    "score": 0.471,
+    "end": 1277.31,
+    "costs": 170.8
+   },
+   "new": {
+    "trades": 233,
+    "per_week": 4.88,
+    "shorts": 138,
+    "won": 0.33,
+    "growth": 0.2698,
+    "fall": 0.2314,
+    "score": 1.166,
+    "end": 1244.13,
+    "costs": 42.91
+   }
+  },
+  "candles 15m": {
+   "choose": {
+    "trades": 1756,
+    "per_week": 11.22,
+    "shorts": 847,
+    "won": 0.319,
+    "growth": -0.0046,
+    "fall": 0.2335,
+    "score": -0.02,
+    "end": 986.14,
+    "costs": 720.74
+   },
+   "test": {
+    "trades": 1794,
+    "per_week": 17.2,
+    "shorts": 939,
+    "won": 0.339,
+    "growth": -0.1382,
+    "fall": 0.4021,
+    "score": -0.344,
+    "end": 742.86,
+    "costs": 658.76
+   },
+   "new": {
+    "trades": 866,
+    "per_week": 18.15,
+    "shorts": 461,
+    "won": 0.305,
+    "growth": -0.1519,
+    "fall": 0.2771,
+    "score": -0.548,
+    "end": 860.11,
+    "costs": 311.96
+   }
+  },
+  "candles 1h": {
+   "choose": {
+    "trades": 997,
+    "per_week": 6.37,
+    "shorts": 450,
+    "won": 0.382,
+    "growth": 0.3859,
+    "fall": 0.1393,
+    "score": 2.77,
+    "end": 2662.41,
+    "costs": 536.16
+   },
+   "test": {
+    "trades": 1609,
+    "per_week": 15.43,
+    "shorts": 838,
+    "won": 0.328,
+    "growth": -0.224,
+    "fall": 0.4963,
+    "score": -0.451,
+    "end": 602.45,
+    "costs": 332.98
+   },
+   "new": {
+    "trades": 665,
+    "per_week": 13.94,
+    "shorts": 388,
+    "won": 0.322,
+    "growth": -0.2201,
+    "fall": 0.364,
+    "score": -0.605,
+    "end": 796.64,
+    "costs": 162.39
+   }
+  },
+  "candles 1d": {
+   "choose": {
+    "trades": 60,
+    "per_week": 0.38,
+    "shorts": 24,
+    "won": 0.45,
+    "growth": 0.0768,
+    "fall": 0.0907,
+    "score": 0.846,
+    "end": 1248.48,
+    "costs": 28.29
+   },
+   "test": {
+    "trades": 64,
+    "per_week": 0.61,
+    "shorts": 16,
+    "won": 0.375,
+    "growth": 0.0283,
+    "fall": 0.0963,
+    "score": 0.294,
+    "end": 1057.38,
+    "costs": 23.95
+   },
+   "new": {
+    "trades": 48,
+    "per_week": 1.01,
+    "shorts": 23,
+    "won": 0.479,
+    "growth": 0.1076,
+    "fall": 0.0631,
+    "score": 1.706,
+    "end": 1097.92,
+    "costs": 6.82
+   }
+  },
+  "no 50 day average": {
+   "choose": {
+    "trades": 441,
+    "per_week": 2.82,
+    "shorts": 202,
+    "won": 0.408,
+    "growth": 0.3822,
+    "fall": 0.1213,
+    "score": 3.151,
+    "end": 2641.02,
+    "costs": 205.87
+   },
+   "test": {
+    "trades": 687,
+    "per_week": 6.59,
+    "shorts": 309,
+    "won": 0.36,
+    "growth": 0.155,
+    "fall": 0.2449,
+    "score": 0.633,
+    "end": 1333.79,
+    "costs": 195.29
+   },
+   "new": {
+    "trades": 309,
+    "per_week": 6.48,
+    "shorts": 172,
+    "won": 0.324,
+    "growth": 0.1904,
+    "fall": 0.2728,
+    "score": 0.698,
+    "end": 1172.76,
+    "costs": 55.61
+   }
+  },
+  "no shorts": {
+   "choose": {
+    "trades": 173,
+    "per_week": 1.1,
+    "shorts": 0,
+    "won": 0.416,
+    "growth": 0.1835,
+    "fall": 0.0821,
+    "score": 2.235,
+    "end": 1657.78,
+    "costs": 99.84
+   },
+   "test": {
+    "trades": 276,
+    "per_week": 2.65,
+    "shorts": 0,
+    "won": 0.344,
+    "growth": 0.1723,
+    "fall": 0.149,
+    "score": 1.156,
+    "end": 1373.88,
+    "costs": 130.62
+   },
+   "new": {
+    "trades": 95,
+    "per_week": 1.99,
+    "shorts": 0,
+    "won": 0.295,
+    "growth": 0.0502,
+    "fall": 0.1535,
+    "score": 0.327,
+    "end": 1045.84,
+    "costs": 19.83
+   }
+  },
+  "exit at 20 candle low, no shorts": {
+   "choose": {
+    "trades": 134,
+    "per_week": 0.86,
+    "shorts": 0,
+    "won": 0.381,
+    "growth": 0.2097,
+    "fall": 0.1137,
+    "score": 1.845,
+    "end": 1770.32,
+    "costs": 127.57
+   },
+   "test": {
+    "trades": 209,
+    "per_week": 2.0,
+    "shorts": 0,
+    "won": 0.349,
+    "growth": 0.2782,
+    "fall": 0.1862,
+    "score": 1.494,
+    "end": 1633.14,
+    "costs": 187.33
+   },
+   "new": {
+    "trades": 76,
+    "per_week": 1.59,
+    "shorts": 0,
+    "won": 0.342,
+    "growth": 0.144,
+    "fall": 0.1507,
+    "score": 0.955,
+    "end": 1130.87,
+    "costs": 20.17
+   }
+  },
+  "risk 1%": {
+   "choose": {
+    "trades": 304,
+    "per_week": 1.94,
+    "shorts": 136,
+    "won": 0.444,
+    "growth": 0.7085,
+    "fall": 0.1645,
+    "score": 4.307,
+    "end": 4988.99,
+    "costs": 506.58
+   },
+   "test": {
+    "trades": 534,
+    "per_week": 5.12,
+    "shorts": 265,
+    "won": 0.354,
+    "growth": 0.2504,
+    "fall": 0.4143,
+    "score": 0.604,
+    "end": 1562.9,
+    "costs": 422.79
+   },
+   "new": {
+    "trades": 193,
+    "per_week": 4.04,
+    "shorts": 108,
+    "won": 0.316,
+    "growth": 0.2174,
+    "fall": 0.315,
+    "score": 0.69,
+    "end": 1197.04,
+    "costs": 59.72
+   }
+  },
+  "daily limit 3%": {
+   "choose": {
+    "trades": 309,
+    "per_week": 1.97,
+    "shorts": 136,
+    "won": 0.437,
+    "growth": 0.3433,
+    "fall": 0.0935,
+    "score": 3.672,
+    "end": 2424.33,
+    "costs": 155.14
+   },
+   "test": {
+    "trades": 551,
+    "per_week": 5.28,
+    "shorts": 272,
+    "won": 0.348,
+    "growth": 0.1319,
+    "fall": 0.2673,
+    "score": 0.493,
+    "end": 1280.92,
+    "costs": 171.14
+   },
+   "new": {
+    "trades": 234,
+    "per_week": 4.9,
+    "shorts": 138,
+    "won": 0.333,
+    "growth": 0.2704,
+    "fall": 0.2287,
+    "score": 1.182,
+    "end": 1244.63,
+    "costs": 43.17
+   }
+  },
+  "taker volume": {
+   "choose": {
+    "trades": 292,
+    "per_week": 1.86,
+    "shorts": 129,
+    "won": 0.432,
+    "growth": 0.3242,
+    "fall": 0.0938,
+    "score": 3.458,
+    "end": 2322.64,
+    "costs": 143.87
+   },
+   "test": {
+    "trades": 523,
+    "per_week": 5.01,
+    "shorts": 259,
+    "won": 0.35,
+    "growth": 0.0438,
+    "fall": 0.2805,
+    "score": 0.156,
+    "end": 1089.45,
+    "costs": 146.66
+   },
+   "new": {
+    "trades": 218,
+    "per_week": 4.57,
+    "shorts": 127,
+    "won": 0.326,
+    "growth": 0.2606,
+    "fall": 0.2112,
+    "score": 1.234,
+    "end": 1235.83,
+    "costs": 40.26
+   }
+  },
+  "volume": {
+   "choose": {
+    "trades": 302,
+    "per_week": 1.93,
+    "shorts": 133,
+    "won": 0.44,
+    "growth": 0.34,
+    "fall": 0.1019,
+    "score": 3.337,
+    "end": 2406.49,
+    "costs": 154.56
+   },
+   "test": {
+    "trades": 522,
+    "per_week": 5.01,
+    "shorts": 255,
+    "won": 0.351,
+    "growth": 0.14,
+    "fall": 0.2611,
+    "score": 0.536,
+    "end": 1299.48,
+    "costs": 163.26
+   },
+   "new": {
+    "trades": 227,
+    "per_week": 4.76,
+    "shorts": 133,
+    "won": 0.33,
+    "growth": 0.2678,
+    "fall": 0.2137,
+    "score": 1.253,
+    "end": 1242.36,
+    "costs": 41.97
+   }
+  },
+  "BTC, ETH, SOL": {
+   "choose": {
+    "trades": 137,
+    "per_week": 0.87,
+    "shorts": 62,
+    "won": 0.474,
+    "growth": 0.2253,
+    "fall": 0.0456,
+    "score": 4.942,
+    "end": 1840.09,
+    "costs": 63.96
+   },
+   "test": {
+    "trades": 176,
+    "per_week": 1.69,
+    "shorts": 84,
+    "won": 0.347,
+    "growth": 0.0245,
+    "fall": 0.1152,
+    "score": 0.213,
+    "end": 1049.55,
+    "costs": 48.49
+   },
+   "new": {
+    "trades": 71,
+    "per_week": 1.49,
+    "shorts": 35,
+    "won": 0.296,
+    "growth": 0.1183,
+    "fall": 0.0901,
+    "score": 1.314,
+    "end": 1107.69,
+    "costs": 14.23
+   }
+  }
+ }
+}

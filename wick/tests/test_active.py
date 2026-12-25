@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from conftest import WICK  # noqa: F401  (puts the companion on the path)
 
-from wick_companion import active, six
+from wick_companion import active, six, trend
 from wick_companion.active import HOUR, Candles
 
 START = 1_788_220_800.0             # 2026-09-01 00:00 UTC
@@ -94,3 +94,83 @@ def test_the_fall_limit_stops_purchases_until_the_owner_goes_on(tmp_path):
 def test_a_pair_in_yen_is_paid_in_dollars():
     assert six.result("USD/JPY", 100, 110) == pytest.approx(10 / 110)
     assert six.result("EUR/USD", 1.0, 1.1) == pytest.approx(0.1)
+
+
+# --- the trend rules for coins ---
+def test_a_trend_signal_never_changes_when_later_prices_arrive():
+    h = walk(3)
+    full = trend.signals(active.group(h, "4h", True), active.group(h, "1d", True))
+    assert set(np.unique(full.side)) == {-1, 0, 1}
+    for n in (3001, 4002, 5003):                                    # hours: candles and days are cut in the middle
+        part = trend.signals(active.group(h.upto(n), "4h", True), active.group(h.upto(n), "1d", True))
+        k = n // 4                                                  # finished candles
+        np.testing.assert_array_equal(full.side[:k], part.side[:k])
+        np.testing.assert_allclose(full.dist[20:k], part.dist[20:k])
+
+
+def test_the_trend_run_does_not_depend_on_when_it_is_called(tmp_path, monkeypatch):
+    monkeypatch.setattr(six, "SHORT", True)
+    monkeypatch.setattr(six, "NIGHT", {"crypto": 0.11})
+    got, a, z = market()
+    for name, steps in (("once", 1), ("often", 41)):
+        six.run(tmp_path / name, a, lambda n: (known(got, n), {}), coins="trend")
+        for i in range(1, steps + 1):
+            t = a + (z - a) * i / steps
+            doc = six.run(tmp_path / name, t, lambda n: (known(got, n), {}), coins="trend")
+        if name == "once":
+            first = doc
+    for x, y in zip(first["characters"], doc["characters"], strict=True):
+        assert x["closed"] == y["closed"] and x["open"] == y["open"] and x["history"] == y["history"]
+        assert x["equity"] == pytest.approx(1000 + x["realized"] + x["open_result"], abs=0.02) and x["cash"] >= 0 and six.CHANGED["trend"] not in [c["text"] for c in x["changes"]]
+    cat = first["characters"][4]
+    assert {t.get("side") for t in cat["closed"]} == {None, "SHORT"}
+    assert all((t["result"] > 0) == (t["sell"] < t["buy"]) for t in cat["closed"] if t.get("side") and abs(t["sell"] / t["buy"] - 1) > 0.02)
+
+
+def coin_market(path, start=0.0, gap=None):
+    """Hourly prices of one coin that follow the given closes, after enough quiet days."""
+    c = np.r_[np.linspace(90, 100, 100 * 24), path]
+    o = np.r_[c[0], c[:-1]]
+    if gap is not None:                                             # the hour in which the price opens far away
+        o[100 * 24 + gap] = c[100 * 24 + gap]
+    h = Candles(start + np.arange(len(c)) * HOUR, o, np.maximum(o, c) + 0.2, np.minimum(o, c) - 0.2, c, np.zeros(len(c)))
+    r = six.replace(six.ROBOTS["keycap"], symbols=("BTC/USD",), trend=True, short=True)
+    return r, {"BTC/USD": six.prepare(r, "BTC/USD", h)}, h, 100 * 24 * HOUR
+
+
+def test_the_stop_follows_and_never_moves_back_and_a_gap_fills_at_the_opening():
+    r, ms, h, t0 = coin_market(np.r_[np.linspace(100, 130, 48), np.full(24, 128.0), np.full(48, 90.0)], gap=72)
+    a, stops = six.fresh(t0), []
+    for t in h.t[h.t >= t0] + HOUR:
+        six.advance(r, a, ms, t)
+        if a["open"]:
+            stops.append(a["open"]["BTC/USD"]["stop"])
+            assert a["open"]["BTC/USD"]["used"] * (a["open"]["BTC/USD"]["plain"] - stops[0]) / a["open"]["BTC/USD"]["plain"] <= 1000 * trend.RISK * 1.01 or len(stops) > 1
+    assert stops == sorted(stops) and stops[-1] > stops[0] + 20
+    x = a["closed"][0]
+    assert x["why_out"] == "Protective stop" and x["sell"] == 90 and x["result"] < 0
+
+
+def test_after_the_switch_an_open_trade_ends_by_its_own_rule_and_the_way_back_works(tmp_path):
+    got, a, z = market(80)
+    here = lambda n: (known(got, n), {})                            # noqa: E731
+    six.run(tmp_path, a, here)
+    days = [a + d * 86400 for d in range(1, 80, 3)]
+    old = next(t for t in days if any(c["key"] == "drake" and c["open"] for c in six.run(tmp_path, t, here)["characters"]))
+    before = __import__("json").loads((tmp_path / "state.json").read_text())["drake"]
+    rules = set()
+    for t in (d for d in days if d > old):
+        doc = six.run(tmp_path, t, here, coins="trend" if t < days[20] else "own")
+        rules |= {p["rule"] for p in __import__("json").loads((tmp_path / "state.json").read_text())["drake"]["open"].values()}
+    after = __import__("json").loads((tmp_path / "state.json").read_text())["drake"]
+    drake = doc["characters"][5]
+    assert rules == {"momentum", "trend55"} and after["history"][:len(before["history"])] == before["history"] and after["closed"][:len(before["closed"])] == before["closed"]
+    assert [x["text"] for x in drake["changes"]] == [six.CHANGED["trend"], six.CHANGED["own"]] and drake["rule_since"] == drake["changes"][-1]["at"]
+    assert len(doc["characters"][0]["changes"]) == 1 and "coins" not in __import__("json").loads((tmp_path / "state.json").read_text())["shiftforge"]
+
+
+def test_only_coins_change():
+    new = six.robots("trend")
+    assert [k for k, r in new.items() if r != six.ROBOTS[k]] == ["tux", "keycap", "drake"]
+    assert new["tux"].rules_for("S&P 500") == ("ibs", "simple") and new["tux"].rules_for("BTC/USD") == ("trend55",)
+    assert six.robots("own") == six.ROBOTS
