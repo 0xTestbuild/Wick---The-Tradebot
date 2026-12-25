@@ -51,7 +51,7 @@
 | --- | --- | --- |
 | Codes: the seal by RFC 8032's example, damaged and foreign codes, 90 days from the entry, several codes one after the other, the end | PASSED | `test_plus.py` |
 | Terms: no trade before they are accepted, also not with the robot's button, a new version asks again, sales go on | PASSED | `test_plus.py` |
-| Alerts: each one once, free and Plus ones, switched off, no amounts to the outside or on stream | PASSED | `test_plus.py`, invented prices |
+| Alerts: each one once, free and Plus ones, switched off, no amounts and no words of a platform to the outside or on stream | PASSED | `test_plus.py`, invented prices |
 | An alert through the real ntfy.sh and read back there | PASSED on 2026-12-24 | by hand |
 | Monthly report and journal against the ledger | PASSED | `test_plus.py` |
 | Second opinion: question without money or free text, invented numbers and promises refused, code as sign-in, trading goes on without an answer | PASSED with a stand-in for the AI only | `test_plus.py`, `ai/server.py` |

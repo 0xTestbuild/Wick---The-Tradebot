@@ -188,6 +188,21 @@ def test_an_alert_can_be_switched_off_and_the_list_survives(make, tmp_path):
     assert n and len(appmod.Alerts(a, a.data / "alerts.json").list) == n
 
 
+def test_the_words_of_a_platform_stay_on_this_device(make, monkeypatch):
+    w = make()
+    a = w.app
+    a.do({"action": "plus_code", "code": code()})
+    a.do({"action": "alert_phone", "on": True})
+    a.phoned.clear()
+    base = a.base()
+    monkeypatch.setattr(base.broker, "problem", "Binance did not accept the key: request ip: 203.0.113.7, balance 512.40", raising=False)
+    a.alerts.check()
+    a.alerts.problems[base.name] = a.feeds.now() - timedelta(minutes=6)
+    a.alerts.check()
+    assert "203.0.113.7" in a.told[-1][1] and "203.0.113.7" in a.alerts.list[0]["text"]
+    assert len(a.phoned) == 1 and "Trouble" in a.phoned[0][1] and not re.search(r"\d", a.phoned[0][2])
+
+
 def test_the_phone_gets_no_amounts_and_the_stream_shows_none(make):
     w = make(plus=[{"code": code(), "at": NOW.isoformat()}])
     a = w.app
