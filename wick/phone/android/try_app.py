@@ -68,9 +68,12 @@ def picture(name: str) -> None:
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
-def notification() -> str:
-    x = adb("shell", "dumpsys", "notification", "--noredact").decode(errors="replace")
-    return " | ".join(re.findall(rf"pkg={APP}.*?android\.title=\w+ \((.*?)\).*?android\.text=\w+ \((.*?)\)", x, re.S)[0]) if f"pkg={APP}" in x and "android.title" in x else ""
+def notification(x: str | None = None) -> str:
+    """All of Wick's notifications. The bot can really trade during the test, and then the alert stands beside the running service."""
+    x = adb("shell", "dumpsys", "notification", "--noredact").decode(errors="replace") if x is None else x
+    own = [r for r in x.split("NotificationRecord(")[1:] if re.match(rf"\S+ pkg={re.escape(APP)}\b", r)]
+    found = [re.search(r"android\.title=\w+ \((.*?)\)\s*\n.*?android\.text=\w+ \((.*?)\)\s*\n", r, re.S) for r in own]
+    return "; ".join(f"{m[1]} | {m[2]}" for m in found if m)
 
 
 def until(what: str, done, seconds: float) -> None:
