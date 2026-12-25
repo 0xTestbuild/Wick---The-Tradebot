@@ -73,3 +73,7 @@
 ## Together with the rest of the repository
 
 After merging the control page, the $100 runs and the robot shells on 2026-12-22, all 340 tests of Horizon Lab and all tests in `wick/` passed on Linux. The bottom line words and the three levels were compared by reading both programs. Three differences are intended: the control page also says SELL SHORT and BUY BACK for currencies, it shows PAUSE when the owner has paused, where the app keeps the bot's word and shows the pause beside it, and it needs 30 closed trades for "Medium", the app 20.
+
+## Trend rules for coins, 2026-12-24
+
+All tests in `wick/` passed on Linux with the new rules, among them: no signal uses a later price, the result does not depend on when the run is called, the stop never moves back, and an open trade ends by the rule that began it. Beside the author's own program the signals of BTC, ETH and SOL in 2022 were the same. The practice runs were tried on copies of their records first, and the first real pass at 15:03 UTC kept every result and open trade. A coin trade opened by the new rules had not been seen by then: UNVERIFIED. Results on past prices: [CRYPTOBOT.md](CRYPTOBOT.md).
