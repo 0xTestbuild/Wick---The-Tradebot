@@ -458,11 +458,43 @@ def test_trading_goes_on_when_the_ai_sleeps(make):
     assert a.practice.held() and tries
     a.opinions.ask(a.practice, "BTC/USD", again=True)
     end = time.monotonic() + 5
-    while (o := a.state()["opinions"].get("BTC/USD", {})).get("state") != "failed" and time.monotonic() < end:
+    while (o := a.state()["opinions"].get("BTC/USD", {})).get("state") != "waking" and time.monotonic() < end:
         time.sleep(0.02)
-    assert "can't be reached" in o["text"]
+    assert o["state"] == "waking"
     for t in tries:
         assert t[1] == "https://ai.example/opinion" and set(json.loads(t[3])) == {"bot", "symbol", "bar", "buys", "rule", "figures"}
+
+
+def test_a_sleeping_ai_is_asked_again_a_few_times(make, monkeypatch):
+    a, tries, clock = make(plus=[{"code": code(), "at": NOW.isoformat()}], ai_address="https://ai.example").app, [], [NOW]
+    monkeypatch.setattr(a.feeds, "now", lambda: clock[0])
+    monkeypatch.setattr(notify, "aside", lambda f: f())
+    good = [False]
+
+    def reply(*x):
+        tries.append(clock[0])
+        return (200, json.dumps(GOOD).encode()) if good[0] else (502, b"{}")
+    a.opinions.send = reply
+    monkeypatch.setattr(a.bridge.desk, "plans", lambda: [])             # nothing but the owner's own question
+    a.opinions.ask(a.practice, "BTC/USD", again=True)
+
+    def state():
+        return a.opinions.known["BTC/USD"]["state"]
+    for wait in opinion.WAKING:
+        assert state() == "waking"
+        n = len(tries)
+        a.opinions.check()
+        assert len(tries) == n                                          # not before its time
+        clock[0] += wait
+        a.opinions.check()
+        assert len(tries) == n + 1
+    assert state() == "failed" and len(tries) == 1 + len(opinion.WAKING)
+    clock[0] += timedelta(hours=1)
+    a.opinions.check()
+    assert state() == "failed" and len(tries) == 1 + len(opinion.WAKING)       # it gives up, until the owner asks again
+    good[0] = True
+    a.opinions.ask(a.practice, "BTC/USD", again=True)
+    assert state() == "ready"
 
 
 @pytest.mark.parametrize("address,ok", [("https://ai.example", True), ("http://127.0.0.1:8610", True), ("http://ai.example", False), ("http://127.0.0.1:8610@evil.example", False), ("file:///etc/passwd", False)])

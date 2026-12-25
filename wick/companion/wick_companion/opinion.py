@@ -23,6 +23,7 @@ from .exchange import NoAnswer, http
 
 ADDRESS = ""                    # where Wick's AI answers for everybody. Empty until it is open to customers
 WAIT, AGAIN = 90, timedelta(minutes=10)
+WAKING = (timedelta(minutes=1), timedelta(minutes=3), AGAIN)      # OG sleeps when nobody asks, and the first question wakes it up
 VIEWS = {"agree": "Speaks for it", "unclear": "Unclear", "doubt": "Has doubts"}
 SIZES = {"1h": "hour", "4h": "four hours", "1d": "day"}
 BACK = (1, 5, 21, 63, 250)
@@ -162,15 +163,21 @@ def reach(method: str, url: str, headers: dict[str, str], body: bytes, wait: flo
         raise NoAnswer(type(e).__name__) from None
 
 
+class NoReply(Refused):
+    """OG gave no reply. It may be waking up, so asking again soon makes sense."""
+
+
 def ask(address: str, codes: list[str], question: dict[str, Any], send: Callable[..., tuple[int, bytes]] = reach) -> dict[str, Any]:
     """One question to Wick's AI. Raises Refused with a sentence for the owner."""
     try:
         code, body = send("POST", address.rstrip("/") + "/opinion", {"Content-Type": "application/json", "Authorization": "Wick-Plus " + " ".join(codes)}, json.dumps(question).encode(), WAIT)
         m = json.loads(body)
     except (NoAnswer, ValueError):
-        raise Refused("OG can't be reached right now") from None
+        raise NoReply("OG can't be reached right now") from None
+    if code >= 500 or code == 408:
+        raise NoReply("OG is busy" if code == 503 else "OG can't answer right now")
     if code != 200:
-        raise Refused({401: "OG did not accept your Wick Plus code", 402: "Your Wick Plus has ended", 429: "That was the last question for today", 503: "OG is busy"}.get(code, "OG can't answer right now"))
+        raise Refused({401: "OG did not accept your Wick Plus code", 402: "Your Wick Plus has ended", 429: "That was the last question for today"}.get(code, "OG can't answer right now"))
     try:
         return {**answer(m, words(question)), "model": str(m.get("model", ""))[:60]}
     except ValueError:
@@ -209,12 +216,17 @@ class Opinions:
         key, now, old = json.dumps(q), self.app.feeds.now(), self.known.get(symbol)
         if old and old["key"] == key and (old["state"] in ("asking", "ready") or not again and now < old["next"]):
             return
-        self.known[symbol] = {"key": key, "state": "asking", "next": now + AGAIN, "at": now.isoformat(timespec="seconds")}
+        tries = old["tries"] if old and old["key"] == key and not again else 0
+        self.known[symbol] = {"key": key, "state": "asking", "next": now + AGAIN, "tries": tries, "at": now.isoformat(timespec="seconds")}
         address, codes = self.address, [c["code"] for c in self.app.plus.codes]
 
         def work() -> None:
             try:
                 got: dict[str, Any] = {"state": "ready", **ask(address, codes, q, self.send)}
+            except NoReply as e:
+                got = {"state": "failed", "text": str(e)}
+                if tries < len(WAKING):
+                    got = {"state": "waking", "tries": tries + 1, "next": self.app.feeds.now() + WAKING[tries]}
             except Refused as e:
                 got = {"state": "failed", "text": str(e)}
             except Exception as e:                      # an answer that never comes must not look like one that is on its way
@@ -231,11 +243,14 @@ class Opinions:
             for p in d.plans():
                 if p.ready:
                     self.ask(d, p.symbol)
+            for symbol, x in list(self.known.items()):          # also what the owner asked about by hand
+                if x["state"] == "waking" and symbol in d.bot.symbols:
+                    self.ask(d, symbol)
 
     def of(self, d: Any, symbol: str) -> dict[str, Any] | None:
         """For the page. An answer about an older bar is not shown."""
         x = self.known.get(symbol)
         if x is None or self.why_not or (q := facts(d, symbol)) is None or json.dumps(q) != x["key"]:
             return None
-        return {k: v for k, v in x.items() if k not in ("key", "next")} | ({"says": VIEWS[x["view"]]} if "view" in x else {})
+        return {k: v for k, v in x.items() if k not in ("key", "next", "tries")} | ({"says": VIEWS[x["view"]]} if "view" in x else {})
 
