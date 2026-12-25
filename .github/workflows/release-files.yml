@@ -1,0 +1,48 @@
+name: Release files, once
+# Adds the four tested files to the DRAFT release Wick 1.6.0. Started by hand, one time, and removed afterwards.
+# It publishes nothing: that is done by hand after the files have been checked.
+on: workflow_dispatch
+permissions:
+  contents: write   # releases of this repository; GitHub has no narrower right for them
+  actions: read     # the files of the tested run
+concurrency: release-files
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: "51804391061"       # "Wick companion" for commit 550154b, all green
+      RELEASE: "497632377"     # the draft
+    steps:
+      - name: Only the empty draft of 1.6.0
+        run: |
+          set -euo pipefail
+          state=$(gh api "repos/$GH_REPO/releases/$RELEASE" --jq '"\(.tag_name) \(.draft) \(.assets | length)"')
+          echo "$state"
+          test "$state" = "v1.6.0 true 0"
+      - name: Fetch the tested files and compare them
+        run: |
+          set -euo pipefail
+          mkdir files
+          for n in windows-latest macos-15 macos-15-intel ubuntu-22.04; do
+            gh run download "$RUN" --name "Wick-$n" --dir "got/$n"
+          done
+          cp got/windows-latest/Wick-Windows.zip files/Wick-1.6-Windows.zip
+          cp got/macos-15/Wick-macOS.zip files/Wick-1.6-macOS-Apple-chip.zip
+          cp got/macos-15-intel/Wick-macOS.zip files/Wick-1.6-macOS-Intel.zip
+          cp got/ubuntu-22.04/Wick-Linux.tar.gz files/Wick-1.6-Linux.tar.gz
+          cd files
+          sha256sum --check --strict <<'SUMS'
+          b894effe94c71c9f2b7c290f0bb0c6cebb2d0ae3907cc82e4b032b8a7997bfae  Wick-1.6-Linux.tar.gz
+          445db97ac67540731bcc1ff348a0139fe16414c9d10b758f9fe7e92f52c91c79  Wick-1.6-Windows.zip
+          324404bd189f554ed76c211abfdef4413e896d5ff5231f05e2d1d2219c59f952  Wick-1.6-macOS-Apple-chip.zip
+          62cb930d25873080c33db3802c58635934cd6f0e75cfd3fea95b4853262955ba  Wick-1.6-macOS-Intel.zip
+          SUMS
+      - name: Add them to the draft
+        run: |
+          set -euo pipefail
+          gh release upload v1.6.0 files/*
+          gh api "repos/$GH_REPO/releases/$RELEASE" --jq '.draft, (.assets[] | "\(.name) \(.size) \(.digest)")'
