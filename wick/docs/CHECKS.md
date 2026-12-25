@@ -59,6 +59,14 @@
 
 Not checked: OG itself, which does not exist yet for customers; a notification seen on a real Windows, Mac or Linux screen or on a phone; a code sent with a real order; a report over a whole real month.
 
+## First start for a buyer, 2026-12-25
+
+| Check | Result | How |
+| --- | --- | --- |
+| One choice, then the bot trades with pretend money, or asks first. Who used an earlier version is not asked again. Real money keeps its own switch | PASSED | `test_app.py` |
+| From the start button to usable signals with real coin prices | PASSED: 1 to 2 seconds. Reading the history took 18 seconds before | by hand in Chromium, one computer, one connection |
+| Mac app: a second click on the icon opens the page again, Quit ends it | see the workflow `wick.yml` | `try_app.py` on GitHub's Macs, with a script in place of the browser |
+
 ## Not checked
 
 - The app on a person's own Windows or Mac, their warnings for unsigned programs, and a real robot on either: UNVERIFIED.

@@ -21,7 +21,7 @@ import numpy as np
 
 from . import keys, pace, terms
 from .app import WEB, App
-from .bots import BOTS, kind
+from .bots import kind
 from .desk import usd
 from .feeds import NY, Feeds
 from .live import AtPlatform
@@ -112,22 +112,18 @@ class PhoneApp(App):
         """Through the phone's own notifications."""
         self.host("notify", json.dumps({"title": title, "text": text}))
 
+    @property
+    def new(self) -> bool:
+        return not self.settings.v.get("met", False)
+
     def state(self) -> dict[str, Any]:
         v = self.settings.v
-        return {**super().state(), "phone": {"system": self.system, "first": not v.get("met", False), "stay_on": v.get("stay_on", False), "looked": self.looked}}
+        return {**super().state(), "phone": {"system": self.system, "stay_on": v.get("stay_on", False), "looked": self.looked}}
 
     def do(self, m: dict[str, Any]) -> str:
         a = m.get("action")
-        if a == "begin" and terms.agreed(self.settings):                                # the first start: one choice, then the bot trades with pretend money
-            key = str(m.get("key"))
-            if key not in BOTS:
-                raise ValueError("Unknown bot")
-            if key != self.bot.key:
-                self._change_bot(key)
-            if not self.settings.v.get("met"):
-                self.settings.save("auto", sorted(BOTS))        # practice only: real money has its own switch for each bot
-                self.settings.save("met", True)
-            self._mode()
+        if a == "begin" and terms.agreed(self.settings):
+            self._begin({**m, "on": True})
             self.host("begin", "{}")
             return ""
         if a == "stay_on":
