@@ -1,7 +1,19 @@
 "use strict";
 const token = location.hash.slice(1), $ = (s) => document.querySelector(s);
-const SECTIONS = ["Overview", "Market", "Trades", "AI check", "Risk", "Robot", "Connections", "Help"];
-let s = null, tab = "practice", part = "Overview", shown = "", noteTimer = 0, busy = false;
+// Inside the phone app there is no web server: the page talks to the app around it.
+const PHONE = window.WickPhone ? "android" : window.webkit?.messageHandlers?.wick ? "ios" : "";
+const SECTIONS = PHONE ? ["Overview", "Market", "Trades", "Connections", "More"] : ["Overview", "Market", "Trades", "AI check", "Risk", "Robot", "Connections", "Help"];
+const MORE = { Bots: "Choose who trades", Risk: "Safe, Balanced or Aggressive", "AI check": "A second opinion on every idea", Phone: "Background, notifications, streaming mode", Help: "First steps and answers" };
+const HERE = PHONE ? "phone" : "computer", answers = {};
+let asked = 0;
+window.wickAnswer = (n, text) => { answers[n]?.(text); delete answers[n]; };
+function tell(what, arg) {
+  if (PHONE === "ios") return window.webkit.messageHandlers.wick.postMessage({ what, arg });
+  return new Promise((done) => { answers[++asked] = done; window.WickPhone.ask(asked, what, arg); });
+}
+const post = async (m) => PHONE ? JSON.parse(await tell("do", JSON.stringify(m))) : (await fetch("/api/do", { method: "POST", headers: { "Content-Type": "application/json", "X-Wick": token }, body: JSON.stringify(m) })).json();
+const get = async () => PHONE ? JSON.parse(await tell("state", "")) : (await fetch("/api/state", { headers: { "X-Wick": token } })).json();
+let s = null, tab = "practice", part = "Overview", shown = "", menu = "", noteTimer = 0, busy = false;
 
 // Text from the companion is always set as text, never as markup.
 function el(tag, attrs, ...kids) {
@@ -28,12 +40,11 @@ async function act(m) {
   if (busy) return false;
   busy = true;
   try {
-    const r = await fetch("/api/do", { method: "POST", headers: { "Content-Type": "application/json", "X-Wick": token }, body: JSON.stringify(m) });
-    const a = await r.json();
+    const a = await post(m);
     note(a.error || a.text, !!a.error);
     await load(true);
     return !a.error;
-  } catch { note("The companion does not answer. Is it still running?", true); return false; } finally { busy = false; }
+  } catch { note(PHONE ? "Wick does not answer. Close the app and open it again." : "The companion does not answer. Is it still running?", true); return false; } finally { busy = false; }
 }
 const btn = (t, m, cls) => el("button", { class: cls, onclick: () => act(typeof m === "function" ? m() : m) }, t);
 
@@ -73,7 +84,7 @@ function choice() {
   return [el("h2", {}, `How ${b} trades`), el("div", { class: "cards" },
     pick(true, "Trade for me", `${b} buys and sells by itself within your risk limits. It never asks, and goes on by itself after a restart.` + (s.auto && s.paused ? " You have paused it. Press here or Resume to go on." : "")),
     pick(false, "Ask me first", `${b} recommends a trade with its reason, stop and cost. Nothing is bought until you approve it.`)),
-    el("p", { class: "dim" }, real() ? "Stops rest at your platform, so they also work while this computer is off. Other sales need Wick to run." : "Trades happen while Wick runs. In both, sales by the stop, the strategy or the planned date need no approval.")];
+    el("p", { class: "dim" }, real() ? "Stops rest at your platform, so they also work while this " + HERE + " is off. " + (PHONE ? "Other sales happen when Wick looks at the market." : "Other sales need Wick to run.") : (PHONE ? "Wick also trades while the app is closed, see More, Phone." : "Trades happen while Wick runs.") + " In both, sales by the stop, the strategy or the planned date need no approval.")];
 }
 
 // The practice platforms that this bot could use and that are not connected yet.
@@ -82,24 +93,41 @@ function todo() {
   return k.length > 0 && el("div", { class: "bar" }, el("span", {}, `${s.bot.name} can trade ${k.map((x) => ({ fx: "currencies at OANDA", stock: "shares at Alpaca" })[x]).join(" and ")}, with their free practice accounts.`), el("button", { class: "primary", onclick: () => { part = "Connections"; draw(true); } }, "Connect"));
 }
 
+const bots = () => el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === s.bot.key), onclick: () => b.key !== s.bot.key && act({ action: "bot", key: b.key }) },
+      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("p", { class: "dim" }, `About ${b.week} trades a week in the 2026 test. ${b.tested}`), el("p", {}, el("span", { class: "tag" }, b.auto ? "Trades for you" : "Asks you first")), el("small", {}, b.symbols.map(name).join(", ")))));
+const go = (x) => { part = x; tab = "practice"; draw(true); $("#main").focus(); scrollTo(0, 0); };
+const LINES = { Overview: "M3 11 12 4l9 7v9h-6v-6H9v6H3z", Market: "M3 17l6-6 4 4 8-9M21 6v5M21 6h-5", Trades: "M4 8h14l-4-4M20 16H6l4 4", Connections: "M4 10h16M5 10v8M12 10v8M19 10v8M3 20h18M12 3l9 5H3z", More: "M5 12h.01M12 12h.01M19 12h.01" };
+const icon = (x) => el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, el("path", { d: LINES[x] }));
+
+// The first start on a phone: one choice, then the bot works with pretend money.
+let picked = "keycap";
+function welcome(force) {
+  if (shown === "welcome" && !force) return;
+  shown = "welcome";
+  $("#main").replaceChildren(...[h1("Who trades for you?", "Each bot trades by itself with $1,000 of pretend money at real prices. You can switch at any time, and connect your own account when you want real money."),
+    el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === picked), onclick: () => { picked = b.key; welcome(true); } }, el("span", { class: "head" }, eyes(b.key, b.accent), el("b", {}, b.name)), el("p", {}, b.line), el("small", {}, `${WHAT[b.key]}. About ${b.week < 1 ? "3 trades a month" : Math.round(b.week) + " trades a week"} in our test.`)))),
+    el("div", { class: "start" }, el("button", { class: "primary", onclick: () => { part = "Overview"; act({ action: "begin", key: picked }); } }, `Start with ${s.bots.find((b) => b.key === picked).name}`))].flat(9));
+}
+const WHAT = { shiftforge: "US shares and currencies, needs free accounts", nightveil: "Currencies", tux: "Coins and US index funds", raster: "US index funds, needs a free account", keycap: "Coins", drake: "Coins" };
+
 const pages = {
   "Overview": () => {
-    if (s.streaming) return h1("On stream", "Money is hidden and approvals are locked. Leave streaming mode under Robot.");
+    if (s.streaming) return h1("On stream", "Money is hidden and approvals are locked. Leave streaming mode under " + (PHONE ? "More, Phone." : "Robot."));
     const v = s.value, gain = v == null ? null : v - s.budget, ideas = s.plans.filter((p) => p.ready), rank = ["SELL", "BUY NOW", "HOLD"], quiet = {},
       now = s.markets.filter((m) => rank.includes(m.advice.word)).sort((a, b) => rank.indexOf(a.advice.word) - rank.indexOf(b.advice.word));
     for (const m of s.markets) if (!rank.includes(m.advice.word)) ((quiet[m.advice.word] ??= {})[m.advice.why] ??= []).push(name(m.symbol));
     return [h1(real() ? `Real money at ${s.account_name}` : s.account === "rehearsal" ? "Live rehearsal" : "Practice account", real() ? "Your own account, within your limits." : s.account === "rehearsal" ? "Simulated broker. No real order can leave." : s.account_note),
       s.live.missing.map((y) => el("div", { class: "bar" }, el("span", {}, `Your account holds less ${name(y)} than Wick bought. Did you sell or move it?`), btn("Yes, take it off Wick's records", { action: "settle", symbol: y }))),
       s.account === "practice" && todo(),
-      choice(), el("h2", {}, "Your account"),
+      !PHONE && [choice(), el("h2", {}, "Your account")],
       el("section", { class: "panel" }, el("div", { class: "row" }, el("div", { class: "grow" }, el("small", {}, "Account value"), el("div", { class: "big" }, v == null ? "Waiting for prices" : usd(v)),
-        v != null && el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`)), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while the companion runs."))),
+        v != null && el("div", { class: tone(gain) }, `${usd(gain, true)} since the start, after fees`)), el("div", { class: "grow" }, s.values.length > 1 ? chart(s.values, "Account value over time") : el("p", { class: "dim" }, "Your value curve starts here. It gets a point every hour while Wick runs."))),
         facts({ "Started with": usd(s.budget), "Free cash": usd(s.cash), "Risk level": s.levels[s.risk].name, "New trades": !s.auto ? "You approve each one" : s.paused ? "Automatic, paused" : "Automatic" })),
       el("h2", {}, "Bottom line"), now.length ? el("div", { class: "cards" }, now.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))) : null,
       Object.entries(quiet).map(([w, whys]) => el("section", { class: "panel" }, el("div", { class: "word" + (w === "PAUSE" ? " warn" : "") }, w), Object.entries(whys).map(([why, who]) => el("p", {}, el("b", {}, dot(why) + " "), who.join(", "))))),
       !ideas.length && el("p", { class: "dim" }, `${s.bot.name} made about ${s.bot.week < 1 ? "one trade" : Math.round(s.bot.week) + " trades"} a week in our test. Some weeks have none. Want to try a trade today? Choose your own under Market.`),
       el("h2", {}, "You own"), holdings(),
-      s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null];
+      s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null, PHONE && choice()];
   },
   "Market": () => [h1("Market", `The markets that ${s.bot.name} watches, with real prices.`), el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" },
     el("div", { class: "row" }, el("b", { class: "grow" }, name(m.symbol)), m.change != null && el("span", { class: tone(m.change * 100) }, (m.change > 0 ? "Up " : m.change < 0 ? "Down " : "") + pct(Math.abs(m.change), 2))),
@@ -112,7 +140,7 @@ const pages = {
       const b = o.body ? JSON.parse(o.body) : {};
       return el("tr", {}, el("td", {}, o.at ? clock(o.at) : ""), el("td", {}, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)), el("td", {}, o.qty), el("td", {}, o.filled), el("td", {}, word(o.state)), el("td", { class: "wrap" }, o.reason || b.why || ""));
     }))) : el("p", { class: "dim" }, "None yet."), el("h2", {}, "Log"), el("ul", { class: "steps" }, s.events.slice(0, 30).map((e) => el("li", {}, el("small", {}, clock(e.at) + " "), e.text)))],
-  "AI check": () => [h1("AI check", "A small machine learning model on this computer. It gives a second opinion on every idea."),
+  "AI check": () => [h1("AI check", "A small machine learning model on this " + HERE + ". It gives a second opinion on every idea."),
     el("section", { class: "panel" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.ai_veto, onchange: (e) => act({ action: "ai_veto", on: e.target.checked }) }), el("span", {}, el("b", {}, "Let the AI stop new trades"), el("br"), el("span", { class: "dim" }, "Off at first, because it made results slightly worse in our test. When it is on, it says no if it expects a fall larger than the cost of buying and selling. It can't start a trade, make one bigger, or touch a sale.")))),
     el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), !m.ai ? el("p", { class: "dim" }, m.problem || "Waiting for data, or hidden on stream.") : !m.ai.ready ? el("p", {}, m.ai.text + ".") : [
       el("p", {}, el("span", { class: "tag " + (m.ai.veto ? "bad" : "good") }, m.ai.veto ? "Says no" : "No objection")),
@@ -128,21 +156,29 @@ const pages = {
     el("section", { class: "panel" }, el("label", {}, `Brightness ${s.level} of 10`, el("input", { type: "range", min: 1, max: 10, value: s.level, onchange: (e) => act({ action: "light", level: Number(e.target.value) }) })),
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.quiet, onchange: (e) => act({ action: "quiet", on: e.target.checked }) }), el("span", {}, "Quiet lights: dim and without blinking")),
       el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.streaming, onchange: (e) => act({ action: "streaming", on: e.target.checked }) }), el("span", {}, "Streaming mode: hides money on the robot and in this window, and locks approvals"))),
-    el("h2", {}, "Who is on duty"), el("p", { class: "dim" }, "Each bot has its own practice account and its own choice between Ask me first and Trade for me, set under Overview. One bot is on duty at a time."), el("div", { class: "cards" }, s.bots.map((b) => el("button", { class: "pick", "aria-pressed": String(b.key === s.bot.key), onclick: () => b.key !== s.bot.key && act({ action: "bot", key: b.key }) },
-      el("b", {}, b.name), el("p", {}, b.line), el("p", { class: "dim" }, b.rule_text), el("p", { class: "dim" }, `About ${b.week} trades a week in the 2026 test. ${b.tested}`), el("p", {}, el("span", { class: "tag" }, b.auto ? "Trades for you" : "Asks you first")), el("small", {}, b.symbols.map(name).join(", ")))))],
+    el("h2", {}, "Who is on duty"), el("p", { class: "dim" }, "Each bot has its own practice account and its own choice between Ask me first and Trade for me, set under Overview. One bot is on duty at a time."), bots()],
   "Connections": () => [h1("Connections", "Your accounts at the platforms. Practice orders go to their practice accounts, and stops rest there."), s.streaming ? el("p", {}, "Hidden on stream.") : [
     s.live.kinds.map((k) => el("section", { class: "panel" }, el("h2", {}, KIND[k]), connect(k, true), el("p", {}, el("small", {}, "Prices: ", s.markets.filter((m) => m.kind === k).slice(0, 1).map((m) => el("a", { href: m.source.url, target: "_blank", rel: "noreferrer" }, m.source.name))), s.problems[k] && !s.live.demo[k] && el("p", { class: "warn" }, s.problems[k])))),
     el("p", {}, `Shown are the markets of ${s.bot.name}. Other bots use the same accounts. `, el("button", { onclick: () => { tab = "live"; draw(true); } }, "Connect real money"))]],
-  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["Under Overview, choose Trade for me or Ask me first.", "With Trade for me the bot starts at once and goes on after every start until you press Pause.", "With Ask me first, press Resume and read the bottom line. At BUY NOW, open the exact order and hold the button until the bar is full. On the robot, hold the dial.", "Watch the trade under Trades. The stop and the planned end work by themselves while the companion runs."].map((x) => el("li", {}, x)))),
+  "More": () => [h1("More"), el("div", { class: "cards" }, Object.entries(MORE).map(([k, t]) => el("button", { class: "pick", onclick: () => go(k) }, el("b", {}, k), el("small", {}, t)))), el("p", { class: "dim" }, `Wick ${s.version}`)],
+  "Bots": () => [h1("Bots", "Each bot has its own account of pretend money and its own choice between Trade for me and Ask me first. One is on duty at a time."), bots()],
+  "Phone": () => [h1("Phone", "How Wick works while the app is closed."),
+    el("section", { class: "panel" }, el("h2", {}, "In the background"), el("p", {}, s.phone.system === "ios" ? "iOS decides when a closed app may work, often several times a day, sometimes not for hours. Wick then checks prices, trades and stops. For trading around the clock, keep an iPhone or iPad plugged in with Wick open and the switch below on." : "Wick checks prices, trades and stops about every ten minutes, and about every minute while the phone charges. A notification shows that it runs."),
+      s.phone.looked && el("p", { class: "dim" }, `Last look in the background: ${clock(s.phone.looked)}.`), el("p", {}, s.phone.system === "ios" ? "Swiping Wick away in the app switcher stops this until you open it again." : "If your phone stops Wick anyway, allow it unrestricted battery use."),
+      el("button", { onclick: () => tell("settings", "") }, "Open the phone's settings for Wick")),
+    el("section", { class: "panel" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.phone.stay_on, onchange: (e) => act({ action: "stay_on", on: e.target.checked }) }), el("span", {}, "Keep the screen on while Wick is open. Then it trades without a break.")),
+      el("label", { class: "switch" }, el("input", { type: "checkbox", checked: s.streaming, onchange: (e) => act({ action: "streaming", on: e.target.checked }) }), el("span", {}, "Streaming mode: hides money here and in notifications, and locks approvals"))),
+    el("p", { class: "dim" }, "Stops at a connected platform rest there. They also work while the phone is off.")],
+  "Help": () => [h1("Help"), el("section", { class: "panel" }, el("h2", {}, "First steps"), el("ol", { class: "steps" }, ["On the first page, choose Trade for me or Ask me first.", "With Trade for me the bot starts at once and goes on after every start until you press Pause.", "With Ask me first, press Resume and read the bottom line. At BUY NOW, open the exact order and hold the button until the bar is full. " + (PHONE ? "" : "On the robot, hold the dial."), "Watch the trade under Trades. The stop and the planned end work by themselves while Wick runs."].map((x) => el("li", {}, x)))),
     el("section", { class: "panel" }, el("h2", {}, "Good to know"), [["What do the words mean?", "BUY NOW: the rule and your limits agree, and the AI check too if you let it stop trades. HOLD: you own it and the reason still holds. SELL: the stop, the rule or the planned date ends the trade. WAIT: no reason to buy. PAUSE: a loss limit is active, or the price is missing or old. With Ask me first you decide about each purchase, with Trade for me the bot buys by itself. Sales by the stop or the rule happen by themselves."],
       ["How sure is the bot?", "It counts what the same rule did on the same market before, after costs. Medium needs at least 20 trades and a gain that is larger than luck often gives. Everything else is low. There is no high."],
-      ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars of a day or four hours. Under Robot you see how often each bot traded in the test. The reason for each market is on the Overview page."],
+      ["Why does the bot not trade?", "Its rules wait for a certain situation, and they look only at finished bars of a day or four hours. Under " + (PHONE ? "More, Bots" : "Robot") + " you see how often each bot traded in the test. The reason for each market is on the Overview page."],
       ["The price rose and I still lost money. Why?", "Buying and selling costs fees and the gap between both prices. A small rise can be less than that."],
-      ["What happens when the companion is closed?", "Nothing is bought, and stops of Wick's own practice account are not watched. With real money, and at a connected practice account, the stop of every open trade rests at the platform and also works while the computer is off. After the next start Wick checks all open trades first."],
+      [PHONE ? "What happens while the app is closed?" : "What happens when the companion is closed?", PHONE ? "Wick looks at the market in the background, see More, Phone. With real money, and at a connected practice account, the stop of every open trade rests at the platform and works even with the phone off. Stops of Wick's own practice account are checked only when Wick looks." : "Nothing is bought, and stops of Wick's own practice account are not watched. With real money, and at a connected practice account, the stop of every open trade rests at the platform and also works while the computer is off. After the next start Wick checks all open trades first."],
       ["Does practice show what would happen with real money?", "Not exactly. Real orders can fill at worse prices, and fees differ by broker."],
       ["Can this make money?", "It can lose money too, and most short-term traders do. In our own tests, no bot that gained did better than simply holding the same markets, but most fell less on the way. On currencies every active rule lost money, and in 2026 the crypto bots lost too. The results are public in wick/docs/ACTIVITY.md."], ["Which strategies are inside?", "Known ideas such as Connors RSI2 and price breakouts, and two rules of popular open source bots that passed our test: RSI2 of jesse (MIT licence) and Simple of freqtrade (GPL-3.0). Those projects have not checked or endorsed Wick. Sources: wick/docs/ACTIVITY.md."], ["Is Wick open source?", "The software is: GPL-3.0, so anyone can read, change and share it. The robot designs are public too, but not for resale: github.com/0xTestbuild/Wick---The-Tradebot"]].map(([q, a]) => [el("b", {}, q), el("p", {}, a)])),
-    el("section", { class: "panel" }, el("h2", {}, "Close Wick"), el("p", {}, "Closing this tab leaves Wick running, so stops stay watched. This button ends it."), btn("Close Wick", { action: "quit" })),
-    el("p", { class: "dim" }, `Wick companion ${s.version}. This is not investment advice.`)],
+    !PHONE && el("section", { class: "panel" }, el("h2", {}, "Close Wick"), el("p", {}, "Closing this tab leaves Wick running, so stops stay watched. This button ends it."), btn("Close Wick", { action: "quit" })),
+    el("p", { class: "dim" }, `Wick ${s.version}. This is not investment advice.`)],
 };
 
 const field = (id, text, more) => el("label", {}, text, el("input", { id, autocomplete: "off", ...more }));
@@ -170,7 +206,7 @@ function connect(kind, practice) {
       el("p", {}, "Open ", el("a", { href: open.keys_url, target: "_blank", rel: "noreferrer" }, `your account at ${open.name}`), `, ${HOW[open.key]}.`),
       field(id("key"), open.one_key ? "Token" : "Key", { spellcheck: "false", type: open.one_key ? "password" : "text" }), !open.one_key && field(id("secret"), "Secret", { type: "password" }),
       el("div", { class: "row" }, el("button", { class: "primary", onclick: go(() => ({ key: $("#" + id("key")).value, secret: open.one_key ? "" : $("#" + id("secret")).value })) }, "Connect"), have && el("button", { onclick: () => { place = ""; draw(true); } }, "Cancel")),
-      el("p", {}, el("small", {}, "The key stays in this computer's own key store."))]];
+      el("p", {}, el("small", {}, "The key stays in this " + HERE + "'s own key store." + (PHONE ? " Use an account on one device only: this phone or a computer, not both." : "")))]];
 }
 function firstTrade(p) {
   const T = s.live.trying && s.live.trying.key === p.key ? s.live.trying : null;
@@ -182,8 +218,8 @@ function live() {
   const L = s.live, top = h1("Live account", "Real money in your own accounts. Wick never holds it.");
   if (s.streaming) return [top, el("p", {}, "Hidden on stream.")];
   const places = L.kinds.map((k) => { const p = at(L.chosen[k]); return el("section", { class: "panel" }, el("h2", {}, KIND[k]), connect(k, false), p && place === "" && firstTrade(p)); });
-  if (!L.kinds.some((k) => L.platforms.some((p) => !p.practice && p.kinds.includes(k)))) return [top, places, el("button", { onclick: () => { tab = "practice"; part = "Robot"; draw(true); } }, "Choose another bot")];
-  if (L.on) return [real() ? null : el("div", { class: "bar" }, el("span", {}, "Real money is ready. The buttons and the robot use practice now."), btn("Use real money", { action: "account", to: "live" }, "primary")),
+  if (!L.kinds.some((k) => L.platforms.some((p) => !p.practice && p.kinds.includes(k)))) return [top, places, el("button", { onclick: () => { tab = "practice"; part = PHONE ? "Bots" : "Robot"; draw(true); } }, "Choose another bot")];
+  if (L.on) return [real() ? null : el("div", { class: "bar" }, el("span", {}, "Real money is ready. You see practice now."), btn("Use real money", { action: "account", to: "live" }, "primary")),
     L.problem && el("div", { class: "bar" }, L.problem), L.limits.over && el("div", { class: "bar" }, el("span", {}, "Your limits ran out after 30 days, so new trades wait. Open trades are still watched. Set the limits again below.")),
     real() ? pages.Overview() : top,
     el("section", { class: "panel" }, el("h2", {}, "Limits"), el("p", { class: "dim" }, `Valid until ${clock(L.limits.until)}. Also in force: your risk level under Risk.`), limits(L.limits), hold("Hold to save the limits", () => ({ action: "live_start", yes: true, ...typed() }))),
@@ -196,7 +232,7 @@ function live() {
 function rehearsal() {
   const a = s.activation;
   return el("section", { class: "panel" }, el("h2", {}, "Or rehearse without an account"), a ? [el("p", {}, "The rehearsal runs on a simulated broker with real prices until " + clock(a.until) + "."), facts({ "Per trade": usd(a.order), "Per day": usd(a.day), "In total": usd(a.total), "Daily loss": usd(a.loss) }), el("p", {}),
-      el("div", { class: "row" }, s.account === "rehearsal" ? [el("span", { class: "tag good" }, "The buttons and the robot use the rehearsal"), btn("Back to practice", { action: "account", to: "practice" })] : btn("Use the rehearsal", { action: "account", to: "rehearsal" }, "primary"), btn("End rehearsal", { action: "rehearse", stop: true })), s.account === "rehearsal" ? pages.Overview() : null]
+      el("div", { class: "row" }, s.account === "rehearsal" ? [el("span", { class: "tag good" }, PHONE ? "The buttons use the rehearsal" : "The buttons and the robot use the rehearsal"), btn("Back to practice", { action: "account", to: "practice" })] : btn("Use the rehearsal", { action: "account", to: "rehearsal" }, "primary"), btn("End rehearsal", { action: "rehearse", stop: true })), s.account === "rehearsal" ? pages.Overview() : null]
     : [el("p", {}, "The same limits on a simulated broker."), limits(null), hold("Hold to start the rehearsal", () => ({ action: "rehearse", yes: true, ...typed() }))]);
 }
 const word = (x) => ({ PENDING: "Pending", PARTIAL: "Partly filled", FILLED: "Filled", REJECTED: "Rejected", UNKNOWN: "No reply yet", EXPIRED: "Not filled", RESTING: "Stop at the platform" }[x] || x);
@@ -222,9 +258,10 @@ function order() {
 }
 $("#order").addEventListener("cancel", (e) => { e.preventDefault(); act({ action: "cancel" }); });
 
-function face(accent) {
+const face = (accent) => eyes(s.bot.key, accent);
+function eyes(key, accent) {
   const f = { shiftforge: [[6, 5, 12, 3], [22, 5, 12, 3]], nightveil: [[8, 6, 9, 2], [10, 5, 5, 1], [23, 6, 9, 2], [25, 5, 5, 1]], tux: [[10, 3, 6, 8], [24, 3, 6, 8], [17, 11, 6, 2]], raster: [[9, 3, 5, 7], [26, 3, 5, 7], [16, 12, 8, 1]],
-    keycap: [[8, 7, 2, 2], [10, 5, 4, 2], [14, 7, 2, 2], [24, 7, 2, 2], [26, 5, 4, 2], [30, 7, 2, 2], [19, 10, 2, 1]], drake: [[8, 4, 9, 6], [23, 4, 9, 6], [4, 1, 4, 3], [32, 1, 4, 3]] }[s.bot.key];
+    keycap: [[8, 7, 2, 2], [10, 5, 4, 2], [14, 7, 2, 2], [24, 7, 2, 2], [26, 5, 4, 2], [30, 7, 2, 2], [19, 10, 2, 1]], drake: [[8, 4, 9, 6], [23, 4, 9, 6], [4, 1, 4, 3], [32, 1, 4, 3]] }[key];
   return el("svg", { viewBox: "0 -3 40 20" }, f.map(([x, y, width, height]) => el("rect", { x, y, width, height, fill: accent })));
 }
 function draw(force) {
@@ -234,8 +271,10 @@ function draw(force) {
   for (const t of ["practice", "live"]) $("#tab-" + t).setAttribute("aria-selected", String(t === tab));
   $("#runstate").textContent = s.checking ? "Checking orders" : s.paused ? "New trades paused" : s.auto ? "Trading for you" : "Asks you first";
   $("#pause").textContent = s.paused ? "Resume" : "Pause"; $("#pause").className = s.paused ? "primary" : "";
-  $("#side").hidden = tab === "live"; $(".body").classList.toggle("wide", tab === "live");
-  $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": x === part && tab === "practice" ? "page" : false, onclick: () => { part = x; tab = "practice"; draw(true); $("#main").focus(); scrollTo(0, 0); } }, x)));
+  $("#side").hidden = !PHONE && tab === "live"; document.body.classList.toggle("welcome", !!s.phone?.first); $(".body").classList.toggle("wide", tab === "live");
+  if (menu !== tab + part) $("#side").replaceChildren(...SECTIONS.map((x) => el("button", { "aria-current": (x === part || (x === "More" && part in MORE)) && tab === "practice" ? "page" : false, onclick: () => go(x) }, PHONE && icon(x), PHONE ? { Overview: "Home", Connections: "Accounts" }[x] || x : x)));
+  menu = tab + part;
+  if (s.phone?.first) { welcome(force); return; }
   order();
   // Leave the page alone while somebody types or when nothing changed.
   const { offer, ...rest } = s, key = tab + part + JSON.stringify(rest, (k, v) => (k === "age" ? undefined : v)), m = $("#main"), typing = m.contains(document.activeElement) && document.activeElement.matches("input");
@@ -243,19 +282,32 @@ function draw(force) {
   const kept = Object.fromEntries([...m.querySelectorAll("input[id]")].filter((x) => x.value !== x.defaultValue).map((x) => [x.id, x.value]));
   shown = key;
   const at = [...m.querySelectorAll("button")].indexOf(document.activeElement);
-  const bars = [tab === "practice" && real() ? el("div", { class: "bar" }, el("span", {}, el("b", {}, "Real money. "), `The buttons and the robot use your account at ${s.account_name}.`), btn("Back to practice", { action: "account", to: "practice" })) : null, s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
+  const bars = [tab === "practice" && real() ? el("div", { class: "bar" }, el("span", {}, el("b", {}, "Real money. "), `The buttons${PHONE ? "" : " and the robot"} use your account at ${s.account_name}.`), btn("Back to practice", { action: "account", to: "practice" })) : null, s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
   m.replaceChildren(...[bars, tab === "live" ? live() : pages[part]()].flat(9).filter(Boolean));
   for (const [id, v] of Object.entries(kept)) { const x = document.getElementById(id); if (x) x.value = v; }          // what the owner typed survives a refresh
   if (at >= 0) m.querySelectorAll("button")[at]?.focus();
 }
-let lost = 0;
+// A click counts only if its button is still there when the finger leaves it. So no refresh while one is down, for at most 1.5 seconds.
+let lost = 0, still = 0;
+addEventListener("pointerdown", () => { still = performance.now() + 1500; }, true);
+for (const x of ["pointerup", "pointercancel"]) addEventListener(x, () => { still = performance.now() + 300; }, true);
 async function load(force) {
   try {
-    const r = await fetch("/api/state", { headers: { "X-Wick": token } }), a = await r.json();
+    const a = await get();
+    if (a.error && PHONE) { if (++lost > 5) note(a.error); return; }
     if (a.error) { $("#main").textContent = a.error; return; }
-    s = a; lost = 0; draw(force);
+    s = a; lost = 0;
+    if (force || performance.now() > still) draw(force);
   } catch (e) { if (e instanceof TypeError && ++lost === 3) note("The companion does not answer. Is it still running?", true); else if (!(e instanceof TypeError)) throw e; }
 }
 $("#pause").addEventListener("click", () => act({ action: s.paused ? "resume" : "pause" }));
 for (const t of ["practice", "live"]) $("#tab-" + t).addEventListener("click", () => { tab = t; draw(true); });
-load(true); setInterval(() => !busy && load(), 1000);
+if (PHONE) {
+  // Android's back key: close the order, then the inner page, then leave Wick.
+  window.wickBack = () => { if (s?.offer) act({ action: "cancel" }); else if (!s || s.phone.first || (tab === "practice" && part === "Overview")) return false; else go(part in MORE && tab === "practice" ? "More" : "Overview"); return true; };
+  document.body.classList.add("phone", PHONE);
+  // Pages of the platforms open in the phone's browser, never inside Wick.
+  addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (a) { e.preventDefault(); tell("open", a.href); } });
+}
+load(true); setInterval(() => !busy && !document.hidden && load(), 1000);
+document.addEventListener("visibilitychange", () => !document.hidden && load(true));

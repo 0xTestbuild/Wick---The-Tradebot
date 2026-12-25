@@ -26,6 +26,10 @@ Stops rest at a connected platform and work there while the app is closed. In Wi
 
 To build an app without Python: `.venv/bin/pip install pyinstaller==6.22.3`, then `.venv/bin/python wick/tools/package_app.py`. The result in `wick/dist/app` fits the system it was built on and is not signed. `wick/tools/try_app.py` opens it and checks the prices.
 
+## On a phone
+
+The same program as an app for Android and iPhone, without a computer or a robot: [phone](phone/README.md).
+
 ## Try the robot without hardware
 
 The virtual robot runs the real robot program. This demo uses an invented market:

@@ -24,7 +24,7 @@ def buy_acme(b, name="", approve=True):
     b.turn(1)
     b.see("ACME SHORT TERM", "BUY 1", "$9.90")
     shot(b, name + "2-plan")
-    b.key("dial", 0.1)
+    b.tap()
     b.see("SIM", "BUY ACME", "1 @ 9.90", "MARKET", "FEE $0.10", "TOTAL $10.00", "HOLD DIAL TO APPROVE")
     b.wait(0.5)
     shot(b, name + "3-preview")
@@ -51,7 +51,7 @@ def test_ten_dollar_trade_on_every_model(bench, model):
         b.turn(1)
     b.see("ACME SHORT TERM", "EST. IF SOLD -$0.15", "DUE 2026-01-06")
     shot(b, f"{model}-5-holding")
-    b.key("dial", 0.1)
+    b.tap()
     b.see("SELL ACME", "1 @ 9.95", "FEE $0.10", "TOTAL $9.85")
     b.wait(0.5)
     b.key("dial", 1.4)
@@ -65,7 +65,7 @@ def test_double_press_makes_one_order(bench):
     b = bench()
     b.plug()
     buy_acme(b)
-    b.key("dial", 0.05)
+    b.tap()
     b.key("dial", 1.4)                      # and once more, held to the end
     b.wait(1)
     assert len(orders(b)) == 1 and b.desk.broker.submissions == 1
@@ -87,7 +87,7 @@ def test_cable_pulled_after_submission(bench):
     b.see("PAUSED")                         # entries stay paused until the owner resumes
     assert len(orders(b)) == 1 and b.desk.broker.submissions == 1 and b.desk.balance("ACME") == 0
     b.turn(2)
-    b.key("dial", 0.1)
+    b.tap()
     b.see("BUY BOLT", "FIRST HOLD PAUSE")
     shot(b, "paused-preview")
     b.wait(0.5)
@@ -109,9 +109,9 @@ def test_streaming_hides_money_and_locks(bench):
     b.turn(2)
     w = b.see("ON STREAM")
     assert "$" not in w and not orders(b)
-    b.key("dial", 0.1)
+    b.tap()
     b.see("Press again to leave")
-    b.key("dial", 0.1)
+    b.tap()
     b.until(lambda: not b.b.streaming)
 
 
@@ -137,8 +137,8 @@ def test_order_states_and_stale_look_different(bench):
     shot(b, "rejected")
     b.desk.market.frozen = True
     b.see("STALE DATA", seconds=10)
-    b.key("dial", 0.1)
-    b.key("dial", 0.1)
+    b.tap()
+    b.tap()
     b.see("STALE DATA", "No new order until")
     shot(b, "stale")
 

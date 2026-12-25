@@ -1,0 +1,7 @@
+support/
+build/
+Payload/
+*.ipa
+xcuserdata/
+*.xcuserstate
+Signing.xcconfig

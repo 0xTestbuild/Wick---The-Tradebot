@@ -6,11 +6,11 @@ nothing uncertain, streaming mode off, entries not paused (for an entry), and th
 from __future__ import annotations
 
 import secrets
-import time
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
+from . import pace
 from . import wick_proto as proto
 from .desk import (CENT, EXPIRED, FILLED, OPEN_STATES, PARTIAL, PENDING, REJECTED, UNKNOWN, Closed, Desk, Holding, LiveRefused, Offer, OrderView, Plan, Refused, money, num, usd)
 
@@ -36,9 +36,11 @@ def closed_card(c: Closed) -> dict[str, Any]:
 
 class Bridge:
     def __init__(self, desk: Desk | None, send: Callable[[dict], None], *, open_demo: Callable[[], Desk] | None = None, model: str | None = None,
-                 clock: Callable[[], float] = time.monotonic, level: int = 4, quiet: bool = False, streaming: bool = False,
-                 save: Callable[[str, Any], None] = lambda k, v: None, log: Callable[[str], None] = lambda s: None):
+                 clock: Callable[[], float] = pace.now, level: int = 4, quiet: bool = False, streaming: bool = False,
+                 save: Callable[[str, Any], None] = lambda k, v: None, log: Callable[[str], None] = lambda s: None,
+                 tell: Callable[[Any, Any], None] = lambda desk, x: None):
         self.send, self.open_demo, self.model, self.clock, self.save, self.log = send, open_demo, model, clock, save, log
+        self.tell = tell                        # the owner should hear of this trade: a filled order or a finished trade
         self.level, self.quiet, self.streaming, self.auto = level, quiet, streaming, False
         self.desk: Desk | None = None
         if desk is not None:
@@ -396,7 +398,9 @@ class Bridge:
                 if self.linked and not self.streaming and not (self.offer and v.state not in (FILLED, REJECTED)):
                     self.show_order(v)
                 self.working = v
+                self.tell(self.desk, v)
             for c in ev.closed:
+                self.tell(self.desk, c)
                 k = closed_card(c)
                 self.log(f"closed {c.symbol} ({c.horizon}): {k['title'].lower()}, {k['big'].lower()} after {usd(c.fees)} fees, cash {usd(c.cash)}. {c.reason}")
                 if self.linked:

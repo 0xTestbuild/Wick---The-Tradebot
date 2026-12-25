@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from . import __version__, keys, live
+from . import __version__, keys, live, pace
 from .bots import BOTS, NAMES, kind
 from .bridge import AUTO_PHRASE, Bridge
 from .desk import D, LiveRefused, Refused, money, num
@@ -73,7 +73,7 @@ class App:
         self.first: live.FirstTrade | None = None
         self._open_demo()
         self.bridge = Bridge(self.base(), lambda m: self.link.send(m) if self.link else None, model=settings.v.get("model"), level=settings.v.get("level", 4),
-                             quiet=settings.v.get("quiet", False), streaming=settings.v.get("streaming", False), save=settings.save, log=self.log)
+                             quiet=settings.v.get("quiet", False), streaming=settings.v.get("streaming", False), save=settings.save, log=self.log, tell=self.tell)
         self._open_live()
         if self.live and settings.v.get("account") == "live":
             self.bridge.use(self.live)
@@ -85,6 +85,9 @@ class App:
     def log(self, text: str) -> None:
         self.print(text)
         self.events = [{"at": datetime.now().astimezone().isoformat(timespec="seconds"), "text": text}, *self.events[:99]]
+
+    def tell(self, desk: PracticeDesk, x: Any) -> None:
+        """A filled order or a finished trade. The phone app turns it into a notification."""
 
     # --- accounts ---
     def _practice(self) -> PracticeDesk:
@@ -357,6 +360,18 @@ class App:
         return wick_proto.digest(p)
 
     # --- what the page may do ---
+    def asked(self, m: Any) -> dict[str, Any]:
+        """One action of the page, with an answer that never raises for what the owner can put right."""
+        try:
+            if not isinstance(m, dict):
+                raise ValueError("Unknown request")
+            if m.get("action") == "connect":
+                self.ask_platform(m)
+            with self.lock:
+                return {"ok": True, "text": self.do(m)}
+        except (Refused, LiveRefused, keys.NoStore, ValueError, TypeError) as e:
+            return {"error": str(e)}
+
     def do(self, m: dict[str, Any]) -> str:
         """One action. Returns a sentence for the owner, or raises Refused or ValueError with one."""
         b, d, a = self.bridge, self.bridge.desk, m.get("action")
@@ -590,11 +605,13 @@ class App:
                 if d is not self.bridge.desk:         # the account in the background still needs its exits
                     for c in d.tick().closed:
                         self.log(f"{d.name}: closed {c.symbol}. {c.reason}")
+                        self.tell(d, c)
 
     def run(self) -> None:
         self.feeds.start()
         threading.Thread(target=self._find, daemon=True, name="robot").start()
         while not self.stop.is_set():
+            pace.wait(self.stop)
             self.step()
             time.sleep(0.01 if self.link else 0.05)
 
@@ -669,15 +686,10 @@ def serve(app: App, port: int = 0) -> tuple[ThreadingHTTPServer, str]:
             try:
                 n = int(self.headers.get("Content-Length", 0))
                 m = json.loads(self.rfile.read(n)) if 0 < n <= 8192 and self.path == "/api/do" else None
-                if not isinstance(m, dict):
-                    raise ValueError("Unknown request")
-                if m.get("action") == "connect":
-                    app.ask_platform(m)
-                with app.lock:
-                    said = app.do(m)
-                self.reply(json.dumps({"ok": True, "text": said}).encode())
-            except (Refused, LiveRefused, keys.NoStore, ValueError, TypeError) as e:
-                self.reply(json.dumps({"error": str(e)}).encode(), code=400)
+            except ValueError:
+                m = None
+            said = app.asked(m)
+            self.reply(json.dumps(said).encode(), code=400 if "error" in said else 200)
 
     s = ThreadingHTTPServer(("127.0.0.1", port), H)
     s.daemon_threads = True

@@ -347,7 +347,7 @@ class AtPlatform:
         for r in self.db.execute("SELECT intent FROM intents WHERE state='RESTING'").fetchall():
             o = self.broker.lookup(r[0])
             if o is None or (o["step"] == "DONE" and o["state"] in (REJECTED, EXPIRED) and D(o["given"]) == 0):
-                self._state(r[0], EXPIRED, "The platform refused this stop. This computer watches it" if o is not None and o["state"] == REJECTED else "Lifted")
+                self._state(r[0], EXPIRED, "The platform refused this stop. Wick watches it" if o is not None and o["state"] == REJECTED else "Lifted")
 
     def guarded(self, s: str) -> bool:
         b = self.broker.at(s)

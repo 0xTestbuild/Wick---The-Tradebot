@@ -20,6 +20,7 @@ from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 from typing import Any
 
+from . import pace
 from .bots import CRYPTO, kind
 from .desk import D, EXPIRED, FILLED, PARTIAL, PENDING, REJECTED, UNKNOWN
 from .feeds import Quote, trust
@@ -238,7 +239,7 @@ class LiveBroker:
     """
     NEW, SENT, OPEN, DONE = "NEW", "SENT", "OPEN", "DONE"
 
-    def __init__(self, path: Path | str, exchange: Binance, symbols: tuple[str, ...], allow: Callable[[Any], None], unlocked: bool = False, *, hourly: tuple[str, ...] = (), clock: Callable[[], float] = time.monotonic, start: bool = True):
+    def __init__(self, path: Path | str, exchange: Binance, symbols: tuple[str, ...], allow: Callable[[Any], None], unlocked: bool = False, *, hourly: tuple[str, ...] = (), clock: Callable[[], float] = pace.now, start: bool = True):
         self.exchange, self.symbols, self.allow, self.clock, self.unlocked = exchange, symbols, allow, clock, unlocked
         self.db, self.lock = connect(path), threading.RLock()
         self.db.execute("CREATE TABLE IF NOT EXISTS orders(client_id TEXT PRIMARY KEY, side TEXT, symbol TEXT, qty TEXT, price TEXT, state TEXT, step TEXT, sent TEXT, filled TEXT, value TEXT, coin_fee TEXT, usd_fee TEXT, given TEXT, cancel INT, out TEXT)")
@@ -258,6 +259,7 @@ class LiveBroker:
         self._asked: dict[str, float] = {}              # since when an order's fate is unknown
         self._open: dict[str, float] = {}               # since when an order is waiting at the platform
         self._end, self._wake = threading.Event(), threading.Event()
+        self.rounds = 0
         self.thread = threading.Thread(target=self._loop, daemon=True, name="exchange") if start else None
         if self.thread:
             self.thread.start()
@@ -310,8 +312,10 @@ class LiveBroker:
     # --- the second thread ---
     def _loop(self) -> None:
         while not self._end.is_set():
+            pace.wait(self._end)
             self._wake.clear()
             self.step()
+            self.rounds += 1
             self._wake.wait(1)
 
     def _every(self, what: str, seconds: float) -> bool:

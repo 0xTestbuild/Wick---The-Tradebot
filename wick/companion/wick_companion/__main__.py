@@ -16,40 +16,9 @@ from typing import Any
 from . import wick_proto as proto
 from .bridge import AUTO_PHRASE, MODELS, Bridge
 from .link import candidates, probe
+from .settings import Settings, home
 
 WICK = Path(__file__).resolve().parents[2]
-
-
-def home() -> Path:
-    if v := os.environ.get("WICK_HOME"):
-        return Path(v)
-    if sys.platform == "win32":
-        return Path(os.environ.get("APPDATA", Path.home())) / "Wick"
-    if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "Wick"
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "wick"
-
-
-class Settings:
-    """Looks and habits only. Keys and account numbers have no place in this file."""
-    KEYS = {"model": str, "level": int, "quiet": bool, "streaming": bool, "budget": int, "risk": str, "ai_veto": bool, "stock_key": bool, "auto": list, "held": bool, "account": str, "exchange": str, "real": dict, "demo": dict}
-
-    def __init__(self) -> None:
-        self.path = home() / "settings.json"
-        try:
-            raw = json.loads(self.path.read_text())
-        except (OSError, ValueError):
-            raw = {}
-        self.v = {k: raw[k] for k, t in self.KEYS.items() if type(raw.get(k)) is t}
-        if self.v.get("model") not in MODELS:
-            self.v.pop("model", None)
-
-    def save(self, k: str, v: Any) -> None:
-        self.v[k] = v
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".new")
-        tmp.write_text(json.dumps(self.v, indent=1))
-        tmp.replace(self.path)
 
 
 def log(s: str) -> None:

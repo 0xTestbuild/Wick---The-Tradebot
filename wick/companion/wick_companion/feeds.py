@@ -9,11 +9,11 @@ When a source does not answer, the app says so. It never fills a gap with invent
 from __future__ import annotations
 
 import csv
+import http.client
 import io
 import json
 import ssl
 import threading
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 import certifi
 import numpy as np
 
+from . import pace
 from .bots import FX, kind
 from .rules import Bars
 
@@ -96,6 +97,7 @@ class Feeds:
         self.short = False                         # does the bot on duty look at bars of four hours?
         self.open: bool | None = None
         self._due: dict[tuple[str, str], float] = {}
+        self.rounds = 0
         self._stop = threading.Event()
         self._wake = threading.Event()
 
@@ -176,7 +178,7 @@ class Feeds:
 
     def refresh(self) -> None:
         """Fetch what is due. Prices often, history rarely, and slower after an error."""
-        t = time.monotonic()
+        t = pace.now()
         soon = min(1800, 14400 - self.now().timestamp() % 14400 + 40)       # new bars are read soon after they are complete
         for k in ("fx", "crypto", "stock"):
             syms = [s for s in self.symbols if kind(s) == k]
@@ -195,7 +197,7 @@ class Feeds:
                 except urllib.error.HTTPError as e:
                     self.problem[k] = "Alpaca did not accept the key. Check it under Connections." if e.code in (401, 403) else f"{SOURCES[k]['name']} answered with error {e.code}"
                     self._due[tag] = t + max(every, 60)
-                except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+                except (OSError, http.client.HTTPException, ValueError, KeyError, zipfile.BadZipFile):
                     self.problem[k] = f"No answer from {SOURCES[k]['name']}. Is the internet working?"
                     self._due[tag] = t + min(every, 30)
 
@@ -210,8 +212,10 @@ class Feeds:
     def start(self) -> None:
         def loop() -> None:
             while not self._stop.is_set():
+                pace.wait(self._stop)
                 self._wake.clear()
                 self.refresh()
+                self.rounds += 1
                 self._wake.wait(2)
         threading.Thread(target=loop, daemon=True, name="prices").start()
 

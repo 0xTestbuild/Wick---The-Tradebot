@@ -5,6 +5,7 @@ import threading
 
 dial_position = 0              # as the dial board counts it
 dial_pressed = False
+dial_tap = False               # a short press: down for one round of the program's loop, however slow this computer is
 pause_pressed = False
 looks = 0                      # how often the program has read the Pause key, once per round of its loop
 dial_present = True
@@ -92,13 +93,15 @@ class Seesaw:
             lights[4] = (self.buf[1], self.buf[0], self.buf[2])
 
     def read(self, n):
+        global dial_tap
         r = tuple(self.reg)
         if r == (0x00, 0x01):
             d = b"\x55"
         elif r == (0x00, 0x02):
             d = struct.pack(">I", 5880 << 16)
         elif r == (0x01, 0x04):
-            d = struct.pack(">I", 0xFFFFFFFF & ~((1 << 24) if dial_pressed else 0))
+            down, dial_tap = dial_pressed or dial_tap, False
+            d = struct.pack(">I", 0xFFFFFFFF & ~((1 << 24) if down else 0))
         elif r[0] == 0x11 and r[1] & 0xF0 == 0x30:
             d = struct.pack(">i", dial_position)
         else:

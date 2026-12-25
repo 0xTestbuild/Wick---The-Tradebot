@@ -6,12 +6,12 @@ one, so a lost reply, a restart or a pulled cable can be tested for what it does
 from __future__ import annotations
 
 import sqlite3
-import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+from . import pace
 from .desk import (D, EXPIRED, FILLED, OPEN_STATES, PARTIAL, PENDING, REJECTED, UNKNOWN, Closed, Events, Holding, Offer, OrderView, Plan, Refused, num, usd)
 
 FEE = D("0.10")
@@ -55,7 +55,7 @@ def connect(path: Path | str) -> sqlite3.Connection:
 class SimBroker:
     """Accepts each client order id once. Reports are numbered, so a reader can ask for everything after a given number."""
 
-    def __init__(self, path: Path | str, market: Market, *, fill_after_s: float = 1.2, clock: Callable[[], float] = time.monotonic,
+    def __init__(self, path: Path | str, market: Market, *, fill_after_s: float = 1.2, clock: Callable[[], float] = pace.now,
                  fee: Callable[[str, Decimal, Decimal], Decimal] = lambda symbol, qty, price: FEE, fill: Callable[[sqlite3.Row], Decimal | str | None] | None = None):
         """fee gives the whole fee of an order. fill gives the price now, None to wait, or the reason to refuse."""
         self.fee, self.fill = fee, fill or (lambda o: D(o["price"]))
@@ -137,7 +137,7 @@ class SimDesk:
     PLAN = {"SHORT": ("ACME", D(1), "1 day", "2026-01-06"), "MID": ("BOLT", D("0.5"), "1 month", "2026-02-05"), "LONG": ("CEDAR", D("0.2"), "1 year", "2027-01-05")}
 
     def __init__(self, home: Path | str = ":memory:", *, market: Market | None = None, broker: SimBroker | None = None, step_s: float = 2.0,
-                 clock: Callable[[], float] = time.monotonic, fill_after_s: float = 1.2):
+                 clock: Callable[[], float] = pace.now, fill_after_s: float = 1.2):
         mem = str(home) == ":memory:"
         self.clock, self.step_s = clock, step_s
         self.market = market or Market()
