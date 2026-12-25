@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from test_app import NOW, Settings, World
+from test_app import NOW, Settings, World, lore
 
 from wick_companion import keys, pace, phone
 from wick_companion.bots import BOTS, CRYPTO
@@ -187,49 +187,33 @@ def test_summary_says_whether_looks_are_needed(app):
     assert not ask("summary")["needed"] or app.practice.held()
 
 
-class Net:
-    """Alpaca's answers for coins."""
-
-    def __init__(self, now):
-        self.now, self.urls = now, []
-
-    def __call__(self, url, headers=None):
-        self.urls.append(url)
-        syms = CRYPTO
-        if "latest/quotes" in url:
-            return json.dumps({"quotes": {s: {"bp": 10, "ap": 10.01, "t": f"{self.now():%Y-%m-%dT%H:%M:%SZ}"} for s in syms}}).encode()
-        n, step = (400, timedelta(days=1)) if "1Day" in url else (300, timedelta(hours=4))
-        at = self.now().replace(minute=0, second=0, microsecond=0)
-        at = at.replace(hour=0) if "1Day" in url else at.replace(hour=at.hour // 4 * 4)
-        start = url.split("start=")[1][:10]
-        rows = [{"t": f"{at - i * step:%Y-%m-%dT%H:%M:%SZ}", "h": 11, "l": 9, "c": 10} for i in range(n, -1, -1)]
-        return json.dumps({"bars": {s: [r for r in rows if r["t"][:10] >= start] for s in syms}, "next_page_token": None}).encode()
-
-
-def test_history_is_kept_between_starts_and_days_are_read_once_a_day(tmp_path):
-    clock = [NOW]
-    net = Net(lambda: clock[0])
+def test_finished_days_are_kept_between_starts_and_read_once_a_day(tmp_path):
+    clock, urls = [NOW], []
+    for old in ("days.json", "four.json"):
+        (tmp_path / old).write_text("{}")
 
     def new():
-        f = phone.SavedFeeds(tmp_path, get=net, now=lambda: clock[0])
-        f.watch(CRYPTO, True)
-        f.refresh()
+        f = phone.SavedFeeds(tmp_path, get=lore(lambda: clock[0], asked=urls), now=lambda: clock[0])
+        f.pause = 0
         return f
     f = new()
-    days, four = f.bars["BTC/USD"], f.four["BTC/USD"]
-    assert len(days.day) == 400 and sum("1Day" in u for u in net.urls) == 1
-    net.urls.clear()
+    f.watch(CRYPTO)
+    f.refresh()
+    days = f.bars["BTC/USD"]
+    assert len(days.day) == 364 and sum("ohlcv" in u for u in urls) == 10 and [x.name for x in tmp_path.iterdir()] == ["coins.json"]        # the other source's files are gone
+    urls.clear()
     f = new()                                                       # a second start on the same day
-    assert not any("1Day" in u for u in net.urls) and f.bars["BTC/USD"].day == days.day and np.array_equal(f.four["BTC/USD"].c, four.c)
+    assert f.bars["BTC/USD"].day == days.day and np.array_equal(f.bars["BTC/USD"].c, days.c) and not f.quotes
+    f.watch(CRYPTO)
+    f.refresh()
+    assert len(urls) == 1
     clock[0] += timedelta(days=1)
-    net.urls.clear()
+    urls.clear()
     f.again()
     f.refresh()                                                     # a new day brings a new finished bar
-    assert sum("1Day" in u for u in net.urls) == 1 and f.bars["BTC/USD"].day[-1] == "2026-12-22" and f.four["BTC/USD"].day[-1] > four.day[-1]
-    clock[0] += timedelta(days=40)
-    assert not phone.SavedFeeds(tmp_path, get=net, now=lambda: clock[0]).four          # too old: a gap would stay
-    (tmp_path / "days.json").write_text("broken")
-    assert not phone.SavedFeeds(tmp_path, get=net, now=lambda: clock[0]).bars
+    assert sum("ohlcv" in u for u in urls) == 10 and f.bars["BTC/USD"].day[-1] == "2026-12-22"
+    (tmp_path / "coins.json").write_text("broken")
+    assert not new().bars
 
 
 def test_time_goes_on_during_sleep():

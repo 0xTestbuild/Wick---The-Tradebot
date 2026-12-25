@@ -16,18 +16,18 @@ from typing import Any
 from . import pace, rules
 from .bots import Bot, kind
 from .desk import CENT, FILLED, D, Closed, Events, Holding, Offer, Plan, Refused, money, usd
-from .feeds import SOURCES, Feeds
+from .feeds import OFF, SOON, SOURCES, Feeds, waits
 from .forecast import Check, check
 from .record import Record, past
 from .risk import level, size
 from .simulator import SimBroker, SimDesk, connect
 
 FEE_RATE = {"crypto": D("0.0025"), "stock": D(0), "fx": D(0)}          # assumed fees, shown in the app
-FX_HALF_SPREAD = D("0.0001")                                            # the ECB publishes one price, so buying and selling get an assumed gap
+HALF_SPREAD = {"fx": D("0.0001"), "crypto": D("0.0005")}                # the ECB and CoinLore give one price, so buying and selling get an assumed gap
 STEP = {"crypto": D("0.000001"), "stock": D("0.001"), "fx": D(1)}
 MIN_ORDER = D(1)
 SLIP = D("0.005")                                                       # an entry that moved further than this is refused
-ASSUMED = {"crypto": "Fee 0.25% per order, assumed", "stock": "No commission, assumed", "fx": "Gap of 0.02% between buying and selling, assumed"}
+ASSUMED = {"crypto": "Fee 0.25% per order and a gap of 0.1% between buying and selling, assumed", "stock": "No commission, assumed", "fx": "Gap of 0.02% between buying and selling, assumed"}
 
 
 class PracticeDesk(SimDesk):
@@ -90,8 +90,9 @@ class PracticeDesk(SimDesk):
         q = self.feeds.quotes.get(symbol)
         if q is None:
             return None
-        if kind(symbol) == "fx":
-            return (q.mid * (1 + FX_HALF_SPREAD if side == "BUY" else 1 - FX_HALF_SPREAD)).quantize(D("0.00001"))
+        if g := HALF_SPREAD.get(kind(symbol)):
+            p = q.mid * (1 + g if side == "BUY" else 1 - g)
+            return p.quantize(D("0.00001")) if kind(symbol) == "fx" else D(f"{p:.10g}")
         return q.ask if side == "BUY" else q.bid
 
     def rate(self, symbol: str) -> Decimal:
@@ -156,6 +157,8 @@ class PracticeDesk(SimDesk):
 
     def lacking(self, symbol: str) -> str:
         """What is missing before the rule can look at this market."""
+        if waits(self.bot, symbol):
+            return SOON
         if self.bot.at(symbol).size == "1h" and self.ruled(symbol) is None:
             return "Connect your OANDA account, practice or real, to trade currencies"
         return "Reading price history"
@@ -195,13 +198,15 @@ class PracticeDesk(SimDesk):
             if w := self.feeds.why_not(symbol):
                 return "HOLD", w + ". The stop is not watched until a new price arrives"
             own = self.entry(symbol)[1].get("own")
+            if not own and self.ruled(symbol) is None and waits(self.bot, symbol):
+                return "HOLD", "Its stop is watched. Its rule waits until its prices are back"
             return "HOLD", "Your own pick. Its stop and planned end are watched" if own else "The reason for this trade still holds"
         if w := self.halt():
             return "PAUSE", w
         if w := self.feeds.why_not(symbol):
             return ("WAIT" if "closed" in w else "PAUSE"), w
         if (x := self.study(symbol)) is None:
-            return "WAIT", self.lacking(symbol)
+            return ("PAUSE" if waits(self.bot, symbol) else "WAIT"), self.lacking(symbol)
         if not x[0].buy:
             return "WAIT", x[0].why
         if w := self.block(symbol):
@@ -248,8 +253,8 @@ class PracticeDesk(SimDesk):
     # --- the Desk interface ---
     def fresh(self) -> bool:
         """Stale only when none of the bot's markets has a usable price although it should be open."""
-        bad = [self.feeds.why_not(s) for s in self.bot.symbols]
-        return not all(w and "closed" not in w for w in bad)
+        bad = [self.feeds.why_not(s) for s in self.bot.symbols if kind(s) not in OFF]
+        return not bad or not all(w and "closed" not in w for w in bad)
 
     def plans(self) -> list[Plan]:
         out = []
@@ -371,6 +376,8 @@ class PracticeDesk(SimDesk):
             return w, None                                      # only a bar that ended after the purchase can break the rule
         if self.today() < r["due"]:
             return "", None
+        if self.bot.review and x is None and not r.get("own"):
+            return "", None                                     # the date is a check of the rule, and the rule has no prices to look at yet
         if self.bot.review and x and not r.get("own"):
             due = (self.feeds.now() + timedelta(days=self.bot.days)).date().isoformat()
             return "", r | {"due": due, "first_due": due}

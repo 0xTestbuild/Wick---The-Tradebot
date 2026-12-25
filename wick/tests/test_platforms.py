@@ -15,6 +15,8 @@ from wick_companion.bots import BOTS, CRYPTO, FX, kind
 from wick_companion.bridge import Bridge
 from wick_companion.desk import LiveRefused, Refused
 
+pytestmark = pytest.mark.usefixtures("shares")
+
 
 class Broken(Exception):
     """An answer with an error code."""

@@ -268,7 +268,7 @@ class AlpacaPaper(_Json):
             pass
 
 
-PLATFORMS: dict[str, Any] = {x.key: x for x in (BinanceUS, BinanceCom, Oanda, OandaPractice, AlpacaPaper)}
+PLATFORMS: dict[str, Any] = {x.key: x for x in (BinanceUS, BinanceCom, Oanda, OandaPractice)}            # without AlpacaPaper for now, see feeds.OFF
 PRACTICE_URLS = ("https://api-fxpractice.oanda.com/v3", "https://paper-api.alpaca.markets")
 
 

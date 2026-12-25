@@ -211,6 +211,18 @@ def test_buy_stop_at_the_exchange_and_sale(w):
     assert w.d.resting(o.symbol) is False
 
 
+def test_real_coins_stay_sellable_while_the_rule_has_no_prices(w):
+    """Vault Drake waits for four hour prices. Its real coins keep the stop at the exchange, and the owner can sell them."""
+    s = w.buy(i="wick-1").symbol
+    w.f.four.clear()
+    w.now += timedelta(days=45)                                                              # the date of its review passes
+    assert not w.go(12) and w.d.guarded(s) and len(w.x.stops()) == 1 and not any(p.ready for p in w.d.plans())
+    assert w.d.advice(s) == ("HOLD", "Its stop is watched. Its rule waits until its prices are back")
+    w.d.submit("wick-2", w.d.exit_offer(w.d.holdings()[0]))
+    assert len(w.go()) == 1 and not w.d.held() and not w.x.stops()
+    w.right()
+
+
 def test_rests_of_a_trade_are_sold_with_the_next_one(w):
     """The fee in coins leaves less than one step after each sale. Over many trades that must not add up to a loss."""
     w.x.fee = D("0.001")

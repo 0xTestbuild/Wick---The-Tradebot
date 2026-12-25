@@ -3,6 +3,7 @@
 It learns the next day's price change from the asset's own past: changes over 1, 5 and 21 days, how much the price swings, and its
 distance from the 50 and 200 day averages (ridge regression, retrained every 21 days). It is tested on the last 250 days as if
 they were the future: every test forecast uses only earlier days. The yardstick is the plain guess that the price stays the same.
+With one year of history, as for coins, it does without the 200 day average and is tested on the last 100 days.
 
 It can veto a new trade. It has no way to start a trade, change a size, or touch an exit.
 """
@@ -12,7 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-TEST, REFIT, MIN_TRAIN, PENALTY = 250, 21, 400, 10.0
+REFIT, PENALTY = 21, 10.0
+LONG, SHORT = (200, 400, 250), (50, 200, 100)          # days of the longest average, least days to learn from, days of the test
 
 
 @dataclass(frozen=True)
@@ -67,20 +69,21 @@ def score(err: float, naive: float) -> str:
 
 def check(close: np.ndarray) -> Check:
     c = np.asarray(close, float)
-    start = 199
-    if len(c) - start - 1 < MIN_TRAIN + TEST:
+    fits = next(((d, test) for d, learn, test in (LONG, SHORT) if len(c) - d >= learn + test), None)
+    if fits is None:
         return Check(False, "Not enough history for the AI yet")
-    x = features(c)[start:]
+    start, test = fits[0] - 1, fits[1]
+    x = features(c)[start:, :6 if fits[0] == 200 else 5]
     y = c[start + 1:] / c[start:-1] - 1                    # y[i] is known one day after x[i]
     n = len(y)
-    out = np.empty(TEST)
-    for a in range(0, TEST, REFIT):
-        first = n - TEST + a
+    out = np.empty(test)
+    for a in range(0, test, REFIT):
+        first = n - test + a
         w = fit(x[:first], y[:first])                      # the last training outcome is the price of the forecast day itself
-        b = min(a + REFIT, TEST)
-        out[a:b] = use(w, x[first:n - TEST + b])
-    real = y[-TEST:]
+        b = min(a + REFIT, test)
+        out[a:b] = use(w, x[first:n - test + b])
+    real = y[-test:]
     err, naive = float(np.abs(out - real).mean()), float(np.abs(real).mean())
     moved = real != 0
     f = float(use(fit(x[:n], y), x[-1:])[0])
-    return Check(True, f"Over the last {TEST} days its misses were {score(err, naive)} assuming no change", f, err, naive, float((np.sign(out[moved]) == np.sign(real[moved])).mean()), TEST)
+    return Check(True, f"Over the last {test} days its misses were {score(err, naive)} assuming no change", f, err, naive, float((np.sign(out[moved]) == np.sign(real[moved])).mean()), test)
