@@ -247,6 +247,25 @@ def test_shiftforge_trades_shares_at_alpaca_and_currencies_at_oanda(w):
     w.right()
 
 
+def test_no_order_at_a_platform_rests_on_the_reference_rates(tmp_path):
+    """Until OANDA's own days are there, a currency has none. The daily rates of the European Central Bank never fill in."""
+    w = World("nightveil")
+    ecb = w.f.bars["EUR/USD"]
+    oanda, real = FakeOanda(), FakeOanda.answer
+    oanda.clock = lambda: w.now
+    oanda.answer = lambda method, path, *a: {"candles": []} if path.endswith("/candles") else real(oanda, method, path, *a)
+    w.d = live.Demo(tmp_path, w.bot, w.f, [P.OandaPractice("t" * 30, "-", send=oanda, now=lambda: w.now.timestamp())], start=False, clock=lambda: w.t)
+    for _ in range(8):
+        w.t += 1
+        w.d.broker.step()
+    assert w.f.bars["EUR/USD"] is ecb and w.d.side_price("EUR/USD", "BUY") and "EUR/USD" not in w.d.feeds.bars
+    assert w.d.study("EUR/USD") is None and not [p for p in w.d.plans() if p.ready]
+    with pytest.raises(Refused):
+        w.d.own_pick("EUR/USD")
+    assert w.d.source("EUR/USD")["name"] == "OANDA practice"
+    w.d.close()
+
+
 def test_each_market_keeps_its_own_rule(w):
     s = w.bot.at("EUR/USD")
     assert (s.rule, s.size, s.above200, s.second) == ("rsi2", "1h", True, "") and w.bot.at("AAPL") is w.bot and w.bot.size == "1d" and w.bot.second == "connors"

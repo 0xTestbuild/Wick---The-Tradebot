@@ -57,6 +57,9 @@ function chart(points, label) {
     el("div", { class: "ends" }, el("span", {}, points[0][0].slice(0, 10)), el("span", {}, "Low " + short(lo) + ", high " + short(hi)), el("span", {}, points[points.length - 1][0].slice(0, 10)))];
 }
 const origin = (x) => [x.credit ? "" : "Source: ", el("a", { href: x.url, target: "_blank", rel: "noreferrer" }, x.credit || x.name)];
+const credit = (x) => el("p", {}, el("small", {}, origin(x), ".", x.more && " " + x.more));
+// Every page names the sources of the prices in use, with what they ask for.
+const credits = () => [...new Map(s.markets.filter((m) => !off(m.kind)).flatMap((m) => [m.source, m.days]).filter(Boolean).map((x) => [x.name, x])).values()].map(credit);
 const off = (kind) => s.off.includes(kind);
 const source = (m) => !off(m.kind) && el("small", {}, origin(m.source), m.at ? ". Price of " + clock(m.at) + "." : ".");
 const often = (b) => b.week < 1 ? `${Math.round(b.week * 4.3) || 1} ${Math.round(b.week * 4.3) > 1 ? "trades" : "trade"} a month` : `${Math.round(b.week)} trades a week`;
@@ -151,7 +154,7 @@ const pages = {
       el("h2", {}, "Bottom line"), now.length ? el("div", { class: "cards" }, now.map((m) => el("section", { class: "panel" }, el("b", {}, name(m.symbol)), bottom(m, true)))) : null,
       Object.entries(quiet).map(([w, whys]) => el("section", { class: "panel" }, el("div", { class: "word" + (w === "PAUSE" ? " warn" : "") }, w), Object.entries(whys).map(([why, who]) => el("p", {}, el("b", {}, dot(why) + " "), who.join(", "))))),
       !ideas.length && el("p", { class: "dim" }, waits() ? "" : `${s.bot.name} made about ${often(s.bot)} in our test${s.live.kinds.some(off) ? ", with all its markets" : ""}. Some weeks have none.`), !ideas.length && !s.holdings.length && !real() && !waits() && el("p", {}, el("button", { onclick: () => go("Market") }, "Try a trade now with my own pick")),
-      s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null, PHONE && choice(), s.live.kinds.includes("crypto") && el("p", {}, el("small", {}, "Coin prices: ", origin(s.sources.crypto), "."))];
+      s.finished.length ? [el("h2", {}, "Last result"), result(s.finished[0])] : null, PHONE && choice()];
   },
   "Market": () => [h1("Market", `The markets that ${s.bot.name} watches, with real prices.`), el("div", { class: "cards" }, s.markets.map((m) => el("section", { class: "panel" },
     el("div", { class: "row" }, el("b", { class: "grow" }, name(m.symbol)), m.change != null && el("span", { class: tone(m.change * 100) }, (m.change > 0 ? "Up " : m.change < 0 ? "Down " : "") + pct(Math.abs(m.change), 2))),
@@ -321,6 +324,7 @@ function order() {
     d.replaceChildren(el("span", { class: "tag" }, real() ? "Real money" : s.account === "rehearsal" ? "Rehearsal, simulated broker" : "Practice, pretend money"), el("h1", { id: "order-title" }, (o.side === "BUY" ? "Buy " : "Sell ") + name(o.symbol)),
       ...s.markets.filter((m) => m.symbol === o.symbol && o.opens).map((m) => el("p", {}, el("b", {}, `Bottom line: ${m.advice.word}. `), `${m.advice.why}. How sure: ${m.record ? m.record.sure.toLowerCase() : "low"}.`)),
       el("p", {}, o.text || o.why), facts({ "Amount": o.qty, "Order": "At market price", "Price now": o.price, "Fee": o.fee, [o.side === "BUY" ? "Total, estimated" : "You get, estimated"]: o.total, ...(o.stop ? { "Protective stop": o.stop } : {}) }),
+      ...s.markets.filter((m) => m.symbol === o.symbol).map((m) => credit(m.source)),
       el("div", { id: "second" }), el("p", {}, el("small", { id: "left" })), go, el("p", {}), el("button", { class: "quietbtn", onclick: () => act({ action: "cancel" }) }, "Cancel"));
     if (!d.open) d.showModal();
   }
@@ -355,7 +359,7 @@ function draw(force) {
   shown = key;
   const at = [...m.querySelectorAll("button")].indexOf(document.activeElement);
   const bars = [tab === "practice" && real() ? el("div", { class: "bar" }, el("span", {}, el("b", {}, "Real money. "), `The buttons${PHONE ? "" : " and the robot"} use your account at ${s.account_name}.`), btn("Back to practice", { action: "account", to: "practice" })) : null, s.plus.soon && !s.streaming ? el("div", { class: "bar" }, el("span", {}, `Wick Plus ends in ${s.plus.left} ${s.plus.left === 1 ? "day" : "days"}. The bot keeps running its rule without it.`)) : null, s.fallen && !s.streaming ? el("div", { class: "bar" }, el("span", {}, "The account fell to your fall stop. New trades wait."), btn("I have seen this, continue", { action: "go_on" })) : null, tab === "practice" && s.account === "rehearsal" ? el("div", { class: "bar" }, "You see the live rehearsal, not practice.", btn("Back to practice", { action: "account", to: "practice" })) : null];
-  m.replaceChildren(...[bars, tab === "live" ? live() : pages[part]()].flat(9).filter(Boolean));
+  m.replaceChildren(...[bars, tab === "live" ? live() : pages[part](), credits()].flat(9).filter(Boolean));
   for (const [id, v] of Object.entries(kept)) { const x = document.getElementById(id); if (x) x.value = v; }          // what the owner typed survives a refresh
   if (at >= 0) m.querySelectorAll("button")[at]?.focus();
 }

@@ -363,7 +363,9 @@ class Venue:
 
     @property
     def bars(self) -> dict[str, Bars]:
-        return self._with(self.feeds.bars, "days")
+        """Coins are ruled by the app's own days everywhere. Currencies wait for the platform's days: no order at a platform ever rests on
+        the reference rates of the European Central Bank."""
+        return self._with({s: b for s, b in self.feeds.bars.items() if kind(s) != "fx" or self._own(s) is None}, "days")
 
     @property
     def hours(self) -> dict[str, Bars]:
