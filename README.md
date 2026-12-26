@@ -2,7 +2,7 @@
 
 **Wick is a trading bot that sits on your desk.** Six small USB robots, each with its own character and trading rule for currencies, coins, US shares or index funds. Plug one in, open the free app, and it recommends trades or makes them for you within your limits. [See all six in the Wick store](https://wicktradebot.myshopify.com) or [download the free app](https://github.com/0xTestbuild/Wick---The-Tradebot/releases/latest) for Windows, macOS and Linux.
 
-## Nightveil, the first one on sale
+## Nightveil, the patient ninja
 
 <img src="hardware/docs/img/nightveil_front.jpg" alt="Concept art of Nightveil, a hooded ninja robot leaning on a small screen with a Pause key" width="360">
 
