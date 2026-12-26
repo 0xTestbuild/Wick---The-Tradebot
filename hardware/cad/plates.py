@@ -36,6 +36,7 @@ ROLLS = {   # roll: (colour shown to the slicer, colours in the models)
     "coral red matte": ("#ad4738", "#ad4738"),
     "sage green matte": ("#98b39b", "#98b39b #8fb898"),
     "lavender matte": ("#9b8bbf", "#9b8bbf #8a4fd0"),
+    "violet matte": ("#8a4fd0", "figure only"),
     "pink matte": ("#e59aa0", "#e59aa0"),
     "dark green matte": ("#385240", "#385240"),
     "stone": ("#555257", "#555257"),
@@ -56,6 +57,8 @@ BASE = """--first-layer-height 0.2 --nozzle-diameter 0.4 --filament-diameter 1.7
 
 
 def roll_of(name, colour):
+    if name.startswith("figure_") and colour == "#8a4fd0":
+        return "violet matte"               # the desk figure has no lights, so its inlays carry the colour themselves
     if CLEAR.search(name) and not NOT_CLEAR.search(name):
         return "translucent natural"
     for roll, (_, used) in ROLLS.items():
@@ -122,11 +125,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", type=Path, default=Path(__file__).parent / "out")
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "out" / "plates")
+    ap.add_argument("--model", action="append", choices=MODELS + ["nightveil_figure"], help="default: the six robots")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--no-slice", action="store_true")
     a = ap.parse_args()
     rows = []
-    for k in MODELS:
+    for k in a.model or MODELS:
         (a.out / k).mkdir(parents=True, exist_ok=True)
         groups, seen = {}, 0
         for name, g in trimesh.load(a.src / k / f"{k}_assembly.glb").geometry.items():
@@ -152,7 +156,7 @@ def main():
         with ThreadPoolExecutor(a.jobs) as ex:
             rows = list(ex.map(slice_plate, rows))
     (a.out / "plates.json").write_text(json.dumps(rows, indent=1))
-    for k in MODELS:
+    for k in a.model or MODELS:
         r = [x for x in rows if x["robot"] == k]
         print(f"{k:13s} {len(r):2d} plates {sum(x.get('grams', 0) for x in r):5.0f} g {sum(x.get('hours', 0) for x in r):5.1f} h, failed: {[x['file'] for x in r if 'error' in x]}")
 

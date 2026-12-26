@@ -61,7 +61,8 @@ def build():
     ax = (-4.0, 119.0)                                  # shoulder axle: y, z
     torso = S.sub(torso, C.clamp_room(lcd), exact(C.dial_room(dial, (-1, 0))) ^ tub(-.15), exact(C.lcd_cuts(lcd)), exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)), *[S.cylm((x, 15, z), (0, 1, 0), M3_TAP / 2, 9) for x, z in posts],
                   *[S.cylm((sx * 10, -7, 70), (0, 0, 1), M3_TAP / 2, 9.5) for sx in (-1, 1)], exact(C.usb_cut(tray, 8)), exact(C.carrier_room(tray, 14.5)),
-                  *[S.cylm((sx * 20, ax[0], ax[1]), (sx, 0, 0), M3_CLR / 2, 20) for sx in (-1, 1)], S.cylm((0, -6, 120), (0, 0, 1), 5.5, 20))
+                  *[S.cylm((sx * 20, ax[0], ax[1]), (sx, 0, 0), M3_CLR / 2, 20) for sx in (-1, 1)], S.cylm((0, -6, 120), (0, 0, 1), 5.5, 20),
+                  *[S.cylm((sx * 24, -11, 127.6), (sx, 0, 0), 2.2, 14) for sx in (-1, 1)])            # wires of the shoulder lamps, hidden above the tyre
     r.add("shiftforge_chest", S.keep(torso), DARK, down=n, support="tree", note="Print face down.")
     cov = [(x, z) for x, z in ((-29.6, 130.4), (29.6, 130.4), (30.2, 124), (29.8, 100), (27, 76.5), (21.6, 71.6), (-21.6, 71.6), (-27, 76.5), (-29.8, 100), (-30.2, 124))]
     cover = B([(x, yb + .1, z) for x, z in cov] + [(x * .9, yb + 5.4, (z - 101) * .92 + 101) for x, z in cov], 1.2)

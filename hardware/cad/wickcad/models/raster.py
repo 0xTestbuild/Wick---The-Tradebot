@@ -84,7 +84,7 @@ def build():
     shell = S.add(shell, lamp ^ front_in, exact(C.dial_ribs(dial)) ^ front_in, exact(C.pause_add(pause)) ^ front_in)
     leds = [(wpt(slot, (x, 0, -PANEL - 5.6)), wpt(slot, (0, 0, -1)) - wpt(slot, (0, 0, 0))) for x in (-6.7, 6.3)]
     groove = S.place(LS, S.md.Manifold.batch_hull([S.cylm((x, 0, -1.6), (0, 0, 1), 2.2, 4) for x in (-10.4, 10.4)]))
-    shell = S.sub(shell, groove, S.place(LS, S.boxm(-4.4, 4.4, -1.4, 1.4, -8, 1)), S.place(LS, S.boxm(-12.2, 11.8, -4.6, 4.6, -PANEL - 6, -PANEL + 0.9)),
+    shell = S.sub(shell, groove, S.place(LS, S.boxm(-4.4, 4.4, -1.4, 1.4, -8, 1)), S.place(LS, S.boxm(-12.2, 11.8, -4.6, 4.6, -PANEL - 9.5, -PANEL + 0.9)),       # open to the back, so the diffuser can get in
                   *[S.cylm(p, d, C.LED_POCKET / 2, 7) for p, d in leds], cutr, *vents,
                   *[S.place(L, S.cylm((x, y, -5), (0, 0, 1), C.M25_TAP / 2, 4)) for x, y in gs], exact(C.dial_cuts(dial)), exact(C.pause_cuts(pause)))
     # screw posts for the rear shell and for the underbody

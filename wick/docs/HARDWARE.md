@@ -28,7 +28,7 @@ That leaves about $9 of the $60 target for filament and screws when the cable is
 | Feather pin | Goes to | Level |
 | --- | --- | --- |
 | 3V3 | display VCC | 3.3 V |
-| GND | display, Pause, lights | 0 V |
+| GND | display, Pause, lights. The Feather has one GND hole on its long sides, so join the three black wires to one short wire | 0 V |
 | SCK, MOSI | display CLK, DIN | 3.3 V |
 | D9, D10, D11 | display CS, DC, RST | 3.3 V |
 | D12 | display BL (brightness, 1 kHz) | 3.3 V |

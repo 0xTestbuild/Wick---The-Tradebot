@@ -5,7 +5,7 @@ from ..common import FLOOR, FIT, M3_CLR, M3_TAP, PANEL, Robot, knob, neg, nrm
 from ..geo import V, cq, inset_poly, math, np, ring, tilt_loc, wpt
 from ..sculpt import exact
 
-INDIGO, SLATE, PLUM, VIOLET, MASK, DARK = "#554f5a", "#504e56", "#814a5a", "#c69bff", "#3e3a44", "#26242a"
+INDIGO, SLATE, PLUM, VIOLET, MASK, DARK, RING = "#554f5a", "#504e56", "#814a5a", "#c69bff", "#3e3a44", "#26242a", "#8a4fd0"
 
 
 def hexlimb(p1, r1, p2, r2, n=6, sq=1.0, turn=0.0, r=1.0):
@@ -44,8 +44,17 @@ def pp(*q):
     return [p(*t) for t in q]
 
 
-def build():
-    r = Robot("nightveil", "Nightveil")
+def emblem():
+    """The figure's own sign, a hooded face with two slanted eyes, as flat outlines in mm: hood, face, eyes."""
+    hood = [(-7.6, 9.5), (-13.6, -3.0), (-10.8, -11.5), (-4.6, -16.0), (4.6, -16.0), (10.8, -11.5), (13.6, -3.0), (7.6, 9.5), (0, 18.5)]
+    face = [(-9.2, -2.6), (-7.2, -9.4), (-2.8, -12.4), (2.8, -12.4), (7.2, -9.4), (9.2, -2.6), (0, 7.4)]
+    eyes = [[(s * 1.5, -4.0), (s * 6.9, -.9), (s * 6.0, -4.9), (s * 3.0, -6.2)] for s in (-1, 1)]
+    return hood, face, eyes
+
+
+def build(figure=False):
+    """figure: the desk figure without electronics. Closed slate with an emblem, closed back, dial on a printed peg."""
+    r = Robot("nightveil_figure", "Nightveil desk figure") if figure else Robot("nightveil", "Nightveil")
     B = S.block
     lcd = tilt_loc((-41.0, -44.0, 68.5), 16, -4)
     at = lambda x, y, z=0: lcd * cq.Location(V(x, y, z))
@@ -68,6 +77,16 @@ def build():
     slate = S.add(S.sub(slate, hol, recess), exact(C.lcd_ribs(lcd)) ^ ins, exact(C.pause_add(pause)) ^ ins,
                   *[S.place(L, S.md.Manifold.batch_hull([S.cylm((x, y, SB), (0, 0, 1), 3.5, 14), S.cylm((x * 1.12, y * 1.05, SB), (0, 0, 1), 3, 16)])) ^ ins for x, y in sp])
     slate = S.sub(slate, C.clamp_room(lcd), exact(C.lcd_cuts(lcd)), exact(C.pause_cuts(pause)), *[S.place(L, S.cylm((x, y, SB - 1), (0, 0, 1), M3_TAP / 2, 13)) for x, y in sp])
+    if figure:
+        ccw = lambda q: q if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) > 0 else q[::-1]
+        flat = lambda q, z0, z1, g=0.0: S.place(L, S.extrude([(x - 3.0, y - 10.5) for x, y in inset_poly(ccw(list(q)), g)], z0, z1))
+        hood_e, face_e, eyes_e = emblem()
+        slate = B(S.pts_at(L, [(x, y, z) for x, y in out for z in (SB, 1.6)]), 3.2)
+        slate = S.sub(slate, hol, S.place(L, S.extrude(inset_poly(out, 4.6), .8, 5)), flat(hood_e, -.6, 5, -FIT))
+        slate = S.add(slate, *[S.place(L, S.md.Manifold.batch_hull([S.cylm((x, y, SB), (0, 0, 1), 3.5, 19), S.cylm((x * 1.12, y * 1.05, SB), (0, 0, 1), 3, 19)])) ^ ins for x, y in sp])
+        slate = S.sub(slate, *[S.place(L, S.cylm((x, y, SB - 1), (0, 0, 1), M3_TAP / 2, 13)) for x, y in sp])
+        r.add("nightveil_emblem", S.sub(flat(hood_e, -.55, 1.7), flat(face_e, .6, 5, -.15)), RING, down=neg(n), explode=(-20, -66, 18), note="Print flat. Glue into the slate.")
+        r.add("nightveil_emblem_face", S.sub(flat(face_e, .65, 1.7), *[flat(q, -2, 5) for q in eyes_e]), DARK, down=neg(n), explode=(-24, -86, 22), note="Print flat. The violet eyes show through.")
     r.add("nightveil_slate", S.keep(slate), SLATE, down=n, explode=(-14, -44, 12), support="tree", note="Print face down.")
 
     # ---- lower body, block by block along the picture
@@ -127,12 +146,12 @@ def build():
     ts = [(-3, 21), (21, 21)]
     shelf = S.boxm(-18, 38, 13, 29, ZW - 3.0, ZW) ^ solid
     body = S.add(body, shelf, *[S.place(L, S.cylm((x, y, SB - 4), (0, 0, 1), 5.0, 3.9)) ^ solid for x, y in sp])
-    body = S.sub(body, sl(0.2, 1.8), S.place(L, S.boxm(-13, 7, -36, -15, -5, 9)), exact(C.dial_cuts(dial)), exact(C.usb_cut(tray, 16)), S.boxm(28, 31.7, -12.2, -8.2, 2, 5.4), exact(C.dial_room(dial, (-1, 0))) ^ (S.place(LD, S.boxm(-13.2, 13.2, -13.2, 13.2, -30, 0)) + cav),
+    body = S.sub(body, sl(0.2, 1.8), S.place(L, S.boxm(-13, 7, -36, -15, -5, 9)), exact(C.dial_cuts(dial)), *([] if figure else [exact(C.usb_cut(tray, 16))]), S.boxm(28, 31.7, -12.2, -8.2, 2, 5.4), *([] if figure else [exact(C.dial_room(dial, (-1, 0))) ^ (S.place(LD, S.boxm(-13.2, 13.2, -13.2, 13.2, -30, 0)) + cav)]),
                  *[S.cylm((x, y, FLOOR - 1), (0, 0, 1), M3_TAP / 2, 9.5) for x, y in ls], *[S.place(L, S.cylm((x, y, SB - 40), (0, 0, 1), M3_CLR / 2, 42)) for x, y in sp],
                  *[S.place(L, S.cylm((x, y, SB - 60), (0, 0, 1), 3.4, 56)) for x, y in sp], *[S.cylm((x, y, ZW - 6), (0, 0, 1), M3_CLR / 2, 8) for x, y in ts], S.cylm((9, 21, ZW - 6), (0, 0, 1), 6.5, 9),
                  S.boxm(-19.0, 70, -60, 60, ZW, 100) - hip - B(S.pts_at(L, [(x * 1.1, y * 1.1, z) for x, y in out for z in (SB - 30, 5)]), 0))
     r.add("nightveil_robe", S.keep(body), INDIGO, support="tree", note="Print standing. The longest print of the set.")
-    lidm = S.sub(S.extrude(inset_poly(rim, C.LID), 0, FLOOR), *[S.cylm((x, y, -1), (0, 0, 1), M3_CLR / 2, 6) for x, y in ls], exact(C.carrier_floor_holes(tray)))
+    lidm = S.sub(S.extrude(inset_poly(rim, C.LID), 0, FLOOR), *[S.cylm((x, y, -1), (0, 0, 1), M3_CLR / 2, 6) for x, y in ls], *([] if figure else [exact(C.carrier_floor_holes(tray))]))
     r.add("nightveil_service_cover", lidm, DARK, explode=(0, 0, -60), note="Print flat.")
 
     # ---- torso and arms
@@ -250,9 +269,21 @@ def build():
     sash = S.sub(sash, lay(0.12), lowb.translate((0, -.12, 0)), solid, solid_c, hipc, S.place(LD, S.cylm((0, 0, 0), (0, 0, 1), 13.4, 60)), sl(0.35, 1.6), topm)
     r.add("nightveil_sash", S.keep(sash), PLUM, explode=(12, -34, 0), support="tree", note="Swappable accent panel.")
     leds = leds + fold_led
+    rg = S.place(LD, S.sub(S.cylm((0, 0, 12.25), (0, 0, 1), 11.0, 1.6), S.cylm((0, 0, 0), (0, 0, 1), 9.65, 30)))
+    if figure:
+        cy = lambda z0, z1, q: S.cylm((0, 0, z0), (0, 0, 1), q, z1 - z0)
+        peg = S.sub(S.add(cy(-PANEL - 3, .2, C.DIAL_HOLE / 2 - .15), cy(.1, 1.3, 9.0), cy(.1, 5.2, 7.0), cy(.1, 12.3, 2.9)), S.boxm(1.45, 9, -9, 9, 5.3, 20))
+        r.add("nightveil_dial_peg", S.place(LD, peg), DARK, down=nd, explode=(12, -30, 0), note="Holds the dial. Glue both ends.")
+        r.add("nightveil_dial_knob", S.place(LD, sash_dial()), "#66636a", "silk PLA", down=neg(nd), explode=(12, -58, 0), note="Print bore down, face up. Glued, it does not turn.")
+        r.add("nightveil_dial_ring", rg, RING, down=neg(nd), explode=(12, -70, 0), note="Press onto the dial.")
+        for q in r.parts:
+            q.name = q.name.replace("nightveil_", "figure_").replace("_eyes", "_face_inlay").replace("scarf_light", "scarf_inlay").replace("service_cover", "base")
+            if q.color == VIOLET:
+                q.color, q.material, q.note = RING, "PLA or PETG, matte", "Plain violet inlay, not lit."
+        r.info.update(lcd=lcd, dial=dial, pause=pause, tray=tray, leds=[], face=16, usb=None, feet=[(-50, -54), (50, -26), (36, 38), (-16, 40)])
+        return r
     C.fit_core(r, lcd, dial, pause, tray, leds, sash_dial(), "#66636a", "#26262c", knob_mat="silk PLA",
                ex=dict(lcd=(-14, -18, 12), clamp=(-14, -4, 12), dial=(12, -14, 0), pause=(-14, -56, 12), cap=(-14, -74, 12), knob=(12, -58, 0), tray=(0, 0, -30), led0=(0, 0, 92), led1=(0, 0, 92), led2=(0, -20, 66), led3=(0, -20, 66)))
-    rg = S.place(LD, S.sub(S.cylm((0, 0, 12.25), (0, 0, 1), 11.0, 1.6), S.cylm((0, 0, 0), (0, 0, 1), 9.65, 30)))
     r.add("nightveil_dial_ring", rg, "#8a4fd0", down=neg(nd), explode=(12, -70, 0), note="Press onto the dial.")
     r.info.update(leds=leds, face=16, usb=tray, feet=[(-50, -54), (50, -26), (36, 38), (-16, 40)])
     return r

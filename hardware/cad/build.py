@@ -125,7 +125,7 @@ def build(key, out, check_only):
     for i, (a, ma) in enumerate(solids):
         if ma.is_empty():
             errors.append(f"{a}: mesh is not a manifold")
-        for b, mb in solids[:i] + [("usb_plug", plug_m)]:
+        for b, mb in solids[:i] + ([("usb_plug", plug_m)] if robot.info.get("usb") else []):
             pairs += 1
             v = (ma ^ mb).volume()
             if v > TOUCH_MM3:
@@ -134,7 +134,8 @@ def build(key, out, check_only):
     b = np.array(bounds)
     size = b[:, 1].max(0) - b[:, 0].min(0)
     if not check_only:
-        asm.export(str(d / f"{key}_functional_parts.step"))
+        if asm.children:                         # the desk figure has no exact parts
+            asm.export(str(d / f"{key}_functional_parts.step"))
         scene.export(str(d / f"{key}_assembly.glb"))
     I = robot.info
     info = dict(model=key, title=robot.title, size_mm=[round(float(x), 1) for x in size], height_with_feet_mm=round(float(size[2]) + C.FOOT, 1),
@@ -170,7 +171,7 @@ def shared(out):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", action="append", choices=MODELS + ["shared"])
+    ap.add_argument("--model", action="append", choices=MODELS + ["nightveil_figure", "shared"])
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "out")
     ap.add_argument("--check-only", action="store_true")
     ap.add_argument("--draft", action="store_true")
