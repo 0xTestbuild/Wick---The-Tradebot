@@ -2,6 +2,24 @@
 
 **Wick is a trading bot that sits on your desk.** Six small USB robots, each with its own character and trading rule for currencies, coins, US shares or index funds. Plug one in, open the free app, and it recommends trades or makes them for you within your limits. [See all six in the Wick store](https://wicktradebot.myshopify.com) or [download the free app](https://github.com/0xTestbuild/Wick---The-Tradebot/releases/latest) for Windows, macOS and Linux.
 
+## Nightveil, the first one on sale
+
+<img src="hardware/docs/img/nightveil_front.jpg" alt="Concept art of Nightveil, a hooded ninja robot leaning on a small screen with a Pause key" width="360">
+
+*Concept art: a computer render of the CAD parts, not a photo. The amount on the screen is made up.*
+
+Nightveil is a small ninja for your desk, 139 x 118 x 168 mm. It watches four currencies, waits for a sharp dip inside a long climb, and shows the trade on its own screen. It starts on practice money. You can approve every trade with the dial and stop new ones with the Pause key.
+
+- **Buy it:** as a parts kit to solder, or built and ready to plug in. Made to order, none shipped yet, sold in the US only: [Nightveil in the Wick store](https://wicktradebot.myshopify.com/products/wick-nightveil)
+- **Make it:** the shells, print guide and parts are in [hardware/](hardware/README.md), and the wiring with its shopping list is in [wick/docs/HARDWARE.md](wick/docs/HARDWARE.md). The board is an Adafruit Feather RP2040 and the robot's program runs on CircuitPython
+- **Licences:** the software is open source under GPL-3.0. The robot designs are shared under CC BY-NC-SA 4.0 for personal use and are not open source, see [Licence](#licence)
+
+Trading can lose you money. Nightveil's rule lost a little in our tests, so start with practice money.
+
+<sub>FCC notice: this device is subject to FCC rules, and delivery depends on successful completion of the FCC equipment authorization process. FCC rules do not address consumer protection, contract or other provisions of federal or state law. If authorization is not completed, we refund you in full.</sub>
+
+## What is in this repository
+
 This repository holds the Wick app and robot program in [wick/](wick/README.md), the shells in [hardware/](hardware/README.md), and Horizon Lab, the research software described on the rest of this page. Horizon Lab is a trading research platform and paper trading dashboard that answers two questions in dollars:
 
 1. What happens to a $10 test allocation when a bot may choose a daily trade, a monthly position, a yearly position or cash?
