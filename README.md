@@ -10,7 +10,7 @@
 
 Nightveil is a small ninja for your desk, 139 x 118 x 168 mm. It watches four currencies, waits for a sharp dip inside a long climb, and shows the trade on its own screen. It starts on practice money. You can approve every trade with the dial and stop new ones with the Pause key.
 
-- **Buy it:** as a parts kit to solder, or built and ready to plug in. Made to order, none shipped yet, sold in the US only: [Nightveil in the Wick store](https://wicktradebot.myshopify.com/products/wick-nightveil)
+- **Buy it:** $199 plug and play, or $129 as a kit to solder. Made to order, none shipped yet, sold in the US only: [Nightveil in the Wick store](https://wicktradebot.myshopify.com/products/wick-nightveil?utm_source=github&utm_medium=referral&utm_campaign=today)
 - **Make it:** the shells, print guide and parts are in [hardware/](hardware/README.md), and the wiring with its shopping list is in [wick/docs/HARDWARE.md](wick/docs/HARDWARE.md). The board is an Adafruit Feather RP2040 and the robot's program runs on CircuitPython
 - **Licences:** the software is open source under GPL-3.0. The robot designs are shared under CC BY-NC-SA 4.0 for personal use and are not open source, see [Licence](#licence)
 
