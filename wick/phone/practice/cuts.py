@@ -109,6 +109,7 @@ def app_js(t: str) -> str:
     t = line(t, "// One way to connect")
     t = line(t, 'let place = "";')
     t = swap(t, "!off(m.kind) && el(", "el(")
+    t = swap(t, ".filter((m) => !off(m.kind))")
     t = swap(t, "// Before anything else. Until", '''const textOf = (x) => el("div", { class: "terms", tabindex: 0 }, x.map(([t, ...ps]) => [el("h2", {}, t), ps.map((p) => el("p", {}, p))]));
 const LICENCES = [["Python", "Python Software Foundation License", "https://docs.python.org/3/license.html"], ["NumPy", "BSD 3-Clause", "https://github.com/numpy/numpy/blob/main/LICENSE.txt"], ["tzdata", "Apache License 2.0", "https://github.com/python/tzdata"],
   ["certifi", "Mozilla Public License 2.0", "https://github.com/certifi/python-certifi"], ["Python Apple Support", "MIT License", "https://github.com/beeware/Python-Apple-support"]];

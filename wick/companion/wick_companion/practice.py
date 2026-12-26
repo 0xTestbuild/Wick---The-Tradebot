@@ -445,7 +445,7 @@ def describe(d: PracticeDesk, symbol: str) -> dict[str, Any]:
     """Everything the app shows about one market."""
     k, q, x, b = kind(symbol), d.feeds.quotes.get(symbol), d.study(symbol), d.feeds.bars.get(symbol)
     age = (datetime.now(timezone.utc) - q.at).total_seconds() if q else None
-    out: dict[str, Any] = {"symbol": symbol, "kind": k, "source": d.source(symbol), "assumed": d.assumed(symbol), "problem": d.feeds.why_not(symbol), "price": money(q.mid) if q else None,
+    out: dict[str, Any] = {"symbol": symbol, "kind": k, "source": d.source(symbol), "days": SOURCES[k] if k == "crypto" else None, "assumed": d.assumed(symbol), "problem": d.feeds.why_not(symbol), "price": money(q.mid) if q else None,
                            "bid": money(d.side_price(symbol, "SELL")) if q else None, "ask": money(d.side_price(symbol, "BUY")) if q else None, "at": q.at.isoformat() if q else None, "age": age,
                            "chart": [], "rule": None, "ai": None}
     if b is not None:

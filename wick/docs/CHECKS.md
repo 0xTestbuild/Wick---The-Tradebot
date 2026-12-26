@@ -77,6 +77,8 @@ Not checked: OG itself, which does not exist yet for customers; a notification s
 | Ten coins from the real CoinLore: price with its time, 365 finished days | READ on 2026-12-25 at 21:05 UTC, first read about 15 seconds | by hand |
 | Tux's two rules on CoinLore's days next to the days of the earlier source, 1,650 coin days of 2026 | The same purchase signal on 97.8% (own rule) and 99.8% (Simple) of the days. Stops are usually 10% closer, because an average over many exchanges has smaller ranges | by hand |
 | First start, every page that changed, a waiting bot, computer and narrow | PASSED, no script errors | Chromium |
+| With OANDA connected, a currency's rule, AI check and stop use only OANDA's own candles and prices. While those are missing it buys nothing. Before, the European Central Bank's daily rates could fill in until OANDA's days had arrived | PASSED against a simulated OANDA | `test_platforms.py` |
+| Every page names its sources with a link: "Data provided by CoinLore", and for the European Central Bank which rates Wick calculates and that they are not for real trades. The order window too | PASSED on 2026-12-26 with real prices | Chromium |
 
 The results in ACTIVITY.md were not counted again with CoinLore's prices.
 

@@ -87,6 +87,14 @@ def ecb_zip():
     return b.getvalue()
 
 
+def test_the_sources_say_what_they_ask_for():
+    """What the European Central Bank and CoinLore want to read beside their prices. web/app.js shows it under every page."""
+    x = F.SOURCES["fx"]
+    assert x["name"] == "European Central Bank, euro reference rates"
+    assert x["more"] == "Rates between other currencies are calculated by Wick from ECB data. For information only, not for real trades."
+    assert (F.SOURCES["crypto"]["credit"], F.SOURCES["crypto"]["url"]) == ("Data provided by CoinLore", "https://www.coinlore.com/")
+
+
 def test_ecb_rates_keep_their_day_and_gaps_are_not_filled():
     f = F.Feeds(now=lambda: NOW, get=lambda url, h=None: ecb_zip())
     f.symbols = ("EUR/USD", "AUD/USD")
