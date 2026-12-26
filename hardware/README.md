@@ -22,6 +22,18 @@ Version 2 of the shapes: sculpted after the original concept pictures, with scal
 - [Cut views with walls, boards and USB room](docs/img/sections.png)
 - [Electronics, wiring and parts list](../wick/docs/HARDWARE.md)
 
+## Load the robot program
+
+The program is in [wick/firmware](../wick/firmware), open source under GPL-3.0. You need Python, this repository on your computer, a Feather RP2040 and a USB data cable.
+
+1. Build the folder for the robot: `python wick/tools/build_firmware.py --mpy PATH/TO/mpy-cross`. [Where to get mpy-cross](../wick/docs/SETUP.md#1-put-the-robot-program-on-the-feather). The result is `wick/dist/CIRCUITPY_mpy`.
+2. Only for a new or empty board: hold BOOT while you plug it in, and copy [CircuitPython 11.0.1](https://downloads.circuitpython.org/bin/adafruit_feather_rp2040/en_US/adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.1.uf2) onto the drive `RPI-RP2`. For a robot that already runs, hold Pause while you plug it in.
+3. The drive `CIRCUITPY` appears. Copy everything from `wick/dist/CIRCUITPY_mpy` onto it and replace what is there.
+4. In `settings.toml` on that drive, set `WICK_MODEL` to `shiftforge`, `nightveil`, `tux`, `raster`, `keycap` or `drake`.
+5. Eject the drive, unplug, plug in again.
+
+The program has run in the virtual robot, not yet on a real board.
+
 ## Make the files yourself
 
 ```bash
